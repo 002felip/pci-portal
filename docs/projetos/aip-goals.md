@@ -9,7 +9,7 @@ aprovado, versionado e rastreável, no lugar do PPT e do e-mail. Especificação
 - **Código:** `VBM-Aip-Goals/`
 - **Acesso:** regra do Portal (`IBP.USERS` com `CD_MATRICULA`); papéis por BU e por ciclo na `PM.AIP_PAPEL`
 - **Stack:** Node/Express (`aip-goals-api.js` + `aip-goals-banco.js`) + HTML/JS numa página única; Azure SQL, schema `PM`
-- **Situação:** Início, COO AIP, T02, AIP BU's (T03), T04 Goal Card, T06 Versões, T07 Action Log e T11 Configuração do ciclo publicados (a T01 Minhas pendências foi retirada, D-14), ligados ao banco (`BDIBPBMSA_DEV`, schema `PM`); demais telas do catálogo em construção
+- **Situação:** Início, Goals Matrix, T02, AIP Goals (T03), T04 Goal Card, T06 Versões, T07 Action Log e T11 Configuração do ciclo publicados (a T01 Minhas pendências foi retirada, D-14), ligados ao banco (`BDIBPBMSA_DEV`, schema `PM`); demais telas do catálogo em construção
 
 
 ## Modelo de acesso e aprovação (D-09, D-10 — 17/11/2026)
@@ -31,7 +31,7 @@ aprovado, versionado e rastreável, no lugar do PPT e do e-mail. Especificação
 
 ## Navegação e layout (D-17, D-19 — 17 e 18/11/2026)
 
-- **Menu no topo:** Início, COO AIP, AIP BU's, Aprovações, Action Log e **Administração** (o Painel do ciclo está oculto: fora do menu
+- **Menu no topo:** Início, Goals Matrix, AIP Goals, Aprovações, Action Log e **Administração** (o Painel do ciclo está oculto: fora do menu
   e sem rota, mas mantido no código). Aprovações e Action Log: grupo de aprovação e administrador; Administração (configuração): só o administrador (D-28). Abre no clique,
   fecha ao escolher, ao clicar fora ou com Esc; fica destacado quando uma tela dele está aberta e some se o perfil
   não vê nenhuma das telas. No modo gaveta (até 1080 px), as telas aparecem recuadas sob o título.
@@ -64,9 +64,9 @@ aprovado, versionado e rastreável, no lugar do PPT e do e-mail. Especificação
 | Vista | Tela | Situação |
 |---|---|---|
 | `#inicio` (padrão) | T00 Início: abertura do ciclo | publicada |
-| `#desdobramento` | COO AIP: desdobramento CEO → COO → BUs | publicada |
+| `#desdobramento` | Goals Matrix: desdobramento CEO → COO → BUs | publicada |
 | `#painel` | T02 Painel do ciclo (P&CI/COO e administrador) | publicada |
-| `#metas` | T03 AIP BU's (recorte do usuário) | publicada |
+| `#metas` | T03 AIP Goals (recorte do usuário) | publicada |
 | `#goal-card?card=` | T04 Goal Card (também em popup pela T03) | publicada |
 | `#versoes?card=&de=&para=` | T06 Versões (pelos links do Goal Card e do Action Log) | publicada |
 | `#action-log?bu=&meta=&secao=&tipo=&periodo=&card=` | T07 Action Log (item do menu) | publicada |
@@ -120,7 +120,7 @@ lista de metas de cada BU (CA-15, coberto por teste).
 Metas de uma BU, no recorte do usuário (AC-04/AC-05): P&CI/COO e administrador escolhem qualquer BU; os demais,
 só as dos seus papéis. BU no endereço (`#metas?bu=`), com o Voltar do navegador; a matriz da T02 leva direto à BU.
 
-- **Topo** no modelo da T02: "AIP BU's" e, embaixo, o nome da BU em letras vazadas.
+- **Topo** no modelo da T02: "AIP Goals" e, embaixo, o nome da BU em letras vazadas.
 - **Jornada do ciclo** igual à da T02 (mesmo componente `jornadaHtml` e mesmo tamanho), na visão da BU: as quatro
   etapas com prazo, linha até hoje e, em cada anel, os Goal Cards da BU naquela etapa (ex.: "6 de 10").
 - **Alerta da RN-16:** pílula âmbar "Soma dos pesos: n de 100 pts" quando a soma difere do total do desdobramento
@@ -228,13 +228,13 @@ demais perfis o item não aparece no menu e a API responde 403 (a tela mostra a 
   calculado das janelas, início editável em cada etapa (padrão: fim da anterior) e barra de salvar só com alterações; tela renomeada para Administração; lista de ciclos no campo Ano, um ciclo aberto por vez, Fechar, Reabrir e
   Abrir novo ciclo; janelas desativadas em ciclo fechado. Abrir novo ciclo: pop-up só com o ano (maior que o atual e sem ciclo); o ciclo nasce com a estrutura do anterior e janelas em branco, escolhidas na aba, com datas só no ano atual ou no seguinte (calendário limitado e validação na tela e no servidor, D-35). O calendário abre com um clique (D-32).
 - **Grupos:** seções por grupo e BU com cards de pessoa e popup Novo usuário com busca no diretório (MDM).
-- **Unidades organizacionais (D-40):** a aba Business Units virou Unidades organizacionais: estrutura (Presidente › CEO › COO) e as BUs (nível 4) agrupadas pelo escopo de atuação, com área e responsável do ciclo, pontos focais, metas, pontos, cards e "No AIP". Pop-up de unidade: nível e unidade pai (nível acima), nome com exemplo por nível, escopo em lista fixa, área e responsável (texto) preenchidos pela busca na hierarquia N<nível> do MDM (`GET /hierarquia?nivel=&q=`) e, para BU, participa do ciclo (D-41). Goal Cards para todos os níveis (CEO, COO, BU e N5+), listados na AIP BU's (D-44). Tabela `PM.UNIDADE_ORGANIZACIONAL`; o AIP não usa mais a `IBP.SITES` nem o MDM para o diretor.
-- **Etapas da jornada editáveis (D-55):** na aba Ciclo, nome de cada etapa em português e inglês, botão Nova etapa (no fim, até 8) e retirar só a acrescentada; as 4 de origem mantêm o código. A jornada de Início, COO AIP e AIP BU's se ajusta ao número de etapas; etapa acrescentada mostra só nome e prazo. Banco: `AIP_CICLO_ETAPA` (script `009_pm_etapas_ciclo.sql`).
-- **Níveis de aprovação por ciclo (D-53):** nova aba Níveis de aprovação na Administração (código do nível, área responsável, tipos de unidade, ativo; novo nível, retirar só o último sem uso). O ciclo nasce com o nível 1; um novo ciclo copia os níveis e os aprovadores. Em Grupos, a Aprovação se divide por nível (e BU opcional) e o Novo usuário pede o nível. O card segue nível a nível (aprovar no último = versão oficial); devolvido, volta ao nível que pediu a correção. Aprovações mostra só o direcionado ao nível/BU do aprovador (admin vê tudo; fora do nível, a API responde 403). Goal Card (linha do tempo por nível), AIP BU's (Em aprovação · Nível N) e Action Log seguem os níveis. Banco: `AIP_NIVEL_APROVACAO`, `AIP_DECISAO_NIVEL`, `ID_NIVEL_APROVACAO` em papel e card (script `008_pm_niveis_aprovacao.sql`).
+- **Unidades organizacionais (D-40):** a aba Business Units virou Unidades organizacionais: estrutura (Presidente › CEO › COO) e as BUs (nível 4) agrupadas pelo escopo de atuação, com área e responsável do ciclo, pontos focais, metas, pontos, cards e "No AIP". Pop-up de unidade: nível e unidade pai (nível acima), nome com exemplo por nível, escopo em lista fixa, área e responsável (texto) preenchidos pela busca na hierarquia N<nível> do MDM (`GET /hierarquia?nivel=&q=`) e, para BU, participa do ciclo (D-41). Goal Cards para todos os níveis (CEO, COO, BU e N5+), listados na AIP Goals (D-44). Tabela `PM.UNIDADE_ORGANIZACIONAL`; o AIP não usa mais a `IBP.SITES` nem o MDM para o diretor.
+- **Etapas da jornada editáveis (D-55):** na aba Ciclo, nome de cada etapa em português e inglês, botão Nova etapa (no fim, até 8) e retirar só a acrescentada; as 4 de origem mantêm o código. A jornada de Início, Goals Matrix e AIP Goals se ajusta ao número de etapas; etapa acrescentada mostra só nome e prazo. Banco: `AIP_CICLO_ETAPA` (script `009_pm_etapas_ciclo.sql`).
+- **Níveis de aprovação por ciclo (D-53):** nova aba Níveis de aprovação na Administração (código do nível, área responsável, tipos de unidade, ativo; novo nível, retirar só o último sem uso). O ciclo nasce com o nível 1; um novo ciclo copia os níveis e os aprovadores. Em Grupos, a Aprovação se divide por nível (e BU opcional) e o Novo usuário pede o nível. O card segue nível a nível (aprovar no último = versão oficial); devolvido, volta ao nível que pediu a correção. Aprovações mostra só o direcionado ao nível/BU do aprovador (admin vê tudo; fora do nível, a API responde 403). Goal Card (linha do tempo por nível), AIP Goals (Em aprovação · Nível N) e Action Log seguem os níveis. Banco: `AIP_NIVEL_APROVACAO`, `AIP_DECISAO_NIVEL`, `ID_NIVEL_APROVACAO` em papel e card (script `008_pm_niveis_aprovacao.sql`).
 - **Rascunho só com edição (D-52):** a bolinha de Rascunho na linha do tempo do Goal Card e o status Rascunho só aparecem depois de uma edição salva; ficha vazia, mesmo salva, não vira rascunho.
 - **Goal Card (D-51):** títulos dos campos traduzidos (pt-BR e en); só a orientação selecionada no título da meta; sem o selo "Obrigatório" e sem a legenda do rodapé; régua com Mínimo, Meta e Excepcional por extenso.
-- **Resultado consolidado (D-50):** a meta nº 0 de cada unidade (resultado do nível acima) não tem ficha: sem Goal Card, sem olho nas telas, só o peso; o status é traço e vira Aprovado quando todas as outras metas da unidade estão aprovadas. Vale na AIP BU's e na matriz do COO AIP.
-- **Status e ponto focal na AIP BU's (D-49):** o termo Contribuidor virou Ponto focal (Focal Point) em toda a aplicação; as colunas Status e Ponto focal são centralizadas; o card recém-criado, sem ação na ficha, mostra "—" no status e passa a Rascunho quando algo é salvo.
+- **Resultado consolidado (D-50):** a meta nº 0 de cada unidade (resultado do nível acima) não tem ficha: sem Goal Card, sem olho nas telas, só o peso; o status é traço e vira Aprovado quando todas as outras metas da unidade estão aprovadas. Vale na AIP Goals e na matriz do Goals Matrix.
+- **Status e ponto focal na AIP Goals (D-49):** o termo Contribuidor virou Ponto focal (Focal Point) em toda a aplicação; as colunas Status e Ponto focal são centralizadas; o card recém-criado, sem ação na ficha, mostra "—" no status e passa a Rascunho quando algo é salvo.
 - **Dados atuais (D-34):** ferramenta colaborativa: a cada navegação entre telas, depois de qualquer gravação com sucesso e ao voltar à aba (máx. a cada 30 s) a tela busca o dado novo em segundo plano, sem aviso nem piscar; a Administração não sobrescreve edição sem salvar; depois de Salvar, a configuração é recarregada do banco.
 - **Acesso:** leitura aberta a qualquer usuário do Portal; ponto focal edita só os cards da sua BU; aprovador edita e
   aprova todos (menus Aprovações e Action Log, sem Administração); administrador vê todas as telas. O perfil
@@ -269,7 +269,7 @@ demais perfis o item não aparece no menu e a API responde 403 (a tela mostra a 
 Mesmo padrão da tela "Acesso não autorizado" do Portal PCI (`index.html` da raiz): cartão central em vidro sobre a
 foto dos minerais, cadeado num quadrado vermelho suave, título "Acesso não autorizado", a mesma mensagem neutra em todas as telas
 (não revela se o card existe) e os botões Voltar e a ação principal
-(Início ou AIP BU's). Aparece na COO AIP, na T02, na T03 e na T04 quando a API responde 401, 403 ou 404;
+(Início ou AIP Goals). Aparece na Goals Matrix, na T02, na T03 e na T04 quando a API responde 401, 403 ou 404;
 o resto da vista sai de cena e o título recebe o foco (leitor de tela). Cores por token, nos dois temas.
 
 ### Dados
