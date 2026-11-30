@@ -3626,10 +3626,13 @@ window.VBMSetup = (function () {
       // Barra do card = situação dos Goal Cards que a meta gerou nas BUs: um trecho por card, na cor do status
       // (ordem: aprovado, em aprovação, em revisão, rascunho, sem card), no lugar das bolinhas
       var ORD = ['aprovado', 'em_aprovacao', 'em_revisao', 'rascunho', ''];
-      var stSegs = cels.slice().sort(function (a2, b2) { return ORD.indexOf(a2.x.estado || '') - ORD.indexOf(b2.x.estado || ''); }).map(function (c) {
-        var e = c.x.estado ? S.t('est.' + c.x.estado) : S.t(c.x.card ? 'dd.naoIniciado' : 'dd.semCard');
-        // Largura do trecho proporcional ao peso (pts) do card na BU
-        return '<span class="dd-st' + (c.x.estado ? ' p2-seg-' + esc(c.x.estado) : '') + '" style="flex-grow:' + (Number(c.x.peso) || 1) + '" title="' + esc(c.bu + (alvo.length > 1 ? ' #' + c.n : '') + ': ' + e) + '"></span>';
+      // Um trecho por situação, com a largura igual à parte dos 100% do peso da meta nas BUs (soma dos pts dos cards naquela situação ÷ soma total)
+      var totPeso = cels.reduce(function (t, c) { return t + (Number(c.x.peso) || 0); }, 0);
+      var stSegs = ORD.map(function (est) {
+        var grupo = cels.filter(function (c) { return (c.x.estado || '') === est; }), pts = grupo.reduce(function (t, c) { return t + (Number(c.x.peso) || 0); }, 0);
+        if (!grupo.length || !totPeso) return '';
+        var nome = est ? S.t('est.' + est) : S.t(grupo[0].x.card ? 'dd.naoIniciado' : 'dd.semCard'), pc = Math.round(pts / totPeso * 1000) / 10;
+        return '<span class="dd-st' + (est ? ' p2-seg-' + est : '') + '" style="flex-grow:' + pts + '" title="' + esc(nome + ': ' + S.fmt(pc, 1) + '% · ' + S.t('p2.qt', { n: S.fmt(grupo.length, 0), t: S.fmt(cels.length, 0) })) + '"></span>';
       }).join('') || '<span class="dd-st"></span>';
       var rod = S.t('dd.aprovados', { a: S.fmt(aprov, 0), t: S.fmt(cels.length, 0) }), rod2 = emAprov ? S.t('dd.emAprov', { n: S.fmt(emAprov, 0) }) : '';
       // Borda do card = situação da meta na legenda de validações (mesmas cores das bolinhas da matriz): aprovado quando todos os cards aprovaram;
