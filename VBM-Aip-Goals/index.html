@@ -943,11 +943,7 @@ body.is-largo .secao { background: color-mix(in srgb, var(--panel) 45%, var(--ca
 .dd-card-status { gap: 2px; }
 .dd-card-status { gap: 3px; }
 .dd-card-status .dd-st { flex: 1 1 0; min-width: 3px; border-radius: 999px; }
-/* Preenchimento da barra: do mais adiantado ao menos adiantado, na paleta azul da barra do topo (aprovado, em aprovação, em revisão, rascunho, sem ficha) */
-.dd-card-status .dd-st.p2-seg-aprovado { background: var(--ab-v1); }
-.dd-card-status .dd-st.p2-seg-em_aprovacao { background: var(--ab-v2); }
-.dd-card-status .dd-st.p2-seg-em_revisao { background: var(--ab-v3); }
-.dd-card-status .dd-st.p2-seg-rascunho { background: var(--serie-p); }
+/* Preenchimento da barra: do mais adiantado ao menos adiantado, nas cores da legenda de validações (as de p2-seg-*) */
 .dd-card-status .dd-st:not([class*="p2-seg-"]) { background: var(--ab-trilho); }
 /* Um ponto por Goal Card gerado nas BUs, na cor da situação */
 /* Pouca altura (notebook com escala de 125–150%): cards mais compactos */
