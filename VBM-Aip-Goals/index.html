@@ -913,15 +913,16 @@ body.is-largo .secao { background: color-mix(in srgb, var(--panel) 45%, var(--ca
 .dd-card { width: 100%; display: flex; flex-direction: column; gap: 0.5rem; padding: 1rem 1.125rem 0; border-radius: 0.875rem; text-align: left; font: inherit; color: var(--text); cursor: pointer;
   background: var(--card-bg); border: 1px solid var(--card-line); box-shadow: var(--card-shadow); transition: border-color .2s, box-shadow .2s, transform .2s; }
 .dd-card:hover { border-color: color-mix(in srgb, var(--accent-strong) 35%, var(--card-line)); transform: translateY(-1px); }
-.dd-card[aria-pressed="true"] { border-color: var(--accent-strong); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-strong) 14%, transparent), var(--card-shadow); }
+.dd-card[aria-pressed="true"] { border-color: var(--ink-strong); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink-strong) 18%, transparent), var(--card-shadow); }
 /* Borda na cor da legenda de validações (rascunho, em aprovação, em revisão, aprovado) */
 .dd-card.is-resultado { padding-bottom: 1rem; }
-.dd-chip-ceo { display: inline-block; margin-left: 0.5rem; padding: 1px 9px; border-radius: 999px; background: var(--ab-v1); color: var(--page); font: 600 0.66rem var(--font-ui); letter-spacing: .02em; white-space: nowrap; vertical-align: middle; }
+.dd-alerta-linha { display: flex; justify-content: flex-end; margin: 0.25rem 0 0.5rem; }
+.dd-alerta-linha:has(#ddAlerta[hidden]) { display: none; }
 .dd-card.dd-card-st-rascunho, .dd-card.dd-card-st-rascunho[aria-pressed="true"] { border-color: var(--status-draft); box-shadow: inset 0 0 0 1px var(--status-draft), var(--card-shadow); }
 .dd-card.dd-card-st-em_aprovacao, .dd-card.dd-card-st-em_aprovacao[aria-pressed="true"] { border-color: var(--status-pending); box-shadow: inset 0 0 0 1px var(--status-pending), var(--card-shadow); }
 .dd-card.dd-card-st-em_revisao, .dd-card.dd-card-st-em_revisao[aria-pressed="true"] { border-color: var(--status-review); box-shadow: inset 0 0 0 1px var(--status-review), var(--card-shadow); }
 .dd-card.dd-card-st-aprovado, .dd-card.dd-card-st-aprovado[aria-pressed="true"] { border-color: var(--status-approved); box-shadow: inset 0 0 0 1px var(--status-approved), var(--card-shadow); }
-.dd-card[class*="dd-card-st-"][aria-pressed="true"] { outline: 3px solid color-mix(in srgb, var(--accent-strong) 22%, transparent); outline-offset: 1px; }
+.dd-card[class*="dd-card-st-"][aria-pressed="true"] { outline: 3px solid var(--ink-strong); outline-offset: 2px; }
 .dd-card-cab { display: flex; align-items: center; }
 .dd-card-badge { padding: 2px 9px; border-radius: 999px; background: var(--flat-bg); color: var(--flat); font: 700 0.58rem var(--font-ui); letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dd-card[aria-pressed="true"] .dd-card-badge { background: var(--accent-strong); color: var(--page); }
@@ -2224,9 +2225,9 @@ body.is-largo .page:has(#vistaAprov:not([hidden])) { padding-inline: clamp(0.75r
       <div class="secao-head">
         <p class="dd-nivel dd-nivel-2"><b>COO</b><svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg><b>Business Units</b></p>
         <h3 class="sr-only" id="ddTitMatriz" data-i18n="dd.matriz">Desdobramento para as Business Units</h3>
-        <span class="pill-wait" id="ddAlerta" hidden role="status"><svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg><span id="ddAlertaTxt"></span></span>
         <ul class="legend p2-legenda" id="ddLegenda"></ul>
       </div>
+      <p class="dd-alerta-linha"><span class="pill-wait" id="ddAlerta" hidden role="status"><svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg><span id="ddAlertaTxt"></span></span></p>
       <div class="p2-tabela-wrap">
         <table class="p2-tabela dd-tabela">
           <caption class="sr-only" data-i18n="dd.caption">Peso de cada meta por Business Unit e situação do Goal Card</caption>
@@ -3651,8 +3652,6 @@ window.VBMSetup = (function () {
     var nCols = bus.length + 1;
     var linhaHtml = function (l) {
       var tags = ''; // sem selos "Nova" nem código COO ao lado do título da meta
-      // Linha do resultado do COO: leva junto, em azul escuro, a parte do CEO (os 75%) que dá origem a ela
-      if (l.resultado) { var rs = sc.filter(function (m) { return m.resultado; })[0]; if (rs) tags = '<span class="dd-chip-ceo">' + esc(ddPct(rs.peso) + ' ' + S.t('dd.doScorecardCeo')) + '</span>'; }
       var apagada = dd.sel && !(l.origem === dd.sel || (l.resultado && dd.sel === resId));
       return '<tr class="dd-linha' + (apagada ? ' is-apagada' : '') + (dd.sel && !apagada ? ' is-acesa' : '') + '">' +
         '<th scope="row" class="dd-meta-cel"><span class="dd-n">' + (l.resultado ? '—' : esc(l.numero)) + '</span><span class="dd-meta-nome">' + esc(l.titulo) + '</span>' + tags + '</th>' +
