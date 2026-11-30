@@ -314,6 +314,8 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
     const desde = desdeDe({ TP_ESTADO: l.TP_ESTADO, DT_VERSAO: ultima && ultima.DT_VERSAO, DT_DECISAO: ultima && ultima.DT_DECISAO, DT_ATUALIZACAO: l.DT_ATUALIZACAO });
     return {
       ciclo: cc.ciclo, card: l.CD_GOAL_CARD, id: l.ID_GOAL_CARD, idCiclo: cc.linha.ID_CICLO, cicloAberto: cc.linha.SG_STATUS === 'S',
+      // Recém-criado, sem nenhuma edição salva e sem versão: a linha do tempo não marca Rascunho (D-52)
+      semAlteracao: l.TP_ESTADO === 'RASCUNHO' && !l.DS_RASCUNHO && !versoes.length,
       bu: { sigla: String(l.NM_SITE).trim(), pais: String(l.NM_PAIS || '').trim() },
       meta: { numero: l.NO_META, titulo: l.NO_META === 0 ? (l.NM_TITULO || TITULO_RESULTADO) : l.NM_TITULO, tipo: String(l.TP_META).toLowerCase(), peso: Number(l.VL_PESO) || 0, polaridade: String(l.TP_ORIENTACAO).toLowerCase() },
       estado, versao: ultima ? ultima.NO_VERSAO : null, desde,
@@ -446,9 +448,12 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
   const grupoDoUsuario = (papeis) => (papeis.some((p) => p.papel === 'admin') ? 'ADMIN' : papeis.some((p) => p.papel === 'aprovador') ? 'APROVACAO' : papeis.some((p) => p.papel === 'contribuidor') ? 'CONTRIBUIDOR' : null);
   const conflito = (msg) => Object.assign(new Error(msg), { status: 409, codigo: 'ESTADO' });
 
+  // Só conta como edição o que o usuário escreve (D-52): ficha toda vazia não vira rascunho
+  const temEdicao = (s) => { const x = s || {}, r = x.ruler || {}, e = x.exceptions || {};
+    return [x.objective, x.formula, x.unit, x.evidence, r.min, r.meta, r.exc, e.bu].some((v) => v != null && String(v).trim() !== ''); };
   async function salvarRascunho(card, secoes, quem) {
     const r = await runQuery(`UPDATE PM.AIP_GOAL_CARD SET DS_RASCUNHO = @ds, CD_MATRICULA = @mat, DT_ATUALIZACAO = SYSDATETIME()
-      WHERE ID_GOAL_CARD = @id AND TP_ESTADO IN ('RASCUNHO', 'EM_REVISAO')`, { ds: P.max(JSON.stringify(secoes)), mat: P.vc(quem), id: P.int(card.id) });
+      WHERE ID_GOAL_CARD = @id AND TP_ESTADO IN ('RASCUNHO', 'EM_REVISAO')`, { ds: P.max(temEdicao(secoes) ? JSON.stringify(secoes) : null), mat: P.vc(quem), id: P.int(card.id) });
     if (!r.rowsAffected[0]) throw conflito('O card não está em edição.');
   }
   async function submeter(card, secoes, ctx) {

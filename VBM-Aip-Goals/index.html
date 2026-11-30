@@ -3894,7 +3894,11 @@ window.VBMSetup = (function () {
         if (x.status !== 200) { toast(x.j.error || S.t('est.erroGeral'), true); gcRenderLado(); return; }
         try { sessionStorage.removeItem('aip-gc-' + d.card); } catch (e) {}
         var hh = new Date(); gc.salvo = String(hh.getHours()).padStart(2, '0') + ':' + String(hh.getMinutes()).padStart(2, '0');
-        d.secoes = JSON.parse(JSON.stringify(gc.edit)); toast(S.t('gc.salvoToast')); gcRenderLado();
+        d.secoes = JSON.parse(JSON.stringify(gc.edit)); toast(S.t('gc.salvoToast'));
+        // Rascunho só passa a valer quando há edição salva (D-52): atualiza a bolinha da linha do tempo
+        var tem = [d.secoes.objective, d.secoes.formula, d.secoes.unit, d.secoes.evidence, (d.secoes.ruler || {}).min, (d.secoes.ruler || {}).meta, (d.secoes.ruler || {}).exc, (d.secoes.exceptions || {}).bu].some(function (v) { return v != null && String(v).trim() !== ''; });
+        d.semAlteracao = !tem; if (d.linha && d.linha[0]) { d.linha = d.linha.map(function (e, i) { return i === 0 ? Object.assign({}, e, { feito: tem }) : e; }); gcRenderLinha(d); }
+        gcRenderLado();
       })
       .catch(function () { gc.enviando = false; toast(S.t('est.erroRede'), true); gcRenderLado(); });
   }

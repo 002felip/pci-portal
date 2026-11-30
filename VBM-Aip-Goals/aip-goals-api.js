@@ -214,7 +214,7 @@ function podeDecidir(card, papeis, nomeUsuario) {
 
 // Linha do tempo do card: rascunho → submissão (vN) → decisão
 function linhaDoCard(card) {
-  const ev = [{ id: 'rascunho', feito: true, quando: null }];
+  const ev = [{ id: 'rascunho', feito: !card.semAlteracao, quando: null }]; // a bolinha de Rascunho só fica marcada com edição salva (D-52)
   const sub = card.estado !== 'rascunho';
   ev.push({ id: 'submetido', feito: sub, quando: sub ? card.desde : null, versao: card.versao, quem: card.submetidoPor });
   const decidido = ['aprovado', 'negado', 'em_revisao'].includes(card.estado);
