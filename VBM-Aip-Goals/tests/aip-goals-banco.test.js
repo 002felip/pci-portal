@@ -142,7 +142,8 @@ test('banco: desdobramento, Action Log e configuração', async () => {
   const { fonte } = bancoSimulado();
   const d = await fonte.desdobramento(HOJE);
   assert.strictEqual(d.parametros.pesoResultadoCoo, 40);
-  assert.deepStrictEqual(d.scorecardCoo.map((m) => [m.id, m.peso]), [['2027_01', 75], ['2027_02', 25]]);
+  assert.deepStrictEqual(d.scorecardCoo.map((m) => [m.id, m.peso]), [['2027_00', 75], ['2027_02', 25]]);
+  assert.strictEqual(new Set(d.scorecardCoo.map((m) => m.id)).size, d.scorecardCoo.length); // ids únicos: o card do resultado do CEO não pode ter o código de uma meta do COO
   assert.deepStrictEqual(d.scorecardCoo[1].metasBu, [1]);
   assert.deepStrictEqual(d.metasBu[0].pesos, { Salobo: 60, VNL: 60 });
   const lg = await fonte.actionLog(HOJE);
