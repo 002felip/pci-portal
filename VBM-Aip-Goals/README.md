@@ -14,9 +14,9 @@ de requisitos: [`docs/ESPECIFICACAO-TECNICA.md`](docs/ESPECIFICACAO-TECNICA.md) 
 | Vista | Tela | Situação |
 |---|---|---|
 | `#inicio` (padrão) | T00 Início — abertura do ciclo AIP com a jornada do ciclo na vertical | publicada |
-| `#desdobramento` | COO AIP — scorecard do COO e matriz meta × BU com peso e situação dos Goal Cards | publicada |
+| `#desdobramento` | Goals Matrix — scorecard do COO e matriz meta × BU com peso e situação dos Goal Cards | publicada |
 | `#painel` | T02 Painel do ciclo — jornada com anéis por etapa, matriz BU × situação, funil, tempo por nível e cards parados (P&CI/COO e administrador) | publicada |
-| `#metas` | T03 AIP BU's — jornada do ciclo da BU e tabela de metas (peso em cascata, Status, Ponto focal, Versão, Última atualização); Abrir mostra o Goal Card em popup | publicada |
+| `#metas` | T03 AIP Goals — jornada do ciclo da BU e tabela de metas (peso em cascata, Status, Ponto focal, Versão, Última atualização); Abrir mostra o Goal Card em popup | publicada |
 | `#goal-card?card=` | T04 Goal Card — ficha de cadastro da meta pelos pontos focais e pelo administrador (campos obrigatórios, Salvar rascunho e Submeter, comentários em pop-up); leitura para os demais | publicada |
 | `#versoes?card=` | T06 Versões — linha das versões e comparação campo a campo | publicada |
 | `#action-log` | T07 Action Log — linha do tempo do ciclo com filtros e exportação (item do menu) | publicada |
@@ -25,7 +25,7 @@ de requisitos: [`docs/ESPECIFICACAO-TECNICA.md`](docs/ESPECIFICACAO-TECNICA.md) 
 
 Painel do ciclo (T02): oculto, fora do menu e sem rota (`#painel` volta ao Início); a tela segue no código e reativa-se devolvendo o link e o item em `VISTAS`.
 
-Menu: Início · COO AIP · AIP BU's · Aprovações · Action Log · Administração. T05 e T08 foram descontinuadas (D-20). Todas as telas ocupam a largura da janela; em tela cheia, a barra com o menu continua visível.
+Menu: Início · Goals Matrix · AIP Goals · Aprovações · Action Log · Administração. T05 e T08 foram descontinuadas (D-20). Todas as telas ocupam a largura da janela; em tela cheia, a barra com o menu continua visível.
 
 Uso em **notebook e desktop** (1024 px a 4K); celular fora do escopo.
 
