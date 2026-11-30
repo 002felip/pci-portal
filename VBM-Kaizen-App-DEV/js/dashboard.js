@@ -130,6 +130,39 @@
     return emIngles() ? mm + '/' + dd + '/' + r.y : dd + '/' + mm + '/' + r.y;
   }
 
+  /* Dias corridos entre uma data AAAAMMDD e hoje. Calculado no
+     navegador para "aguardando há" não envelhecer com o cache do
+     servidor. Datas futuras (relógio fora de hora) viram 0. */
+  function diasDesde(aaaammdd) {
+    if (!aaaammdd) return null;
+    var y = Math.floor(aaaammdd / 10000), m = Math.floor(aaaammdd / 100) % 100, d = aaaammdd % 100;
+    if (!y || !m || !d) return null;
+    var hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+    var dif = Math.round((hoje - new Date(y, m - 1, d)) / 86400000);
+    return dif < 0 ? 0 : dif;
+  }
+
+  /* Média de dias de uma lista, ignorando quem não tem o número. */
+  function media(valores) {
+    var v = valores.filter(function (n) { return typeof n === 'number' && isFinite(n); });
+    if (!v.length) return null;
+    return v.reduce(function (a, b2) { return a + b2; }, 0) / v.length;
+  }
+
+  /* Situação de cada linha, pelo momento do status do catálogo. */
+  function ehMomento(r, momento) {
+    var s2 = STATUS.get(r.st);
+    return !!(s2 && s2.momento === momento);
+  }
+
+  /* Tempo médio de aprovação e tempo médio de espera do recorte atual. */
+  function temposDe(lista) {
+    return {
+      aprovacao: media(lista.filter(function (r) { return ehMomento(r, 'aprovado'); }).map(function (r) { return r.apr; })),
+      espera: media(lista.filter(function (r) { return ehMomento(r, 'emAprovacao'); }).map(function (r) { return r.esp; }))
+    };
+  }
+
   /* ════════════ base ════════════ */
   function decodificar(p) {
     var pos = {};
@@ -151,7 +184,13 @@
         site: col(l, 'site'),
         coo: col(l, 'coo'), dir: col(l, 'dir'), head: col(l, 'head'),
         gg: col(l, 'gg'), ga: col(l, 'ga'), cs: col(l, 'cs'),
-        k: (col(l, 'origem') ? 'H' : 'A') + col(l, 'id')
+        k: (col(l, 'origem') ? 'H' : 'A') + col(l, 'id'),
+        // Tempo de aprovação (dias corridos). apr = criação -> aprovação,
+        // só faz sentido em quem está Aprovado. esp = dias desde a última
+        // gravação, que é quando o Kaizen entrou na situação atual: em
+        // quem está Em aprovação, é há quanto tempo espera.
+        apr: col(l, 'diasAprov') == null || col(l, 'diasAprov') < 0 ? null : col(l, 'diasAprov'),
+        esp: diasDesde(col(l, 'dtAtu'))
       };
     });
     STATUS = new Map();
@@ -444,6 +483,16 @@
       '<div class="t-head">' + esc(tx('dash.total', 'Total de kaizens')) + '</div>' +
       '<div class="tt-corpo"><div><div class="tt-num">' + fmt(tot) + '</div><div class="tt-sub">' + esc(tx('dash.totalSub', '')) + '</div></div>' +
       '<div class="donut" style="--conic:' + conic + '" aria-hidden="true"><b>' + pct(aprov, tot, 0) + '</b><small>' + esc(tx('dash.aprovados', 'aprovados')) + '</small></div></div></button>';
+    // Tempo de aprovação do recorte atual (pedido de 30/11/2026).
+    var tmp = temposDe(VIS);
+    var diasTxt = function (v) { return v == null ? '—' : fmt(Math.round(v * 10) / 10); };
+    h += '<div class="dash-tile dash-tile-tempo" style="--c:var(--d-ink)">' +
+      '<div class="t-head"><i class="q"></i>' + esc(tx('dash.tempoAprov', 'Tempo médio de aprovação')) + '</div>' +
+      '<div class="t-num">' + diasTxt(tmp.aprovacao) + ' <small>' + esc(tx('dash.dias', 'dias')) + '</small></div>' +
+      '<div class="t-foot"><span class="t-pct">' +
+        esc(tmp.espera == null ? tx('dash.semEspera', 'nada aguardando aprovação')
+          : modelo(tx('dash.esperaMedia', 'aguardando há {n} dias, em média'), { n: diasTxt(tmp.espera) })) +
+      '</span></div></div>';
     principais.forEach(function (id) {
       var n = cont.get(id) || 0;
       h += '<button type="button" class="dash-tile" data-st="' + id + '" aria-pressed="' + sel.st.has(id) + '" style="--c:' + corStatus(id) + '">' +
@@ -605,18 +654,29 @@
     VIS.forEach(function (r) {
       var g = r[grupoDet];
       var o = m.get(g);
-      if (!o) { o = { ld: g, nome: rotulo(grupoDet, g), total: 0, st: new Map(), aprov: 0 }; m.set(g, o); }
+      if (!o) { o = { ld: g, nome: rotulo(grupoDet, g), total: 0, st: new Map(), aprov: 0, tAprov: [], tEsp: [] }; m.set(g, o); }
       o.total++;
+      if (ehMomento(r, 'aprovado') && r.apr != null) o.tAprov.push(r.apr);
+      if (ehMomento(r, 'emAprovacao') && r.esp != null) o.tEsp.push(r.esp);
       o.st.set(r.st, (o.st.get(r.st) || 0) + 1);
       var s = STATUS.get(r.st); if (s && s.momento === 'aprovado') o.aprov++;
     });
     var q = semAcento($('buscaDet').value.trim());
     var lista = Array.from(m.values()).filter(function (o) { return !q || semAcento(o.nome).indexOf(q) > -1; });
-    lista.forEach(function (o) { o.taxa = o.total ? o.aprov / o.total : 0; });
+    lista.forEach(function (o) {
+      o.taxa = o.total ? o.aprov / o.total : 0;
+      o.tempoAprov = media(o.tAprov);
+      o.tempoEsp = media(o.tEsp);
+    });
     var k = ordemDet.k, d = ordemDet.dir;
     lista.sort(function (a, b) {
-      var va = k === 'nome' ? a.nome : k === 'total' ? a.total : k === 'taxa' ? a.taxa : a.st.get(Number(k.slice(1))) || 0;
-      var vb = k === 'nome' ? b.nome : k === 'total' ? b.total : k === 'taxa' ? b.taxa : b.st.get(Number(k.slice(1))) || 0;
+      var dev = function (o) {
+        return k === 'nome' ? o.nome : k === 'total' ? o.total : k === 'taxa' ? o.taxa
+          : k === 'tempoAprov' ? (o.tempoAprov == null ? -1 : o.tempoAprov)
+          : k === 'tempoEsp' ? (o.tempoEsp == null ? -1 : o.tempoEsp)
+          : o.st.get(Number(k.slice(1))) || 0;
+      };
+      var va = dev(a), vb = dev(b);
       return cmp(va, vb, d) || cmp(a.nome, b.nome, 1);
     });
     return lista;
@@ -632,7 +692,10 @@
     $('detTitulo').textContent = modelo(tx('dash.detTitulo', 'Detalhamento por {grupo}'), { grupo: rotuloGrupo() });
     var cols = [{ k: 'nome', t: rotuloGrupo() }, { k: 'total', t: tx('dash.thTotal', 'Total'), num: true }]
       .concat(sts.map(function (id) { return { k: 's' + id, t: nomeStatus(id), num: true }; }))
-      .concat([{ k: 'taxa', t: tx('dash.thTaxa', '% aprovação'), num: true }, { k: 'mix', t: tx('dash.thMix', 'Distribuição'), semOrdem: true }]);
+      .concat([{ k: 'taxa', t: tx('dash.thTaxa', '% aprovação'), num: true },
+        { k: 'tempoAprov', t: tx('dash.thTempoAprov', 'Tempo médio (dias)'), num: true },
+        { k: 'tempoEsp', t: tx('dash.thTempoEsp', 'Aguardando (dias)'), num: true },
+        { k: 'mix', t: tx('dash.thMix', 'Distribuição'), semOrdem: true }]);
     var lista = linhasDet();
     var ult = Math.max(0, Math.ceil(lista.length / POR_PAGINA) - 1); if (pagDet > ult) pagDet = ult;
     $('cabDet').innerHTML = cabecalho(cols, ordemDet);
@@ -641,7 +704,10 @@
       var mix = '<div class="dash-mix" aria-hidden="true">' + sts.map(function (id) { var n = o.st.get(id) || 0; return n ? '<span style="--c:' + corStatus(id) + ';width:' + (n / o.total * 100) + '%"></span>' : ''; }).join('') + '</div>';
       return '<tr><td class="titulo' + (o.ld < 0 ? ' mudo' : '') + '">' + esc(o.nome) + '</td><td class="num"><b>' + fmt(o.total) + '</b></td>' +
         sts.map(function (id) { var n = o.st.get(id) || 0; return '<td class="num' + (n ? '' : ' mudo') + '">' + (n ? fmt(n) : '—') + '</td>'; }).join('') +
-        '<td class="num">' + pct(o.aprov, o.total, 0) + '</td><td>' + mix + '</td></tr>';
+        '<td class="num">' + pct(o.aprov, o.total, 0) + '</td>' +
+        '<td class="num' + (o.tempoAprov == null ? ' mudo' : '') + '">' + (o.tempoAprov == null ? '—' : fmt(Math.round(o.tempoAprov * 10) / 10)) + '</td>' +
+        '<td class="num' + (o.tempoEsp == null ? ' mudo' : '') + '">' + (o.tempoEsp == null ? '—' : fmt(Math.round(o.tempoEsp * 10) / 10)) + '</td>' +
+        '<td>' + mix + '</td></tr>';
     }).join('') : '<tr><td colspan="' + cols.length + '" class="dash-vazio">' + esc(tx('dash.vazio', '')) + '</td></tr>';
     $('contaDet').textContent = modelo(tx('dash.contaLideres', '{n}'), { n: fmt(lista.length) });
     $('pagDet').innerHTML = paginador(pagDet, lista.length);

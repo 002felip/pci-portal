@@ -87,6 +87,7 @@ mostra o que existe no cadastro e a API devolve "Status não encontrado no cadas
 | Kaizens | `GET /kaizens` (Biblioteca, com filtros e paginação), `GET /kaizens/:id`, `GET /kaizens/:id/edicao`, `GET /kaizens/resumo`, `GET /kaizens/filtros`, `GET /kaizens/recursos`, `GET /kaizens/titulo-existe`, `GET /kaizens/exportar` (Excel), `POST /kaizens`, `PUT /kaizens/:id`, `DELETE /kaizens/:id` |
 | Decisão | `POST /kaizens/:id/aprovar`, `/reprovar`, `/solicitar-alteracao`, `/aviso` |
 | Imagens | `POST /kaizens/imagem` (upload), `GET /kaizens/imagem` (leitura: Blob ou Volume antigo) |
+| Anexos | `POST /kaizens/anexo` (upload multipart, campo `arquivo`), `GET /kaizens/anexo/:idAnexo` (download pelo ID — o caminho no Blob sai do banco, nunca da querystring) |
 | Aprovação | `GET /aprovacoes`, `GET /aprovacoes/contagem` |
 | Cadastros (admin) | `aprovadores` (CRUD + `/mdm`, `/status`), `usuarios` (CRUD + `/empresas`, `/unidades`, `/formulario`, `/status`) e os cadastros bilíngues das abas |
 | Dashboard | `GET /dashboard/dados`, `GET /dashboard/detalhes`, `POST /dashboard/exportar`, `GET /hierarquia/opcoes` (em `dashboard-kaizen.js`) |
@@ -105,7 +106,7 @@ renomeada por uma variável `AZURE_SQL_*_TABLE`.
 
 | Grupo | Tabelas |
 |---|---|
-| Kaizen (atual) | `kzn_pedravisaoconsolidada` (cabeçalho), `kzn_resultado_kaizen`, `kzn_kaizen_desperdicio`, `kzn_membros_equipe`, `kzn_membros_envolvidos`, `kzn_kaizen_hierarquia` (fotografia N3–N8 do líder na gravação) |
+| Kaizen (atual) | `kzn_pedravisaoconsolidada` (cabeçalho), `kzn_resultado_kaizen`, `kzn_kaizen_desperdicio`, `kzn_membros_equipe`, `kzn_membros_envolvidos`, `kzn_kaizen_hierarquia` (fotografia N3–N8 do líder na gravação), `kzn_kaizen_replicacao` (replicação em potencial, N:N), `kzn_kaizen_anexo` (anexos de arquivo) |
 | Histórico | `kzn_hist_*` com a mesma estrutura. A Biblioteca e o Dashboard leem atual UNION ALL histórico, com coluna `ORIGEM` = `A` ou `H`. Excluir só vale para `A` |
 | Log | `kzn_log_pedravisaoconsolidada` e `_detalhe` (última atualização real de cada registro) |
 | Papéis e pessoas | `kzn_admin`, `kzn_aprovador` (+ `kzn_hist_aprovador`), `kzn_mdm_hierarquia` (+ `kzn_hist_mdm_vbm_terc`), `kzn_tipo_usuario` |
@@ -115,8 +116,13 @@ renomeada por uma variável `AZURE_SQL_*_TABLE`.
 - Os cadastros são **bilíngues** (`ID_IDIOMA` PT/EN). A chave funcional é a mesma nos dois idiomas.
 - Os scripts em `database/` (índices, `otimizacao_dashboard.sql`, preenchimento de hierarquia,
   colunas novas) rodam **à mão**. Alguns recursos dependem deles (ex.: `criar_membros_envolvidos.sql`).
+  O app **sobe sem eles**: o recurso fica de fora e o log diz qual script rodar.
+  - `adicionar_kaizen_origem_e_replicacoes.sql` — `ID_KAIZEN_ORIGEM` na PVC (o Kaizen que este
+    replica, campo de Abrangência) e `kzn_kaizen_replicacao` + `kzn_hist_kaizen_replicacao`
+    (mais de um processo na Replicação em Potencial).
+  - `adicionar_anexos_kaizen.sql` — `kzn_kaizen_anexo` + `kzn_hist_kaizen_anexo` (anexos de arquivo).
 
-## Arquivos (fotos)
+## Arquivos (fotos e anexos)
 
 - **Novas:** Azure Blob (`azure-blob.js`, SAS em `AZURE_STORAGE_SAS_TOKEN`), em
   `05 - Kaizen/01 - Imagens/01 - Antes` e `/02 - Depois`. O upload grava `TEMP_…` e, ao salvar,
@@ -124,6 +130,12 @@ renomeada por uma variável `AZURE_SQL_*_TABLE`.
 - **Antigas:** Volume `franquia_bmsa_insight.ci.kaizen`, só leitura (`databricks-fs.js`, com as credenciais
   do service principal do app). O caminho fica em `URL_IMG_ANTES` / `URL_IMG_DEPOIS`.
 - O SAS atual não tem delete (`sp=racw`): cada cadastro novo deixa um `TEMP_` órfão.
+- **Anexos (30/11/2026):** além dos links (`URL_REFERENCIA`), o Kaizen aceita arquivos — PDF,
+  Word, Excel, PowerPoint, CSV/TXT, imagem e ZIP, até 20 MB cada e 10 por Kaizen. O arquivo vai
+  para `05 - Kaizen/02 - Anexos` com nome gerado no servidor; o nome original, o tamanho e o
+  caminho ficam em `kzn_kaizen_anexo`. O download é sempre pelo servidor
+  (`GET /api/kaizens/anexo/:idAnexo`, `Content-Disposition: attachment` + `nosniff`), para o SAS
+  não sair dele. A conferência do tipo é pela **extensão** do nome, não pelo `Content-Type`.
 
 ## Dashboard
 
@@ -141,6 +153,15 @@ renomeada por uma variável `AZURE_SQL_*_TABLE`.
     para o app subir com dados.
   - O navegador também guarda uma cópia (Cache API).
   - Os filtros em cascata rodam no navegador. O ano atual vem pré-selecionado.
+- **Tempo de aprovação (30/11/2026):** o resumo tem um card com o tempo médio de aprovação e, embaixo,
+  a espera média de quem ainda aguarda; a aba "Detalhamento por Kaizen Líder" ganhou as colunas
+  `T. aprov.` e `T. espera` (ordenáveis), e o Excel ganhou `DIAS_APROV`/`DIAS_ESPERA` na Base e
+  `T_APROV`/`T_ESP` no Detalhamento. A base é `DT_REFERENCIA` → `DT_ATUALIZACAO` para o Kaizen
+  **Aprovado** (editar sempre volta o status para "Revisado", então nesse estado `DT_ATUALIZACAO` *é*
+  o momento da aprovação) e `DT_ATUALIZACAO` → hoje para quem está na fila — esta conta roda no
+  navegador, para não envelhecer junto com o cache da base.
+- A aba "Detalhamento por Kaizen Líder" já permitia trocar a coluna de agrupamento (seletor
+  `#grupoDet`: líder, aprovador, site, categoria, status e os níveis da hierarquia).
 - Índices recomendados: `database/otimizacao_dashboard.sql`.
 
 ## E-mails de decisão
@@ -178,7 +199,16 @@ renomeada por uma variável `AZURE_SQL_*_TABLE`.
   `ABAS`/paleta, gerar o SVG no mesmo formato e regerar o subconjunto da fonte
   (`database/README-subset-fontawesome.md`), senão a paleta mostra um quadrado vazio.
 - Impressão do Kaizen (`js/impressao-kaizen.js`): folha A4/A3/A2 em PDF (html2canvas-pro + jsPDF) e PPT
-  (`js/vendor/pptxgenjs-3.12.0.bundle.min.js`), carregados sob demanda.
+  (`js/vendor/pptxgenjs-3.12.0.bundle.min.js`), carregados sob demanda. `DS_ESTADO_DEPOIS` aparece em
+  dois lugares, de propósito: como legenda da foto do Depois (espelhando a do Antes) e no quadro
+  "Qual foi a solução?" — é o único campo de "depois" que o formulário tem.
+- **Idioma (`data-i18n`, `data-i18n-title`, `-aria`, `-placeholder`):** cada tela tem o seu dicionário
+  (`I18N`) e um `traduzirRaiz(root, dict)`, chamado no `applyLang` e também pelo observador de
+  `js/i18n-dinamico.js` a cada pedaço de marcação que o JavaScript insere depois da carga. Sem o
+  observador, tudo que é desenhado em tempo de execução (listas do admin, cards e tabela da Biblioteca,
+  fila e detalhe da Aprovação, linhas do Dashboard) nascia com o texto do código — em português — mesmo
+  com a tela em inglês. Texto montado em JavaScript usa `window.__i18n[chave]`; marcação nova leva o
+  `data-i18n*` e o observador cuida do resto.
 - Cache: arquivos com hash no nome são `immutable` (1 ano); o resto é `no-cache` + ETag.
 
 ## Variáveis
@@ -210,3 +240,9 @@ repositório.
 - `package-lock.json` no `.gitignore` da pasta: as versões podem variar entre deploys.
 - Há arquivos duplicados com data no nome em `js/` (ex.: `status 2026-10-06 15_50_15.js`), cópias
   manuais que as telas não carregam.
+- **Equipe = Líder + 1** (era Líder + 2 até 30/11/2026), uma vaga só, dividida entre Vale e terceiros.
+  Kaizens já cadastrados com 2 pessoas continuam podendo ser salvos com as 2 — o PUT usa como teto o
+  que já está gravado (`MAX_EQUIPE_SLOTS`), senão nenhum registro antigo poderia ser corrigido.
+- **Anexos e replicação múltipla dependem de script** (ver Dados). Sem as tabelas o app sobe e
+  funciona como antes: a seção de anexos não aparece e a Replicação grava só o primeiro processo
+  escolhido (`PVC.ID_REPLICACAO`), que é o que Biblioteca, Dashboard, Excel e impressão leem.

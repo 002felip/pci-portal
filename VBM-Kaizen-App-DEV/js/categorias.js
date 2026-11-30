@@ -25,6 +25,13 @@
  * estático, a lista É o banco.
  */
 (function () {
+
+  /* Texto no idioma da tela. Sem o dicionário publicado
+     (window.__i18n, posto pelo applyLang de admin.html) vale o padrão
+     em português. */
+  function txt(chave, padrao) {
+    return (window.__i18n && window.__i18n[chave]) || padrao;
+  }
   var list = document.getElementById("categoriasList");
   if (!list) return; // esta página não tem a aba Categorias
 
@@ -253,7 +260,7 @@
       badgeHtml(reg.QTD) +
       '<div class="admin-item-actions">' +
         '<button type="button" class="btn-icon btn-icon-blue btn-icon-sm" data-action="editar" title="Editar" data-i18n-title="common.editar"><i class="fa-solid fa-pen"></i></button>' +
-        '<button type="button" class="btn-icon ' + (reg.ATIVO ? "btn-icon-red" : "btn-icon-blue") + ' btn-icon-sm" data-action="status" title="' + (reg.ATIVO ? "Desativar" : "Reativar") + '"><i class="fa-solid ' + (reg.ATIVO ? "fa-ban" : "fa-rotate-right") + '"></i></button>' +
+        '<button type="button" class="btn-icon ' + (reg.ATIVO ? "btn-icon-red" : "btn-icon-blue") + ' btn-icon-sm" data-action="status" title="' + (reg.ATIVO ? "Desativar" : "Reativar") + '" data-i18n-title="' + (reg.ATIVO ? "common.desativar" : "adm.reactivate") + '"><i class="fa-solid ' + (reg.ATIVO ? "fa-ban" : "fa-rotate-right") + '"></i></button>' +
       "</div>";
 
     item.querySelector('[data-action="editar"]').addEventListener("click", function () { abrirEdicao(reg); });
@@ -446,8 +453,12 @@
     var ativar = !reg.ATIVO;
     var confirmado = await confirmarAcao({
       variant: ativar ? "ativar" : "desativar",
-      titulo: (ativar ? 'Reativar "' : 'Desativar "') + reg.NM + '"?',
-      mensagem: ativar ? "" : "Ela deixará de aparecer como opção ativa, mas não será excluída.",
+      // Diálogo no idioma da tela: era texto fixo em português e
+      // aparecia assim com a tela em inglês.
+      titulo: txt(ativar ? "adm.reactivateAsk" : "adm.deactivateAsk",
+        ativar ? 'Reativar "{nome}"?' : 'Desativar "{nome}"?').replace("{nome}", reg.NM),
+      mensagem: ativar ? "" : txt("adm.deactivateCategoryNote",
+        "Ela deixará de aparecer como opção ativa, mas não será excluída."),
     });
     if (!confirmado) return;
 

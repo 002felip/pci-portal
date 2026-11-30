@@ -81,7 +81,7 @@
       "</div>" +
       '<div class="admin-item-actions">' +
         '<button type="button" class="btn-icon btn-icon-blue btn-icon-sm" data-action="editar" title="Editar" data-i18n-title="common.editar"><i class="fa-solid fa-pen"></i></button>' +
-        '<button type="button" class="btn-icon ' + (row.ATIVO ? "btn-icon-red" : "btn-icon-blue") + ' btn-icon-sm" data-action="status" title="' + (row.ATIVO ? "Desativar" : "Reativar") + '"><i class="fa-solid ' + (row.ATIVO ? "fa-ban" : "fa-rotate-right") + '"></i></button>' +
+        '<button type="button" class="btn-icon ' + (row.ATIVO ? "btn-icon-red" : "btn-icon-blue") + ' btn-icon-sm" data-action="status" title="' + (row.ATIVO ? "Desativar" : "Reativar") + '" data-i18n-title="' + (row.ATIVO ? "common.desativar" : "adm.reactivate") + '"><i class="fa-solid ' + (row.ATIVO ? "fa-ban" : "fa-rotate-right") + '"></i></button>' +
       "</div>";
 
     item.querySelector('[data-action="editar"]').addEventListener("click", function () {
@@ -516,8 +516,12 @@
     var nome = row.NM_USUARIO || "ID " + row.ID_USUARIO;
     var confirmado = await confirmarAcao({
       variant: ativar ? "ativar" : "desativar",
-      titulo: ativar ? ('Reativar "' + nome + '" como aprovador?') : ('Desativar "' + nome + '"?'),
-      mensagem: ativar ? "" : "Deixará de aparecer como aprovador ativo, mas não será excluído.",
+      // Diálogo no idioma da tela: era texto fixo em português e
+      // aparecia assim com a tela em inglês.
+      titulo: txt(ativar ? "adm.reactivateApproverAsk" : "adm.deactivateAsk",
+        ativar ? 'Reativar "{nome}" como aprovador?' : 'Desativar "{nome}"?').replace("{nome}", nome),
+      mensagem: ativar ? "" : txt("adm.deactivateApproverNote",
+        "Deixará de aparecer como aprovador ativo, mas não será excluído."),
     });
     if (!confirmado) return;
 

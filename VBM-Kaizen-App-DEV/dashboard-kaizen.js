@@ -200,6 +200,16 @@ function registrarRotasDashboard(api, d) {
     return `
       SELECT p.ORIGEM, p.ID_KAIZEN, p.ID_STATUS, p.ID_CATEGORIA, p.ID_APROVADOR,
              DT = CONVERT(CHAR(8), p.DT_REFERENCIA, 112),
+             -- Tempo de aprovação (pedido de 30/11/2026). Um Kaizen só
+             -- fica APROVADO até alguém editá-lo, e editar devolve o
+             -- status para "Revisado" (ver PUT /kaizens/:id): enquanto
+             -- o status é Aprovado, DT_ATUALIZACAO É o momento da
+             -- aprovação. Daí os dois números, em dias corridos:
+             --   DIAS_APROV   criação -> aprovação (só vale no Aprovado)
+             --   DT_ATU       última gravação; a tela calcula "aguardando
+             --                há" contra o dia de hoje, sem recarregar.
+             DIAS_APROV = DATEDIFF(day, p.DT_REFERENCIA, p.DT_ATUALIZACAO),
+             DT_ATU = CONVERT(CHAR(8), p.DT_ATUALIZACAO, 112),
              NM_LIDER = lider.NM_USUARIO,
              NM_SITE = autor.NM_SITE,
              FONTE_HIER = ${fonteHier},
@@ -313,6 +323,8 @@ function registrarRotasDashboard(api, d) {
         idx(r.ID_APROVADOR == null ? null : nomeAprovador[o].get(r.ID_APROVADOR)),
         idx(r.NM_SITE),
         ...NIVEIS.map((x) => idx(r[`N${x.n}`])),
+        r.DIAS_APROV == null || r.DIAS_APROV < 0 ? -1 : r.DIAS_APROV,
+        dataInt(r.DT_ATU),
       ]);
     }
 
@@ -330,7 +342,7 @@ function registrarRotasDashboard(api, d) {
     const payload = {
       geradoEm: new Date().toISOString(),
       validadeSegundos: Math.round(TTL_MS / 1000),
-      colunas: ["origem", "id", "data", "status", "categoria", "lider", "aprovador", "site", ...NIVEIS.map((x) => x.chave)],
+      colunas: ["origem", "id", "data", "status", "categoria", "lider", "aprovador", "site", ...NIVEIS.map((x) => x.chave), "diasAprov", "dtAtu"],
       niveis: NIVEIS.map((x) => ({ chave: x.chave, nivel: x.n })),
       status: Object.values(status).sort((a, b) => a.id - b.id),
       categorias: Object.values(categorias).sort((a, b) => a.id - b.id),
@@ -653,6 +665,23 @@ function registrarRotasDashboard(api, d) {
 
       const workbook = new d.ExcelJS.Workbook();
       const FONTE = "Poppins";
+      // Posição das colunas novas (tempo de aprovação) na linha compacta.
+      const POS_DIAS = f.payload.colunas.indexOf("diasAprov");
+      const POS_DT_ATU = f.payload.colunas.indexOf("dtAtu");
+      const stAprovado = f.payload.status.find((s2) => s2.momento === "aprovado");
+      const stEspera = f.payload.status.find((s2) => s2.momento === "emAprovacao");
+      const idAprovadoBase = stAprovado ? stAprovado.id : null;
+      const idEsperaBase = stEspera ? stEspera.id : null;
+      // Dias corridos de uma data AAAAMMDD até hoje (mesma conta da tela).
+      const diasAte = (aaaammdd) => {
+        if (!aaaammdd) return null;
+        const y = Math.floor(aaaammdd / 10000), m = Math.floor(aaaammdd / 100) % 100, dd = aaaammdd % 100;
+        if (!y || !m || !dd) return null;
+        const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+        const dif = Math.round((hoje - new Date(y, m - 1, dd)) / 86400000);
+        return dif < 0 ? 0 : dif;
+      };
+
       let planilha;
 
       if (aba === "base") {
@@ -676,6 +705,8 @@ function registrarRotasDashboard(api, d) {
           C("GG", "Gerência Geral", "General Management", 36),
           C("GA", "Gerência Área", "Area Management", 36),
           C("CS", "Coord/Sup", "Coord/Sup", 36),
+          C("DIAS_APROV", "Dias até a aprovação", "Days to approval", 18),
+          C("DIAS_ESPERA", "Dias aguardando", "Days waiting", 16),
           C("NM_KAIZEN", "Título", "Title", 50),
         ];
         linhas.sort((a, b) => b[2] - a[2] || b[1] - a[1]);
@@ -696,6 +727,11 @@ function registrarRotasDashboard(api, d) {
             MEMBROS: x.membros || "",
             EXTERNOS: x.externos || "",
             COO: txt(l[8]), DIR: txt(l[9]), HEAD: txt(l[10]), GG: txt(l[11]), GA: txt(l[12]), CS: txt(l[13]),
+            // Tempo de aprovação: só preenchido onde faz sentido —
+            // "dias até a aprovação" em quem está Aprovado, "dias
+            // aguardando" em quem está Em aprovação.
+            DIAS_APROV: l[3] === idAprovadoBase && l[POS_DIAS] >= 0 ? l[POS_DIAS] : null,
+            DIAS_ESPERA: l[3] === idEsperaBase ? diasAte(l[POS_DT_ATU]) : null,
             NM_KAIZEN: x.titulo || "",
           });
         }
@@ -716,10 +752,15 @@ function registrarRotasDashboard(api, d) {
         for (const l of linhas) {
           const nome = valorGrupo(l) || (en ? "(Blank)" : "(Em branco)");
           let o = porLider.get(nome);
-          if (!o) { o = { nome, total: 0, st: new Map() }; porLider.set(nome, o); }
+          if (!o) { o = { nome, total: 0, st: new Map(), tAprov: [], tEsp: [] }; porLider.set(nome, o); }
           o.total++;
           o.st.set(l[3], (o.st.get(l[3]) || 0) + 1);
           statusUsados.add(l[3]);
+          if (l[3] === idAprovadoBase && POS_DIAS >= 0 && l[POS_DIAS] >= 0) o.tAprov.push(l[POS_DIAS]);
+          if (l[3] === idEsperaBase && POS_DT_ATU >= 0) {
+            const dEsp = diasAte(l[POS_DT_ATU]);
+            if (dEsp != null) o.tEsp.push(dEsp);
+          }
         }
         const ordemStatus = [...statusUsados].sort((a, b) => a - b);
         const idAprovado = f.payload.status.find((s) => s.momento === "aprovado");
@@ -728,11 +769,16 @@ function registrarRotasDashboard(api, d) {
           { header: "Total", key: "TOTAL", width: 9 },
           ...ordemStatus.map((id) => ({ header: rotulo(status.get(id), id) || (en ? "No status" : "Sem status"), key: "S" + id, width: 16 })),
           { header: en ? "Approval %" : "% aprovação", key: "TAXA", width: 13 },
+          { header: en ? "Average time (days)" : "Tempo médio (dias)", key: "T_APROV", width: 18 },
+          { header: en ? "Waiting (days)" : "Aguardando (dias)", key: "T_ESP", width: 17 },
         ];
+        const mediaDe = (v) => (v.length ? Math.round((v.reduce((a2, b2) => a2 + b2, 0) / v.length) * 10) / 10 : null);
         [...porLider.values()].sort((a, b) => b.total - a.total || a.nome.localeCompare(b.nome)).forEach((o) => {
           const linha = { NOME: o.nome, TOTAL: o.total };
           ordemStatus.forEach((id) => { linha["S" + id] = o.st.get(id) || 0; });
           linha.TAXA = idAprovado ? (o.st.get(idAprovado.id) || 0) / o.total : null;
+          linha.T_APROV = mediaDe(o.tAprov);
+          linha.T_ESP = mediaDe(o.tEsp);
           planilha.addRow(linha);
         });
         planilha.getColumn("TAXA").numFmt = "0%";

@@ -816,7 +816,7 @@ div.admin-hero-title{font-size:min(clamp(1.6rem,1rem + 1.6vw,2.5rem),max(1.35rem
     <a href="admin.html" class="topnav-link active"><i class="fa-solid fa-shield-halved"></i> <span data-i18n="nav.administracao">Administração</span></a>
   </div>
   <div class="topnav-actions">
-    <button class="settings-btn" id="settingsBtn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="settingsPanel" title="Configurações" data-i18n-title="settings.btnTitle" aria-label="Configurações">
+    <button class="settings-btn" id="settingsBtn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="settingsPanel" title="Configurações" data-i18n-title="settings.btnTitle" aria-label="Configurações" data-i18n-aria="settings.btnTitle">
       <svg width="17" height="17" viewBox="0 0 20 20" fill="none">
         <path d="M10 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z" stroke="currentColor" stroke-width="1.5" />
         <path d="M16.2 12.3a1.4 1.4 0 0 0 .28 1.54l.05.05a1.7 1.7 0 1 1-2.4 2.4l-.05-.05a1.4 1.4 0 0 0-1.54-.28 1.4 1.4 0 0 0-.85 1.28V17.4a1.7 1.7 0 0 1-3.4 0v-.08a1.4 1.4 0 0 0-.91-1.28 1.4 1.4 0 0 0-1.54.28l-.05.05a1.7 1.7 0 1 1-2.4-2.4l.05-.05a1.4 1.4 0 0 0 .28-1.54 1.4 1.4 0 0 0-1.28-.85H2.6a1.7 1.7 0 0 1 0-3.4h.08a1.4 1.4 0 0 0 1.28-.91 1.4 1.4 0 0 0-.28-1.54l-.05-.05a1.7 1.7 0 1 1 2.4-2.4l.05.05a1.4 1.4 0 0 0 1.54.28h.06a1.4 1.4 0 0 0 .85-1.28V2.6a1.7 1.7 0 0 1 3.4 0v.08a1.4 1.4 0 0 0 .85 1.28h.06a1.4 1.4 0 0 0 1.54-.28l.05-.05a1.7 1.7 0 1 1 2.4 2.4l-.05.05a1.4 1.4 0 0 0-.28 1.54v.06a1.4 1.4 0 0 0 1.28.85h.08a1.7 1.7 0 0 1 0 3.4h-.08a1.4 1.4 0 0 0-1.28.85Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
@@ -884,7 +884,7 @@ div.admin-hero-title{font-size:min(clamp(1.6rem,1rem + 1.6vw,2.5rem),max(1.35rem
       <div class="admin-hero-orb admin-hero-orb-2"></div>
       <div class="admin-hero-content">
         <div class="admin-hero-label" data-i18n="adm.heroLabel">Painel ADM · Dono do Sistema</div>
-        <div class="admin-hero-title" role="heading" aria-level="1">ADMINISTRAÇÃO</div>
+        <div class="admin-hero-title" role="heading" aria-level="1" data-i18n="adm.heroTitle">ADMINISTRAÇÃO</div>
         <div class="admin-hero-sub">VALE BASE METALS · KAIZEN SYSTEM</div>
         <div class="admin-hero-desc" data-i18n="adm.heroDesc">Configure aprovadores por unidade, categorias, potenciais de replicação, tipos de desperdício e resultados alcançados.</div>
       </div>
@@ -2096,6 +2096,7 @@ div.admin-hero-title{font-size:min(clamp(1.6rem,1rem + 1.6vw,2.5rem),max(1.35rem
 
 <div class="toast-container"></div>
 <script src="js/vbm-app.js?v=20260921-1"></script>
+<script src="js/i18n-dinamico.js?v=20261130-1"></script>
 <!-- Dados do usuário logado (Microsoft Graph) — reaproveita o token do
      login já existente; sem MSAL próprio, sem alterar o fluxo de auth. -->
 <script src="js/usuario-graph.js?v=20260912-1"></script>
@@ -2358,6 +2359,7 @@ div.admin-hero-title{font-size:min(clamp(1.6rem,1rem + 1.6vw,2.5rem),max(1.35rem
       'adm.inativo': 'Inativo',
       'adm.reactivate': 'Reativar',
       'adm.categoryName': 'Nome da Categoria',
+      'adm.categoryDescPlaceholder': 'Descreva o escopo desta categoria...',
       'adm.description': 'Descrição',
       'adm.icons': 'Ícones',
       'adm.createCategory': 'Criar Categoria',
@@ -2375,6 +2377,17 @@ div.admin-hero-title{font-size:min(clamp(1.6rem,1rem + 1.6vw,2.5rem),max(1.35rem
       'common.cancelar': 'Cancelar',
       'common.salvar': 'Salvar',
       'adm.heroLabel': 'Painel ADM · Dono do Sistema',
+      /* Diálogos e rótulos que viviam só como texto fixo nos módulos
+         de cadastro (js/aprovadores.js, js/categorias.js,
+         js/cadastro-bilingue.js) — sem chave, a tela em inglês mostrava
+         o português. */
+      'adm.heroTitle': 'ADMINISTRAÇÃO',
+      'adm.deactivateAsk': 'Desativar "{nome}"?',
+      'adm.reactivateAsk': 'Reativar "{nome}"?',
+      'adm.reactivateApproverAsk': 'Reativar "{nome}" como aprovador?',
+      'adm.deactivateNote': 'Deixará de aparecer como opção ativa, mas não será excluído.',
+      'adm.deactivateCategoryNote': 'Ela deixará de aparecer como opção ativa, mas não será excluída.',
+      'adm.deactivateApproverNote': 'Deixará de aparecer como aprovador ativo, mas não será excluído.',
       'adm.heroDesc': 'Configure aprovadores por unidade, categorias, potenciais de replicação, tipos de desperdício e resultados alcançados.',
       'adm.tabAprovadores': 'Aprovadores',
       'adm.tabCategorias': 'Categorias',
@@ -2531,6 +2544,7 @@ div.admin-hero-title{font-size:min(clamp(1.6rem,1rem + 1.6vw,2.5rem),max(1.35rem
       'adm.inativo': 'Inactive',
       'adm.reactivate': 'Reactivate',
       'adm.categoryName': 'Category Name',
+      'adm.categoryDescPlaceholder': 'Describe the scope of this category...',
       'adm.description': 'Description',
       'adm.icons': 'Icons',
       'adm.createCategory': 'Create Category',
@@ -2548,6 +2562,13 @@ div.admin-hero-title{font-size:min(clamp(1.6rem,1rem + 1.6vw,2.5rem),max(1.35rem
       'common.cancelar': 'Cancel',
       'common.salvar': 'Save',
       'adm.heroLabel': 'ADM Panel · System Owner',
+      'adm.heroTitle': 'ADMINISTRATION',
+      'adm.deactivateAsk': 'Deactivate "{nome}"?',
+      'adm.reactivateAsk': 'Reactivate "{nome}"?',
+      'adm.reactivateApproverAsk': 'Reactivate "{nome}" as an approver?',
+      'adm.deactivateNote': 'It will no longer appear as an active option, but it will not be deleted.',
+      'adm.deactivateCategoryNote': 'It will no longer appear as an active option, but it will not be deleted.',
+      'adm.deactivateApproverNote': 'They will no longer appear as an active approver, but will not be deleted.',
       'adm.heroDesc': 'Configure approvers by unit, categories, replication potential, waste types and achieved results.',
       'adm.tabAprovadores': 'Approvers',
       'adm.tabCategorias': 'Categories',
@@ -2632,27 +2653,39 @@ div.admin-hero-title{font-size:min(clamp(1.6rem,1rem + 1.6vw,2.5rem),max(1.35rem
     // tempo de execução ficavam em português, sem erro nenhum aparente.
     window.__i18n = dict;
     window.__i18nLang = lang;
-    var scope = [document.body];
-    scope.forEach(function (root) {
-      root.querySelectorAll('[data-i18n]').forEach(function (el) {
-        var key = el.dataset.i18n;
-        if (dict[key] != null) el.textContent = dict[key];
-      });
-      root.querySelectorAll('[data-i18n-title]').forEach(function (el) {
-        var key = el.dataset.i18nTitle;
-        if (dict[key] != null) el.setAttribute('title', dict[key]);
-      });
-      root.querySelectorAll('[data-i18n-aria]').forEach(function (el) {
-        var key = el.dataset.i18nAria;
-        if (dict[key] != null) el.setAttribute('aria-label', dict[key]);
-      });
-      root.querySelectorAll('[data-i18n-placeholder]').forEach(function (el) {
-        var key = el.dataset.i18nPlaceholder;
-        if (dict[key] != null) el.setAttribute('placeholder', dict[key]);
-      });
-      if (root.dataset && root.dataset.i18nTitle && dict[root.dataset.i18nTitle] != null) {
-        root.setAttribute('title', dict[root.dataset.i18nTitle]);
-      }
+    traduzirRaiz(document.body, dict);
+  }
+
+  /* Traduz UM pedaço da página (o elemento e o que está dentro dele).
+     Antes isto varria só o documento inteiro, uma vez, na carga — e as
+     listas dos cadastros, que js/aprovadores.js e companhia desenham
+     depois, continuavam com o texto escrito no código (português) mesmo
+     com a tela em inglês: era o botão "Editar" com a tela em Users.
+     Agora a mesma regra vale para cada pedaço novo, pelo observador de
+     js/i18n-dinamico.js. */
+  function traduzirRaiz(root, dict) {
+    var marcado = function (attr) {
+      var lista = Array.prototype.slice.call(root.querySelectorAll('[' + attr + ']'));
+      // querySelectorAll não devolve a própria raiz: uma linha de lista
+      // que nasce já com data-i18n ficaria de fora.
+      if (root.hasAttribute && root.hasAttribute(attr)) lista.unshift(root);
+      return lista;
+    };
+    marcado('data-i18n').forEach(function (el) {
+      var key = el.dataset.i18n;
+      if (dict[key] != null) el.textContent = dict[key];
+    });
+    marcado('data-i18n-title').forEach(function (el) {
+      var key = el.dataset.i18nTitle;
+      if (dict[key] != null) el.setAttribute('title', dict[key]);
+    });
+    marcado('data-i18n-aria').forEach(function (el) {
+      var key = el.dataset.i18nAria;
+      if (dict[key] != null) el.setAttribute('aria-label', dict[key]);
+    });
+    marcado('data-i18n-placeholder').forEach(function (el) {
+      var key = el.dataset.i18nPlaceholder;
+      if (dict[key] != null) el.setAttribute('placeholder', dict[key]);
     });
   }
 
@@ -2671,6 +2704,13 @@ div.admin-hero-title{font-size:min(clamp(1.6rem,1rem + 1.6vw,2.5rem),max(1.35rem
   var savedLang = 'pt-BR';
   try { savedLang = localStorage.getItem('vdt-lang') || 'pt-BR'; } catch (e) {}
   applyLang(savedLang);
+
+  // As listas e os modais dos cadastros nascem depois desta linha.
+  if (window.VBMI18nDinamico) {
+    VBMI18nDinamico.instalar(function (no) {
+      traduzirRaiz(no, I18N[window.__i18nLang] || I18N['pt-BR']);
+    });
+  }
 })();
 </script>
 </body>

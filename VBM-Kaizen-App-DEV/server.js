@@ -447,8 +447,20 @@ const FULL_HIST_APROVADOR_TABLE = `[${DB_SCHEMA}].[${DB_HIST_APROVADOR_TABLE}]`;
    clara, em vez de perder a lista em silêncio. */
 const DB_ENVOLVIDOS_TABLE = safeIdentifier(process.env.AZURE_SQL_ENVOLVIDOS_TABLE, "kzn_membros_envolvidos");
 const DB_HIST_ENVOLVIDOS_TABLE = safeIdentifier(process.env.AZURE_SQL_HIST_ENVOLVIDOS_TABLE, "kzn_hist_membros_envolvidos");
-const MAX_EQUIPE_ALEM_DO_LIDER = 2;
+/* Equipe = Líder + 1 pessoa (Vale OU terceiro). Era 2 até 30/11/2026.
+ *
+ * MAX_EQUIPE_SLOTS continua 2 porque os Kaizens JÁ CADASTRADOS podem ter
+ * duas pessoas: recusar a edição deles com "máximo 1" deixaria o
+ * registro sem como ser corrigido. Na EDIÇÃO vale o que já está gravado
+ * (nunca mais que isso — ver PUT /kaizens/:id); no CADASTRO NOVO vale o
+ * limite de 1. A tela faz o mesmo: não oferece vaga além do que existe. */
+const MAX_EQUIPE_ALEM_DO_LIDER = 1;
+const MAX_EQUIPE_SLOTS = 2;
 const MAX_ENVOLVIDOS = 5;
+/* Anexos por Kaizen. O teto existe para o formulário e a ficha não
+ * virarem uma lista infinita — e para um corpo forjado não inserir mil
+ * linhas de uma vez. O tamanho de CADA arquivo é ANEXO_MAX_BYTES. */
+const MAX_ANEXOS = 10;
 const ERRO_ENVOLVIDOS_INDISPONIVEL =
   "Membros envolvidos ainda não estão disponíveis neste ambiente (rode database/criar_membros_envolvidos.sql).";
 
@@ -500,6 +512,18 @@ function origemValida(x) {
 /** As cinco tabelas de uma origem, para leitura e gravação irem sempre
  *  ao mesmo conjunto. É a única tabela de despacho por origem: não há
  *  outro ponto do código que escolha tabela histórica ou atual. */
+// Replicação em potencial com mais de um processo (30/11/2026): uma
+// tabela de ligação por origem, como as demais N:N do Kaizen.
+const DB_KZ_REPLICACAO_TABLE = safeIdentifier(process.env.AZURE_SQL_KZ_REPLICACAO_TABLE, "kzn_kaizen_replicacao");
+const FULL_KZ_REPLICACAO_TABLE = `[${DB_SCHEMA}].[${DB_KZ_REPLICACAO_TABLE}]`;
+const DB_HIST_KZ_REPLICACAO_TABLE = safeIdentifier(process.env.AZURE_SQL_HIST_KZ_REPLICACAO_TABLE, "kzn_hist_kaizen_replicacao");
+const FULL_HIST_KZ_REPLICACAO_TABLE = `[${DB_SCHEMA}].[${DB_HIST_KZ_REPLICACAO_TABLE}]`;
+// Anexos de arquivo (30/11/2026): idem, uma tabela por origem.
+const DB_KZ_ANEXO_TABLE = safeIdentifier(process.env.AZURE_SQL_KZ_ANEXO_TABLE, "kzn_kaizen_anexo");
+const FULL_KZ_ANEXO_TABLE = `[${DB_SCHEMA}].[${DB_KZ_ANEXO_TABLE}]`;
+const DB_HIST_KZ_ANEXO_TABLE = safeIdentifier(process.env.AZURE_SQL_HIST_KZ_ANEXO_TABLE, "kzn_hist_kaizen_anexo");
+const FULL_HIST_KZ_ANEXO_TABLE = `[${DB_SCHEMA}].[${DB_HIST_KZ_ANEXO_TABLE}]`;
+
 function tabelasDaOrigem(origem) {
   const h = origem === "H";
   return {
@@ -508,6 +532,8 @@ function tabelasDaOrigem(origem) {
     desperdicio: h ? FULL_HIST_KZ_DESPERDICIO_TABLE : FULL_KZ_DESPERDICIO_TABLE,
     resultado: h ? FULL_HIST_RESULTADO_KAIZEN_TABLE : FULL_RESULTADO_KAIZEN_TABLE,
     hierarquia: h ? FULL_HIST_KAIZEN_HIER_TABLE : FULL_KAIZEN_HIER_TABLE,
+    replicacao: h ? FULL_HIST_KZ_REPLICACAO_TABLE : FULL_KZ_REPLICACAO_TABLE,
+    anexo: h ? FULL_HIST_KZ_ANEXO_TABLE : FULL_KZ_ANEXO_TABLE,
   };
 }
 
@@ -2005,11 +2031,24 @@ apiRouter.get("/usuarios", async (req, res) => {
 
     // "Começa com" (não "contém"): "carlos" traz quem COMEÇA com Carlos
     // no nome (ou no e-mail/matrícula), não quem tem Carlos no meio.
+    //
+    // SOBRENOME (feedback do Canadá): o começo de QUALQUER palavra também
+    // casa — "shute" acha "Brandon Shute". É o mesmo @termoPalavra da
+    // busca do MDM (/api/aprovadores/mdm), com o mesmo nomeDoEmail para
+    // quem está no MDM sem NM_USUARIO: nome.sobrenome@vale.com vira
+    // "nome sobrenome", e aí o sobrenome do e-mail também casa.
     if (termo.length >= MDM_BUSCA_MIN) {
+      const nomeDoEmailUsr =
+        "REPLACE(LEFT(m.CD_EMAIL, CASE WHEN CHARINDEX('@', m.CD_EMAIL) > 0 " +
+        "THEN CHARINDEX('@', m.CD_EMAIL) - 1 ELSE LEN(m.CD_EMAIL) END), '.', ' ')";
       filtros.push(
-        "(m.NM_USUARIO LIKE @termo OR m.CD_EMAIL LIKE @termo OR m.CD_MATRICULA LIKE @termo)"
+        "(m.NM_USUARIO LIKE @termo OR m.CD_EMAIL LIKE @termo OR m.CD_MATRICULA LIKE @termo" +
+          ` OR ${nomeDoEmailUsr} LIKE @termo` +
+          " OR m.NM_USUARIO LIKE @termoPalavra" +
+          ` OR ${nomeDoEmailUsr} LIKE @termoPalavra)`
       );
       params.push(["termo", sql.NVarChar(255), termoComecaCom(termo)]);
+      params.push(["termoPalavra", sql.NVarChar(255), "% " + termoComecaCom(termo)]);
     }
     filtroEmLista(filtros, params, "m.NM_EMPRESA", "empresa", empresas, sql.NVarChar(30));
     filtroEmLista(filtros, params, "m.NM_SITE", "unidade", unidades, sql.NVarChar(30));
@@ -3413,6 +3452,218 @@ apiRouter.post("/kaizens/imagem", receberImagemUnica, async (req, res) => {
   }
 });
 
+// ------------------------------------------------------------------
+// ANEXOS DE ARQUIVO (30/11/2026)
+//
+// Até aqui o Kaizen só aceitava LINKS (URL_REFERENCIA e os links
+// extras). Agora aceita arquivos também — PDF, Word, Excel,
+// PowerPoint, CSV/TXT, imagem e ZIP —, sem tirar os links: os dois
+// convivem, porque muita evidência já mora no SharePoint e continua
+// valendo como link.
+//
+// Mesmo caminho das fotos, de propósito: multer em memória, upload
+// para o Blob e leitura SEMPRE pelo servidor, para o SAS não sair
+// daqui. A diferença é o nome do arquivo. A foto se chama pelo
+// ID_KAIZEN (uma por pasta, substituível), o anexo não: são vários por
+// Kaizen, o nome que a pessoa reconhece é o original e ele não pode ir
+// para o Blob (acento, barra, espaço, nome repetido entre duas
+// pessoas). Então o Blob recebe um nome gerado aqui e o nome original
+// fica no banco, em NM_ARQUIVO — é o que a tela mostra e o que o
+// download devolve.
+// ------------------------------------------------------------------
+
+const ANEXO_MAX_BYTES = 20 * 1024 * 1024; // 20MB — o mesmo número aparece no formulário
+// Pasta no Blob, relativa ao container ("05 - Kaizen"): o caminho
+// completo é "05 - Kaizen/02 - Anexos". Diferente de "01 - Imagens",
+// esta pasta NÃO existia no datalake — ela nasce no primeiro upload
+// (no Blob a "pasta" é só prefixo de nome, não há o que criar antes).
+const BLOB_BASE_ANEXOS = process.env.AZURE_STORAGE_PASTA_ANEXOS || "02 - Anexos";
+
+/* Extensões aceitas. A conferência é pela EXTENSÃO do nome original, não
+ * pelo Content-Type: o navegador manda mime diferente para o mesmo .xlsx
+ * dependendo do sistema (e, vindo do cliente, mime nenhum é confiável).
+ *
+ * Fora da lista de propósito: .html, .htm, .svg, .js e companhia. O
+ * download sai como anexo e com nosniff, então nem HTML executaria no
+ * navegador — mas um arquivo que não executa em lugar nenhum é melhor
+ * do que um que depende do cabeçalho estar certo. */
+const ANEXO_EXT_AUTORIZADAS = new Set([
+  ".pdf",
+  ".doc", ".docx",
+  ".xls", ".xlsx", ".xlsm",
+  ".ppt", ".pptx",
+  ".csv", ".txt",
+  ".png", ".jpg", ".jpeg", ".webp", ".gif",
+  ".zip",
+  ".msg", ".eml",
+]);
+
+const uploadAnexo = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: ANEXO_MAX_BYTES },
+});
+
+/** Igual a receberImagemUnica: embrulha o multer para o erro de tamanho
+ *  sair em JSON, no mesmo formato { error } do resto da API. */
+function receberAnexoUnico(req, res, next) {
+  uploadAnexo.single("arquivo")(req, res, (err) => {
+    if (!err) return next();
+    if (err.code === "LIMIT_FILE_SIZE") {
+      return res.status(400).json({ error: `Arquivo maior que ${ANEXO_MAX_BYTES / 1024 / 1024}MB.` });
+    }
+    return res.status(400).json({ error: "Erro no upload: " + err.message });
+  });
+}
+
+/** Extensão em minúsculas, com ponto, ou "" se não houver. */
+function extensaoDe(nome) {
+  const limpo = String(nome || "");
+  const ponto = limpo.lastIndexOf(".");
+  return ponto > 0 ? limpo.slice(ponto).toLowerCase() : "";
+}
+
+/** Nome ORIGINAL higienizado — o que vai para NM_ARQUIVO e volta no
+ *  download. Não escolhe nada no armazenamento (quem nomeia o blob é
+ *  nomeArquivoAnexo); serve para não guardar caminho, caractere de
+ *  controle nem nome gigante vindo da máquina de quem enviou. */
+function nomeAnexoSeguro(nome) {
+  const so = String(nome || "anexo").split(/[\\/]/).pop();
+  // eslint-disable-next-line no-control-regex
+  const limpo = so.replace(/[\u0000-\u001f\u007f"<>|*?:]/g, "_").trim() || "anexo";
+  return limpo.length > 180 ? limpo.slice(0, 120) + extensaoDe(limpo) : limpo;
+}
+
+/** Nome do arquivo NO BLOB. Gerado aqui, nunca o nome de quem enviou:
+ *  duas pessoas mandando "evidencia.pdf" no mesmo minuto não podem
+ *  gravar uma por cima da outra, e o nome original pode trazer qualquer
+ *  caractere. O vínculo com o Kaizen é a linha do banco, não o nome. */
+function nomeArquivoAnexo(nomeOriginal) {
+  return `${Date.now()}_${Math.random().toString(36).slice(2, 10)}${extensaoDe(nomeOriginal)}`;
+}
+
+/** Este caminho é um anexo legítimo? Mesma dupla checagem das imagens
+ *  (base + nenhum ".."): o caminho chega pelo corpo do formulário, logo
+ *  é texto escolhido por quem chama. */
+function caminhoDeAnexoValido(caminho) {
+  const texto = String(caminho || "");
+  if (!texto.startsWith(BLOB_BASE_ANEXOS + "/")) return false;
+  return !texto.split("/").includes("..");
+}
+
+apiRouter.post("/kaizens/anexo", receberAnexoUnico, async (req, res) => {
+  try {
+    if (!req.file) return res.status(400).json({ error: "Nenhum arquivo enviado (campo 'arquivo')." });
+    const nomeOriginal = nomeAnexoSeguro(req.file.originalname);
+    if (!ANEXO_EXT_AUTORIZADAS.has(extensaoDe(nomeOriginal))) {
+      return res.status(400).json({
+        error: "Tipo de arquivo não permitido. Envie PDF, Word, Excel, PowerPoint, CSV/TXT, imagem ou ZIP.",
+      });
+    }
+    if (!(await temAnexosDaOrigem("A"))) {
+      return res.status(503).json({ error: "Anexos não habilitados neste ambiente. Avise o administrador." });
+    }
+
+    // ?id= na edição: anexar arquivo a um Kaizen é alterá-lo, e isso é
+    // de quem pode editá-lo (autor, aprovador ou admin) — mesma regra do
+    // upload de imagem. No cadastro novo não há ID ainda: o arquivo
+    // sobe solto e a linha do banco nasce no POST /kaizens.
+    const idKaizen = parseInt(req.query.id, 10);
+    if (Number.isInteger(idKaizen) && idKaizen > 0) {
+      const autoriz = await podeEditarKaizen(req, idKaizen, origemValida(req.query.origem));
+      if (!autoriz.existe) return res.status(404).json({ error: "Kaizen não encontrado." });
+      if (!autoriz.pode) {
+        console.warn(`[anexo] usuário ${autoriz.idUsuario} sem permissão no ID_KAIZEN=${idKaizen}`);
+        return res.status(403).json({ error: "Usuário não autorizado a alterar os anexos deste Kaizen." });
+      }
+    }
+
+    if (!blobConfigurado()) {
+      console.error("[anexo] AZURE_STORAGE_* não configurado — upload recusado.");
+      return res.status(500).json({ error: "Armazenamento de arquivos não configurado. Avise o administrador." });
+    }
+    const caminho = `${BLOB_BASE_ANEXOS}/${nomeArquivoAnexo(nomeOriginal)}`;
+    await enviarArquivoParaBlob(caminho, req.file.buffer, req.file.mimetype || "application/octet-stream");
+
+    // A tela devolve isto no corpo do POST/PUT /kaizens, e é lá que a
+    // linha do banco é criada — o upload sozinho não grava nada. Um
+    // formulário abandonado deixa o arquivo órfão no Blob, do mesmo jeito
+    // que os TEMP_ das fotos.
+    res.json({
+      ok: true,
+      url: caminho,
+      nome: nomeOriginal,
+      tamanho: req.file.size,
+      tipo: req.file.mimetype || null,
+    });
+  } catch (err) {
+    console.error("[kaizens/anexo POST] erro:", err.message);
+    res.status(500).json({ error: "Erro ao enviar o arquivo: " + err.message });
+  }
+});
+
+/** Download de um anexo. O caminho NÃO vem da querystring (diferente da
+ *  imagem, que precisa dele para atender as fotos antigas do volume):
+ *  aqui vem o ID_ANEXO, o caminho sai do banco e a rota não serve de
+ *  proxy para texto nenhum escolhido por quem chama. */
+apiRouter.get("/kaizens/anexo/:idAnexo", async (req, res) => {
+  try {
+    const idAnexo = parseInt(req.params.idAnexo, 10);
+    if (!Number.isInteger(idAnexo) || idAnexo <= 0) return res.status(400).json({ error: "ID inválido." });
+    const origem = origemValida(req.query.origem) || "A";
+    if (!(await temAnexosDaOrigem(origem))) return res.status(404).end();
+
+    const r = await runQuery(
+      `SELECT DS_CAMINHO, NM_ARQUIVO FROM ${tabelasDaOrigem(origem).anexo} WHERE ID_ANEXO = @idAnexo`,
+      [["idAnexo", sql.Int, idAnexo]]
+    );
+    if (!r.recordset.length) return res.status(404).json({ error: "Anexo não encontrado." });
+    const { DS_CAMINHO, NM_ARQUIVO } = r.recordset[0];
+    if (!caminhoDeAnexoValido(DS_CAMINHO)) {
+      console.error(`[anexo] caminho fora da base no banco (ID_ANEXO=${idAnexo}):`, DS_CAMINHO);
+      return res.status(404).end();
+    }
+
+    const { buffer } = await baixarArquivoDoBlob(DS_CAMINHO);
+    // Sempre download, sempre octet-stream, sempre nosniff: nada do que
+    // foi enviado é interpretado pelo navegador dentro da origem do app.
+    res.setHeader("Content-Type", "application/octet-stream");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Content-Disposition", cabecalhoDeDownload(NM_ARQUIVO));
+    res.setHeader("Cache-Control", "private, max-age=300");
+    res.send(buffer);
+  } catch (err) {
+    console.error("[kaizens/anexo GET] erro:", err.message);
+    res.status(404).end();
+  }
+});
+
+/** Content-Disposition com o nome original. filename= leva a versão
+ *  ASCII (navegador antigo) e filename*= o nome com acento, em UTF-8,
+ *  como manda a RFC 5987 — sem isso "Relatório.pdf" chega estropiado. */
+function cabecalhoDeDownload(nome) {
+  const limpo = nomeAnexoSeguro(nome);
+  const ascii = limpo.replace(/[^\x20-\x7e]/g, "_").replace(/["\\]/g, "_");
+  return `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(limpo)}`;
+}
+
+/** Anexos de um Kaizen, para a ficha e para a edição. */
+async function lerAnexos(idKaizen, origem) {
+  if (!(await temAnexosDaOrigem(origem))) return [];
+  const r = await runQuery(
+    `SELECT ID_ANEXO, NM_ARQUIVO, NR_TAMANHO, DS_CAMINHO
+       FROM ${tabelasDaOrigem(origem).anexo}
+      WHERE ID_KAIZEN = @idKaizen
+      ORDER BY ID_ANEXO`,
+    [["idKaizen", sql.Int, idKaizen]]
+  );
+  return r.recordset.map((a) => ({
+    id: a.ID_ANEXO,
+    nome: a.NM_ARQUIVO,
+    tamanho: a.NR_TAMANHO,
+    url: a.DS_CAMINHO,
+  }));
+}
+
 // Ciclo de vida do Kaizen — kzn_pedravisaoconsolidada.ID_STATUS.
 //
 // Era SG_STATUS, um VARCHAR com literais ('EM_APROVACAO', 'APROVADO',
@@ -3874,6 +4125,75 @@ async function limiteDaColuna(coluna, padraoDER) {
 const limiteDsMotivo = () => limiteDaColuna("DS_MOTIVO", PVC_LIMITES.DS_MOTIVO);
 const limiteNmKaizen = () => limiteDaColuna("NM_KAIZEN", PVC_LIMITES.NM_KAIZEN);
 
+/* Recursos que dependem de um script de banco (30/11/2026).
+ *
+ * Mesmo desenho dos membros envolvidos e do DT_REFERENCIA: o app NÃO
+ * exige o script para subir. Sem a coluna/tabela o recurso fica de
+ * fora, com um aviso no log dizendo qual script rodar.
+ *
+ *   ID_KAIZEN_ORIGEM  o Kaizen que este replica — preenchido só quando
+ *                     o Tipo é "Abrangência" (campo opcional, Etapa 1).
+ *   kzn_kaizen_replicacao  replicação em potencial com mais de um
+ *                     processo. A PVC continua com ID_REPLICACAO (o
+ *                     primeiro escolhido), então Biblioteca, Dashboard,
+ *                     Excel e impressão não mudaram; a lista inteira
+ *                     fica na tabela de ligação, lida na edição e na
+ *                     ficha do Kaizen. */
+const SCRIPT_ABRANGENCIA = "adicionar_kaizen_origem_e_replicacoes.sql";
+const temKaizenOrigem = (nomeTabela) => temColunaNaPvc(nomeTabela, "ID_KAIZEN_ORIGEM");
+
+/* Uma tabela de ligação por origem: ID_KAIZEN NÃO é único entre a PVC
+ * atual e a histórica, então uma tabela só gravaria um Kaizen por cima
+ * do outro (mesmo motivo de kzn_hist_membros_equipe e companhia). */
+const tabelaOpcionalExiste = new Map();
+
+/** Esta tabela opcional existe no banco?
+ *
+ *  Mesmo contrato de temColunaNaPvc: a resposta é guardada (a promessa,
+ *  não o valor, para duas chamadas simultâneas não virarem duas
+ *  consultas) e um "não" nunca é erro — é o recurso ficando de fora, com
+ *  um aviso dizendo qual script de database/ resolve. */
+function temTabelaOpcional(nomeTabela, script, semEla) {
+  if (tabelaOpcionalExiste.has(nomeTabela)) return tabelaOpcionalExiste.get(nomeTabela);
+  const p = (async () => {
+    try {
+      const r = await runQuery(
+        `SELECT 1 AS OK FROM INFORMATION_SCHEMA.TABLES
+          WHERE TABLE_SCHEMA = @esquema AND TABLE_NAME = @tabela`,
+        [["esquema", sql.NVarChar(128), DB_SCHEMA], ["tabela", sql.NVarChar(128), nomeTabela]]
+      );
+      const tem = r.recordset.length > 0;
+      if (!tem) console.warn(`[kaizens] ${nomeTabela} ausente — ${semEla} (rode database/${script}).`);
+      return tem;
+    } catch (err) {
+      console.error(`[kaizens] não foi possível conferir ${nomeTabela}:`, err.message);
+      return false;
+    }
+  })();
+  tabelaOpcionalExiste.set(nomeTabela, p);
+  return p;
+}
+
+const temReplicacoesDaOrigem = (origem) =>
+  temTabelaOpcional(
+    origem === "H" ? DB_HIST_KZ_REPLICACAO_TABLE : DB_KZ_REPLICACAO_TABLE,
+    SCRIPT_ABRANGENCIA,
+    "só uma replicação por Kaizen"
+  );
+
+/** Anexos (arquivos) do Kaizen — recurso novo, também opcional.
+ *
+ *  Sem a tabela o app sobe e funciona exatamente como antes: o
+ *  formulário esconde a seção de anexos (GET /kaizens/recursos diz se
+ *  está ligada) e nada é gravado. */
+const SCRIPT_ANEXOS = "adicionar_anexos_kaizen.sql";
+const temAnexosDaOrigem = (origem) =>
+  temTabelaOpcional(
+    origem === "H" ? DB_HIST_KZ_ANEXO_TABLE : DB_KZ_ANEXO_TABLE,
+    SCRIPT_ANEXOS,
+    "anexos de arquivo desligados"
+  );
+
 /** ID_STATUS do "Revisado", conferido no banco antes de ser usado.
  *
  *  O número 5 vem da regra de negócio, mas não é confiado de olho
@@ -3959,7 +4279,81 @@ async function existeKaizenComMesmoNome(nome, idIgnorar, origem) {
  *  precisa das MESMAS regras: se cada rota lesse o corpo do seu jeito,
  *  um limite corrigido em uma delas passaria batido na outra.
  *  Não decide nada de permissão nem toca no banco — só lê e valida. */
-function lerKaizenDoCorpo(b) {
+/** Replicações em potencial do Kaizen na tabela de ligação: apaga as
+ *  antigas e grava a lista atual. Sem a tabela (script não rodado), não
+ *  faz nada — a PVC já guardou a primeira em ID_REPLICACAO. */
+async function gravarReplicacoes(tx, idKaizen, idsReplicacao, idReplicacao, origem) {
+  if (!(await temReplicacoesDaOrigem(origem))) return;
+  const tabela = origem === "H" ? FULL_HIST_KZ_REPLICACAO_TABLE : FULL_KZ_REPLICACAO_TABLE;
+  const lista = [...new Set((idsReplicacao && idsReplicacao.length ? idsReplicacao : [idReplicacao])
+    .filter((n) => Number.isInteger(n)))];
+  const reqDel = new sql.Request(tx);
+  reqDel.input("idKaizen", sql.Int, idKaizen);
+  await reqDel.query(`DELETE FROM ${tabela} WHERE ID_KAIZEN = @idKaizen`);
+  for (const idRepl of lista) {
+    const reqR = new sql.Request(tx);
+    reqR.input("idKaizen", sql.Int, idKaizen);
+    reqR.input("idReplicacao", sql.Int, idRepl);
+    await reqR.query(
+      `INSERT INTO ${tabela} (ID_KAIZEN, ID_REPLICACAO, DT_ATUALIZACAO)
+       VALUES (@idKaizen, @idReplicacao, ${AGORA_BRASILIA})`
+    );
+  }
+}
+
+/** Grava a lista de anexos do Kaizen — DELETE + INSERT, como as outras
+ *  N:N daqui: a tela manda a lista inteira (o que ficou e o que entrou),
+ *  e a lista manda.
+ *
+ *  O arquivo que saiu da lista também sai do Blob, best-effort e FORA da
+ *  transação do banco: o Blob não participa dela, então remover antes do
+ *  COMMIT arriscaria apagar o arquivo de um salvamento que ainda pode
+ *  falhar. Se a remoção não der (o SAS sem a permissão 'd', por
+ *  exemplo), o arquivo fica órfão lá — sem linha no banco, invisível no
+ *  app. */
+async function gravarAnexos(tx, idKaizen, anexos, origem) {
+  if (!(await temAnexosDaOrigem(origem))) return [];
+  const tabela = tabelasDaOrigem(origem).anexo;
+  const lista = Array.isArray(anexos) ? anexos : [];
+
+  const reqAntes = new sql.Request(tx);
+  reqAntes.input("idKaizen", sql.Int, idKaizen);
+  const antes = await reqAntes.query(`SELECT DS_CAMINHO FROM ${tabela} WHERE ID_KAIZEN = @idKaizen`);
+  const mantidos = new Set(lista.map((a) => a.url));
+  const orfaos = antes.recordset.map((r) => r.DS_CAMINHO).filter((c) => !mantidos.has(c));
+
+  const reqDel = new sql.Request(tx);
+  reqDel.input("idKaizen", sql.Int, idKaizen);
+  await reqDel.query(`DELETE FROM ${tabela} WHERE ID_KAIZEN = @idKaizen`);
+  for (const anexo of lista) {
+    const reqA = new sql.Request(tx);
+    reqA.input("idKaizen", sql.Int, idKaizen);
+    reqA.input("caminho", sql.NVarChar(400), anexo.url);
+    reqA.input("nome", sql.NVarChar(260), anexo.nome);
+    reqA.input("tamanho", sql.BigInt, anexo.tamanho);
+    reqA.input("tipo", sql.NVarChar(120), anexo.tipo);
+    await reqA.query(
+      `INSERT INTO ${tabela} (ID_KAIZEN, NM_ARQUIVO, DS_CAMINHO, NR_TAMANHO, DS_TIPO, DT_ATUALIZACAO)
+       VALUES (@idKaizen, @nome, @caminho, @tamanho, @tipo, ${AGORA_BRASILIA})`
+    );
+  }
+  return orfaos;
+}
+
+/** Remove do Blob os arquivos que gravarAnexos deixou sem linha. Depois
+ *  do COMMIT e sem jamais derrubar a resposta: o Kaizen já está salvo. */
+async function limparAnexosOrfaos(orfaos) {
+  for (const caminho of orfaos || []) {
+    if (!caminhoDeAnexoValido(caminho)) continue;
+    try {
+      await removerArquivoDoBlob(caminho);
+    } catch (err) {
+      console.warn("[anexo] não foi possível remover do Blob:", caminho, err.message);
+    }
+  }
+}
+
+function lerKaizenDoCorpo(b, { maxEquipe = MAX_EQUIPE_ALEM_DO_LIDER } = {}) {
 
   const obrigatorio = (valor, rotulo) =>
     valor == null || String(valor).trim() === "" ? `${rotulo} é obrigatório.` : null;
@@ -3978,7 +4372,11 @@ function lerKaizenDoCorpo(b) {
   const descricaoAntes = String(b.descricao_antes || "").trim();
   const descricaoDepois = String(b.descricao_depois || "").trim();
   const idCategoria = intOuNulo(b.id_categoria);
-  const idReplicacao = intOuNulo(b.id_replicacao);
+  // Sem id_replicacao no corpo (tela nova manda só a lista), vale o
+  // primeiro da lista: a PVC precisa de um para as telas que já existem.
+  const idReplicacao = intOuNulo(b.id_replicacao) ?? (Array.isArray(b.ids_replicacao)
+    ? (b.ids_replicacao.map((v) => parseInt(v, 10)).filter((n) => Number.isInteger(n))[0] ?? null)
+    : null);
   const idTipoKaizen = intOuNulo(b.id_tipo_kaizen);
   const idUsuarioAprovador = intOuNulo(b.id_usuario_aprovador);
   const idUsuarioLider = intOuNulo(b.id_usuario_lider); // opcional: sem escolha, usa quem está logado
@@ -3988,6 +4386,31 @@ function lerKaizenDoCorpo(b) {
   const idsDesperdicio = Array.isArray(b.ids_desperdicio)
     ? [...new Set(b.ids_desperdicio.map((v) => parseInt(v, 10)).filter((n) => Number.isInteger(n)))]
     : [];
+  // Replicação em potencial: a tela manda a lista inteira (ids_replicacao).
+  // O PRIMEIRO vai para PVC.ID_REPLICACAO — é o que Biblioteca, Dashboard,
+  // Excel e impressão leem —, e a lista toda vai para a tabela de ligação.
+  // Corpo antigo (só id_replicacao) continua valendo.
+  const idsReplicacao = Array.isArray(b.ids_replicacao)
+    ? [...new Set(b.ids_replicacao.map((v) => parseInt(v, 10)).filter((n) => Number.isInteger(n)))]
+    : [];
+  // Abrangência: o Kaizen que este replica. Opcional, e só faz sentido
+  // apontando para OUTRO Kaizen — um apontando para si mesmo é recusado.
+  const idKaizenOrigem = intOuNulo(b.id_kaizen_origem);
+  // Anexos: a tela manda a lista inteira, cada item como o POST
+  // /kaizens/anexo devolveu ({ url, nome, tamanho, tipo }). Nada aqui
+  // vai para o armazenamento — o arquivo JÁ subiu; o que entra é a
+  // linha que o liga ao Kaizen. Por isso o caminho é conferido contra a
+  // base de anexos: é texto do corpo da requisição.
+  const anexos = (Array.isArray(b.anexos) ? b.anexos : [])
+    .filter((a) => a && caminhoDeAnexoValido(a.url))
+    .slice(0, MAX_ANEXOS)
+    .map((a) => ({
+      url: String(a.url),
+      nome: nomeAnexoSeguro(a.nome),
+      tamanho: Number.isFinite(Number(a.tamanho)) ? Math.max(0, Math.trunc(Number(a.tamanho))) : null,
+      tipo: textoOuNuloLocal(a.tipo) ? String(a.tipo).slice(0, 120) : null,
+    }));
+  const anexosEnviados = Array.isArray(b.anexos) ? b.anexos.length : 0;
   const urlImgAntes = textoOuNuloLocal(b.url_imagem_antes);
   const urlImgDepois = textoOuNuloLocal(b.url_imagem_depois);
   const urlReferencia = textoOuNuloLocal(b.links_documentos);
@@ -4081,19 +4504,33 @@ function lerKaizenDoCorpo(b) {
     geraResultadoFinanceiro && !Number.isInteger(idResultadoFinanceiro) ? "Resultado (Financeiro) é obrigatório quando o bloco está ativo." : null,
     geraResultadoOutros && !descricaoResultadoOutros ? "Descrição dos Resultados Alcançados é obrigatória quando \"Outros\" está ativo." : null,
     maxLen(descricaoResultadoOutros, 100, "Descrição dos Resultados Alcançados"),
-    membros.length > MAX_EQUIPE_ALEM_DO_LIDER
-      ? `A equipe aceita no máximo ${MAX_EQUIPE_ALEM_DO_LIDER} pessoas além do líder (Vale e/ou terceiros).` : null,
+    membros.length > maxEquipe
+      ? (maxEquipe === 1
+          ? "A equipe aceita o líder e mais 1 pessoa (Vale ou terceiro)."
+          : `A equipe aceita no máximo ${maxEquipe} pessoas além do líder (Vale e/ou terceiros).`) : null,
     membrosEnvolvidos.length > MAX_ENVOLVIDOS
       ? `Membros envolvidos: no máximo ${MAX_ENVOLVIDOS} pessoas (além do líder e da equipe).` : null,
+    idKaizenOrigem != null && !Number.isInteger(idKaizenOrigem)
+      ? "Kaizen de origem inválido." : null,
+    idKaizenOrigem != null && idKaizenOrigem === intOuNulo(b.id_kaizen)
+      ? "O Kaizen de origem precisa ser outro Kaizen." : null,
+    anexosEnviados > MAX_ANEXOS ? `São aceitos no máximo ${MAX_ANEXOS} anexos.` : null,
+    // Item fora da base de anexos é descartado na leitura (caminho que
+    // não começa em "02 - Anexos/" não é anexo deste app). Quando isso
+    // acontece com um upload que a tela diz ter dado certo, é bug ou
+    // corpo forjado: recusar é melhor do que salvar menos do que a
+    // pessoa vê na tela.
+    anexosEnviados <= MAX_ANEXOS && anexos.length !== anexosEnviados
+      ? "Anexo inválido: envie o arquivo novamente." : null,
   ].filter(Boolean);
-  return { erros, dados: { idTipoKaizen, sgGm, urlGm, titulo, declaracaoProblema, metaObjetivo, descricaoAntes, descricaoDepois, idCategoria, idReplicacao, idUsuarioAprovador, idUsuarioLider, idsDesperdicio, urlImgAntes, urlImgDepois, urlReferencia, licoesAprendidas, comparacaoMeta, dataConclusao, geraResultadoFinanceiro, idMoeda, valorResultadoFinanceiro, geraResultadoOutros, idResultadoOutros, idResultadoFinanceiro, descricaoResultadoOutros, membros, membrosEnvolvidos } };
+  return { erros, dados: { idTipoKaizen, sgGm, urlGm, titulo, declaracaoProblema, metaObjetivo, descricaoAntes, descricaoDepois, idCategoria, idReplicacao, idsReplicacao, idKaizenOrigem, idUsuarioAprovador, idUsuarioLider, idsDesperdicio, urlImgAntes, urlImgDepois, urlReferencia, licoesAprendidas, comparacaoMeta, dataConclusao, geraResultadoFinanceiro, idMoeda, valorResultadoFinanceiro, geraResultadoOutros, idResultadoOutros, idResultadoFinanceiro, descricaoResultadoOutros, membros, membrosEnvolvidos, anexos } };
 }
 
 apiRouter.post("/kaizens", async (req, res) => {
   const b = req.body || {};
   const { erros, dados } = lerKaizenDoCorpo(b);
   if (erros.length) return res.status(400).json({ error: erros[0], erros });
-  const { idTipoKaizen, sgGm, urlGm, titulo, declaracaoProblema, metaObjetivo, descricaoAntes, descricaoDepois, idCategoria, idReplicacao, idUsuarioAprovador, idUsuarioLider, idsDesperdicio, urlImgAntes, urlImgDepois, urlReferencia, licoesAprendidas, comparacaoMeta, dataConclusao, geraResultadoFinanceiro, idMoeda, valorResultadoFinanceiro, geraResultadoOutros, idResultadoOutros, idResultadoFinanceiro, descricaoResultadoOutros, membros } = dados;
+  const { idTipoKaizen, sgGm, urlGm, titulo, declaracaoProblema, metaObjetivo, descricaoAntes, descricaoDepois, idCategoria, idReplicacao, idsReplicacao, idKaizenOrigem, idUsuarioAprovador, idUsuarioLider, idsDesperdicio, urlImgAntes, urlImgDepois, urlReferencia, licoesAprendidas, comparacaoMeta, dataConclusao, geraResultadoFinanceiro, idMoeda, valorResultadoFinanceiro, geraResultadoOutros, idResultadoOutros, idResultadoFinanceiro, descricaoResultadoOutros, membros } = dados;
 
   try {
     // Título contra o tamanho REAL da coluna: enquanto o ALTER de 30
@@ -4213,6 +4650,9 @@ apiRouter.post("/kaizens", async (req, res) => {
       // Nome real da coluna de atualização — pode não ser mais
       // DT_ATUALIZACAO (ver colunaAtualizacaoPvc).
       const colAtualizacaoPvc = await colunaAtualizacaoPvc();
+      // Abrangência: coluna nova, só entra quando existe no banco.
+      const gravaOrigem = idKaizenOrigem != null && (await temKaizenOrigem(DB_PVC_TABLE));
+      if (gravaOrigem) reqInsert.input("idKaizenOrigem", sql.Int, idKaizenOrigem);
 
       await reqInsert.query(`
         INSERT INTO ${FULL_PVC_TABLE}
@@ -4220,13 +4660,22 @@ apiRouter.post("/kaizens", async (req, res) => {
            DS_PROBLEMA, DS_OBJETIVO,${gravaStatus ? " ID_STATUS," : ""} ID_APROVADOR, URL_IMG_ANTES, DS_ESTADO_ANTES,
            URL_IMG_DEPOIS, DS_ESTADO_DEPOIS, URL_REFERENCIA, DS_LICOES_APRENDIDAS,
            VL_RESULTADO_FINANCEIRO, ID_MOEDA, ${colComparaMeta},${gravaDsResultado ? " DS_RESULTADO_ALCANCADO," : ""} DT_CONCLUSAO, ${colAtualizacaoPvc},
-           ID_USUARIO_ATUALIZACAO${tipo.grava ? ", ID_TIPO_KAIZEN" : ""}${gm.grava ? ", SG_GM, URL_GM" : ""})
+           ID_USUARIO_ATUALIZACAO${tipo.grava ? ", ID_TIPO_KAIZEN" : ""}${gm.grava ? ", SG_GM, URL_GM" : ""}${gravaOrigem ? ", ID_KAIZEN_ORIGEM" : ""})
         VALUES
           (@idKaizen, @idUsuarioCadastro, @idUsuarioLider, @nmKaizen, @idCategoria, @idReplicacao,
            @dsProblema, @dsObjetivo,${gravaStatus ? " @idStatus," : ""} @idAprovador, @urlImgAntes, @dsEstadoAntes,
            @urlImgDepois, @dsEstadoDepois, @urlReferencia, @dsLicoes,
            @vlResultado, @idMoeda, @dsComparaMeta,${gravaDsResultado ? " @dsResultado," : ""} CONVERT(DATE, @dtConclusao, 23), ${AGORA_BRASILIA},
-           @idUsuarioCadastro${tipo.grava ? ", @idTipoKaizen" : ""}${gm.grava ? ", @sgGm, @urlGm" : ""})`);
+           @idUsuarioCadastro${tipo.grava ? ", @idTipoKaizen" : ""}${gm.grava ? ", @sgGm, @urlGm" : ""}${gravaOrigem ? ", @idKaizenOrigem" : ""})`);
+
+      // Replicação em potencial: a lista inteira na tabela de ligação.
+      // Sem a tabela, fica só o ID_REPLICACAO da PVC (nada se perde do
+      // que as telas de hoje mostram) — ver temTabelaReplicacoes.
+      await gravarReplicacoes(tx, idKaizen, idsReplicacao, idReplicacao, "A");
+
+      // Anexos: os arquivos já estão no Blob (POST /kaizens/anexo); o
+      // que entra aqui é a ligação com o ID que acabou de nascer.
+      await gravarAnexos(tx, idKaizen, dados.anexos, "A");
 
       for (const idMembro of membros) {
         const reqM = new sql.Request(tx);
@@ -4793,6 +5242,12 @@ apiRouter.get("/kaizens/recursos", async (req, res) => {
       membrosEnvolvidos: !!(await tabelaEnvolvidos("A")),
       maxEquipe: MAX_EQUIPE_ALEM_DO_LIDER,
       maxEnvolvidos: MAX_ENVOLVIDOS,
+      // Anexos de arquivo: a seção só aparece no formulário se a tabela
+      // existe. Sem ela, a tela continua com os LINKS, como antes.
+      anexos: await temAnexosDaOrigem("A"),
+      maxAnexos: MAX_ANEXOS,
+      maxBytesAnexo: ANEXO_MAX_BYTES,
+      extensoesAnexo: [...ANEXO_EXT_AUTORIZADAS],
     });
   } catch (err) {
     res.status(500).json({ error: "Erro ao consultar recursos: " + err.message });
@@ -5320,6 +5775,9 @@ apiRouter.get("/kaizens/:id", async (req, res) => {
 
     res.json({
       ID_KAIZEN: k.ID_KAIZEN,
+      // A tela precisa da origem para montar o link de download do
+      // anexo: ID_KAIZEN não é único entre a PVC atual e a histórica.
+      ORIGEM: ehHistorico ? "H" : "A",
       ROTULO: rotuloIdKaizen(k.ID_KAIZEN, k.DT_CRIACAO),
       NM_KAIZEN: k.NM_KAIZEN,
       ID_STATUS: k.ID_STATUS,
@@ -5359,6 +5817,13 @@ apiRouter.get("/kaizens/:id", async (req, res) => {
       ENVOLVIDOS: envolvidosDetalhe.recordset,
       DESPERDICIOS: desperdicios.recordset.map((r) => r.NM_DESPERDICIO),
       RESULTADOS: resultados.recordset,
+      // Anexos: só id, nome e tamanho chegam à tela. O caminho no Blob
+      // fica aqui — o download é por ID (GET /kaizens/anexo/:idAnexo).
+      ANEXOS: (await lerAnexos(idKaizen, ehHistorico ? "H" : "A")).map((a) => ({
+        id: a.id,
+        nome: a.nome,
+        tamanho: a.tamanho,
+      })),
     });
   } catch (err) {
     console.error("[kaizens/:id] erro:", err.message);
@@ -6127,7 +6592,9 @@ apiRouter.put("/kaizens/:id", async (req, res) => {
     return res.status(400).json({ error: "Kaizen inválido." });
   }
   const b = req.body || {};
-  const { erros, dados } = lerKaizenDoCorpo(b);
+  // Edição: o teto aqui é o dos slots (2). O limite novo (Líder + 1) é
+  // conferido adiante, contra o que ESTE Kaizen já tem gravado.
+  const { erros, dados } = lerKaizenDoCorpo(b, { maxEquipe: MAX_EQUIPE_SLOTS });
   if (erros.length) return res.status(400).json({ error: erros[0], erros });
 
   // A ORIGEM que a tela recebeu no /edicao volta aqui, e é obrigatória:
@@ -6169,6 +6636,32 @@ apiRouter.put("/kaizens/:id", async (req, res) => {
     const tabelaResultado = tab.resultado;
     if (ehHistorico) console.log(`[edicao] ID_KAIZEN=${idKaizen} é HISTÓRICO — gravando em ${tabelaPvc}.`);
 
+    // Equipe: o limite novo é Líder + 1, mas um Kaizen que JÁ tem 2
+    // pessoas continua podendo ser salvo com as 2 (só não ganha mais
+    // uma). Sem isto, nenhum registro antigo poderia ser corrigido.
+    //
+    // Não conseguir CONTAR não pode impedir a edição: na dúvida vale o
+    // teto novo (1), que é o limite da regra — nunca mais que isso.
+    let jaGravados = MAX_EQUIPE_ALEM_DO_LIDER;
+    try {
+      const contagem = await runQuery(
+        `SELECT COUNT(*) AS N FROM ${tabelaMembros} WHERE ID_KAIZEN = @id`,
+        [["id", sql.Int, idKaizen]]
+      );
+      const linha = contagem.recordset && contagem.recordset[0];
+      if (linha && Number.isFinite(Number(linha.N))) jaGravados = Number(linha.N);
+    } catch (err) {
+      console.warn(`[edicao] não foi possível contar a equipe de ID_KAIZEN=${idKaizen}:`, err.message);
+    }
+    const tetoEquipe = Math.max(MAX_EQUIPE_ALEM_DO_LIDER, jaGravados);
+    if (dados.membros.length > tetoEquipe) {
+      return res.status(400).json({
+        error: tetoEquipe === 1
+          ? "A equipe aceita o líder e mais 1 pessoa (Vale ou terceiro)."
+          : `Este Kaizen aceita no máximo ${tetoEquipe} pessoas além do líder.`,
+      });
+    }
+
     // Mesma conferência do cadastro: o título é medido contra o tamanho
     // REAL da coluna, não contra o número do DER (ver limiteNmKaizen).
     const maxTitulo = await limiteNmKaizen();
@@ -6204,6 +6697,9 @@ apiRouter.put("/kaizens/:id", async (req, res) => {
 
     const pool = await getPool();
     const tx = new sql.Transaction(pool);
+    // Fora da transação de propósito: são caminhos do Blob a limpar
+    // DEPOIS do commit (o Blob não faz rollback).
+    let orfaosAnexos = [];
     await tx.begin();
     try {
       const r = new sql.Request(tx);
@@ -6280,11 +6776,16 @@ apiRouter.put("/kaizens/:id", async (req, res) => {
           WHERE ID_KAIZEN = @idKaizen AND ID_USUARIO_LIDER <> @idUsuarioLider`
       );
 
+      // Abrangência: coluna nova, só entra quando existe NA TABELA DE
+      // DESTINO (atual ou histórico).
+      const gravaOrigem = await temKaizenOrigem(ehHistorico ? DB_HIST_PVC_TABLE : DB_PVC_TABLE);
+      if (gravaOrigem) r.input("idKaizenOrigem", sql.Int, dados.idKaizenOrigem);
+
       const gravacao = await r.query(
         `UPDATE ${tabelaPvc}
             SET NM_KAIZEN = @nmKaizen,
                 ID_CATEGORIA = @idCategoria,
-                ID_REPLICACAO = @idReplicacao,
+                ID_REPLICACAO = @idReplicacao,${gravaOrigem ? "\n                ID_KAIZEN_ORIGEM = @idKaizenOrigem," : ""}
                 ID_APROVADOR = @idAprovador,
                 ID_USUARIO_LIDER = @idUsuarioLider,
 ${tipo.grava ? "                ID_TIPO_KAIZEN = @idTipoKaizen,\n" : ""}${gm.grava ? "                SG_GM = @sgGm, URL_GM = @urlGm,\n" : ""}                DS_PROBLEMA = @dsProblema,
@@ -6360,6 +6861,15 @@ ${tipo.grava ? "                ID_TIPO_KAIZEN = @idTipoKaizen,\n" : ""}${gm.gra
         );
       }
 
+      // Replicações em potencial: mesma troca por completo, na tabela de
+      // ligação da origem (ver tabelasDaOrigem). Sem a tabela, não faz
+      // nada.
+      await gravarReplicacoes(tx, idKaizen, dados.idsReplicacao, dados.idReplicacao, origem);
+
+      // Anexos: idem. gravarAnexos devolve os caminhos que ficaram sem
+      // linha nenhuma; o arquivo sai do Blob DEPOIS do commit.
+      orfaosAnexos = await gravarAnexos(tx, idKaizen, dados.anexos, origem);
+
       // Resultados: a MESMA troca por completo que membros e
       // desperdícios acabaram de fazer. Sem isto, mudar o resultado na
       // edição não gravava — o PUT nem tocava em kzn_resultado_kaizen, e
@@ -6372,6 +6882,7 @@ ${tipo.grava ? "                ID_TIPO_KAIZEN = @idTipoKaizen,\n" : ""}${gm.gra
       await tx.commit();
       console.log(`[edicao] ID_KAIZEN=${idKaizen} atualizado por ${idUsuario}; ID_STATUS=${revisado.id}; ` +
         `${quantosResultados} resultado(s) vinculado(s).`);
+      await limparAnexosOrfaos(orfaosAnexos);
 
       // Refaz a fotografia da hierarquia: o líder pode ter mudado nesta
       // edição, e a hierarquia dele pode ter mudado no MDM desde a
@@ -6426,6 +6937,7 @@ apiRouter.delete("/kaizens/:id", async (req, res) => {
     const tabelaEnvolvidosA = await tabelaEnvolvidos("A");
     const pool = await getPool();
     const tx = new sql.Transaction(pool);
+    let orfaosAnexos = [];
     await tx.begin();
     try {
       // Erro 547 confirmado em produção: FULL_LOG_PVC_DETALHE_TABLE tem FK
@@ -6442,7 +6954,19 @@ apiRouter.delete("/kaizens/:id", async (req, res) => {
       // gravarHierarquiaDoKaizen) também precisa sumir antes do
       // cabeçalho. FULL_LOG_PVC_TABLE (auditoria) idem, agora sem o
       // detalhe na frente bloqueando.
-      for (const tabela of [tab.membros, tabelaEnvolvidosA, tab.desperdicio, tab.resultado, tab.hierarquia, FULL_LOG_PVC_TABLE].filter(Boolean)) {
+      // A ligação das replicações entra na lista só quando a tabela
+      // existe (script novo): sem ela, o DELETE quebraria a exclusão.
+      const tabelaReplicacoes = (await temReplicacoesDaOrigem("A")) ? tab.replicacao : null;
+      // Anexos: a linha sai com o Kaizen. O ARQUIVO no Blob é apagado
+      // depois do commit, pelos caminhos lidos aqui — igual à edição.
+      const temAnexos = await temAnexosDaOrigem("A");
+      if (temAnexos) {
+        const rAnx = new sql.Request(tx);
+        rAnx.input("idKaizen", sql.Int, idKaizen);
+        const anx = await rAnx.query(`SELECT DS_CAMINHO FROM ${tab.anexo} WHERE ID_KAIZEN = @idKaizen`);
+        orfaosAnexos = anx.recordset.map((x) => x.DS_CAMINHO);
+      }
+      for (const tabela of [tab.membros, tabelaEnvolvidosA, tab.desperdicio, tab.resultado, tab.hierarquia, tabelaReplicacoes, temAnexos ? tab.anexo : null, FULL_LOG_PVC_TABLE].filter(Boolean)) {
         const rDel = new sql.Request(tx);
         rDel.input("idKaizen", sql.Int, idKaizen);
         await rDel.query(`DELETE FROM ${tabela} WHERE ID_KAIZEN = @idKaizen`);
@@ -6458,6 +6982,7 @@ apiRouter.delete("/kaizens/:id", async (req, res) => {
       }
       await tx.commit();
       console.log(`[exclusao] ID_KAIZEN=${idKaizen} (${autoriz.nome}) excluído por ${autoriz.idUsuario}.`);
+      await limparAnexosOrfaos(orfaosAnexos);
       res.json({ ok: true, ID_KAIZEN: idKaizen });
     } catch (errTx) {
       await tx.rollback().catch(() => {});
@@ -6588,7 +7113,7 @@ apiRouter.get("/kaizens/:id/edicao", async (req, res) => {
     // tabelas): só lê se a coluna existir na tabela desta origem.
     const tabelaOrigem = origem === "H" ? DB_HIST_PVC_TABLE : DB_PVC_TABLE;
     const colsNovas = [];
-    for (const c of ["ID_TIPO_KAIZEN", "SG_GM", "URL_GM"]) {
+    for (const c of ["ID_TIPO_KAIZEN", "SG_GM", "URL_GM", "ID_KAIZEN_ORIGEM"]) {
       if (await temColunaNaPvc(tabelaOrigem, c)) colsNovas.push(c);
     }
     let extras = {};
@@ -6598,6 +7123,22 @@ apiRouter.get("/kaizens/:id/edicao", async (req, res) => {
       extras = t.recordset[0] || {};
     }
     const idTipoKaizen = extras.ID_TIPO_KAIZEN ?? null;
+    // Replicações em potencial: a lista inteira, quando a tabela de
+    // ligação existe. Sem ela (ou sem linhas, nos Kaizens anteriores ao
+    // script), vale a única da PVC.
+    let idsReplicacao = [];
+    if (await temReplicacoesDaOrigem(origem)) {
+      const rr = await runQuery(
+        `SELECT ID_REPLICACAO FROM ${tab.replicacao} WHERE ID_KAIZEN = @idKaizen ORDER BY ID_REPLICACAO`,
+        [["idKaizen", sql.Int, idKaizen]]
+      );
+      idsReplicacao = rr.recordset.map((x) => x.ID_REPLICACAO);
+    }
+    if (!idsReplicacao.length && k.ID_REPLICACAO != null) idsReplicacao = [k.ID_REPLICACAO];
+    // Anexos já gravados. Aqui vai o CAMINHO junto (diferente da ficha):
+    // a tela devolve a lista inteira no PUT, e é o caminho que diz qual
+    // arquivo ficou. Quem pode abrir esta rota já pode editar o Kaizen.
+    const anexos = await lerAnexos(idKaizen, origem);
     res.json({
       ID_KAIZEN: k.ID_KAIZEN,
       // Volta para a tela e vem de volta no PUT. É o que amarra o
@@ -6611,6 +7152,11 @@ apiRouter.get("/kaizens/:id/edicao", async (req, res) => {
       id_usuario_lider: k.ID_USUARIO_LIDER,
       id_categoria: k.ID_CATEGORIA,
       id_replicacao: k.ID_REPLICACAO,
+      ids_replicacao: idsReplicacao,
+      anexos,
+      // Abrangência: o Kaizen que este replica (null quando a coluna
+      // ainda não existe no banco ou o campo não foi preenchido).
+      id_kaizen_origem: extras.ID_KAIZEN_ORIGEM ?? null,
       id_tipo_kaizen: idTipoKaizen,
       sg_gm: extras.SG_GM ?? null,
       url_gm: extras.URL_GM ?? null,
