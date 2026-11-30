@@ -124,7 +124,9 @@ function agregarDesdobramento(base, cards, bus) {
     if (!peso) return null;
     const c = cardDe(sigla, numero);
     // Resultado consolidado (meta 0): sem Goal Card, estado só quando aprovado (D-50)
-    return { peso, estado: c ? (c.consolidado && c.estado !== 'aprovado' ? null : c.estado) : null, card: c && !c.consolidado ? c.card : null };
+    // Rascunho só vale com edição salva (D-52): card recém-criado, sem alteração, fica sem status (cinza vazio)
+    const semStatus = !c || (c.consolidado && c.estado !== 'aprovado') || (c.estado === 'rascunho' && c.semAlteracao);
+    return { peso, estado: semStatus ? null : c.estado, card: c && !c.consolidado ? c.card : null };
   };
   const linhas = [{ numero: 0, titulo: "COO's Scorecard Result", tipo: 'formula', resultado: true, origem: null, nova: false,
     celulas: Object.fromEntries(bus.map((b) => [b.sigla, celula(b.sigla, 0, resultado)])) }]
