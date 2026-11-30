@@ -167,6 +167,13 @@ test('banco: gravações — submeter, decidir (ajustes viram comentários), gru
   assert.ok(log.some((x) => /INSERT PM\.AIP_PAPEL/.test(x.sql) && x.p.mat[1] === 'C3' && x.p.grupo[1] === 'APROVACAO'));
   assert.ok(log.some((x) => /SG_ATIVO = 'N'/.test(x.sql) && x.p.id[1] === 2)); // C2 saiu do grupo
   log.length = 0;
+  // Rascunho só com edição salva (D-52): ficha toda vazia grava DS_RASCUNHO nulo; com texto, grava
+  log.length = 0;
+  await fonte.salvarRascunho(gc, { objective: '', formula: ' ', unit: '', evidence: '', ruler: { min: '', meta: '', exc: '' }, exceptions: { bu: '' } }, 'C1');
+  assert.strictEqual(log.find((x) => /UPDATE PM\.AIP_GOAL_CARD SET DS_RASCUNHO/.test(x.sql)).p.ds[1], null);
+  log.length = 0;
+  await fonte.salvarRascunho(gc, { objective: 'Meta X', ruler: {}, exceptions: {} }, 'C1');
+  assert.ok(String(log.find((x) => /UPDATE PM\.AIP_GOAL_CARD SET DS_RASCUNHO/.test(x.sql)).p.ds[1]).includes('Meta X'));
   // Unidades (D-40): Sossego entra no ciclo com área e responsável, VNL é excluída (sem histórico), Manitoba é nova
   const org = base.org, bu = (id) => base.bus.find((b) => b.id === id);
   await fonte.salvarConfiguracao('bus', { org, bus: [{ ...bu(11) }, { ...bu(13), ativa: true, area: 'Operações', responsavel: 'Ana Ribeiro' },

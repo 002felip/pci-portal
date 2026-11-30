@@ -386,3 +386,10 @@ test('COO AIP: a meta 0 (resultado consolidado) não tem card e só aparece Apro
   const ok = agregarDesdobramento(base, cards('aprovado'), bus).linhas[0].celulas.Salobo;
   assert.deepStrictEqual([ok.estado, ok.card], ['aprovado', null]);
 });
+
+test('Linha do tempo do Goal Card: a bolinha de Rascunho só fica marcada quando há edição salva', () => {
+  const { linhaDoCard } = require('../aip-goals-api');
+  assert.strictEqual(linhaDoCard({ estado: 'rascunho', semAlteracao: true })[0].feito, false);
+  assert.strictEqual(linhaDoCard({ estado: 'rascunho', semAlteracao: false })[0].feito, true);
+  assert.strictEqual(linhaDoCard({ estado: 'em_aprovacao' })[0].feito, true);
+});
