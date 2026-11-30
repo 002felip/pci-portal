@@ -881,7 +881,6 @@ body.is-largo .m3-dlg .p2-topo { margin: 0 calc(-1 * clamp(1rem, 2.5vw, 2.5rem))
 .dd-nivel .ico { width: 1.1rem; height: 1.1rem; }
 .dd-nivel > span::before { content: '·'; margin: 0 0.5rem 0 0.25rem; }
 .dd-nivel-2 { margin: 0; }
-.dd-barra { display: flex; gap: 3px; height: 0.375rem; }
 /* Todas as telas (menos o Início, que já é tela cheia): o conteúdo ocupa a largura da janela, com margens
    fluidas; fontes e objetos escalam pela raiz fluida */
 body.is-largo .page { max-width: none; padding-top: 0; padding-inline: clamp(1rem, 2.5vw, 3.5rem); }
@@ -900,8 +899,6 @@ body.is-largo .secao { background: color-mix(in srgb, var(--panel) 45%, var(--ca
 .dd-seg:nth-child(3) { --c: var(--ab-v3); --c2: var(--serie-a); }
 .dd-seg:nth-child(4) { --c: var(--serie-a); --c2: var(--serie-p); }
 .dd-seg:nth-child(5) { --c: var(--serie-p); --c2: var(--serie-p); }
-.dd-barra.tem-sel .dd-seg { opacity: .25; }
-.dd-barra .dd-seg.is-sel { opacity: 1; transform: scaleY(1.7); }
 /* Área das metas do COO: painel suave com borda leve (como a biblioteca do Kaizen) */
 .dd-trilha { padding: 1.125rem 1.25rem 1.25rem; border-radius: 1.25rem; border: 1px solid var(--card-line);
   background: color-mix(in srgb, var(--panel) 72%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
@@ -919,6 +916,7 @@ body.is-largo .secao { background: color-mix(in srgb, var(--panel) 45%, var(--ca
 .dd-card[aria-pressed="true"] { border-color: var(--accent-strong); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-strong) 14%, transparent), var(--card-shadow); }
 /* Borda na cor da legenda de validações (rascunho, em aprovação, em revisão, aprovado) */
 .dd-card.is-resultado { padding-bottom: 1rem; }
+.dd-chip-ceo { display: inline-block; margin-left: 0.5rem; padding: 1px 9px; border-radius: 999px; background: var(--ab-v1); color: var(--page); font: 600 0.66rem var(--font-ui); letter-spacing: .02em; white-space: nowrap; vertical-align: middle; }
 .dd-card.dd-card-st-rascunho, .dd-card.dd-card-st-rascunho[aria-pressed="true"] { border-color: var(--status-draft); box-shadow: inset 0 0 0 1px var(--status-draft), var(--card-shadow); }
 .dd-card.dd-card-st-em_aprovacao, .dd-card.dd-card-st-em_aprovacao[aria-pressed="true"] { border-color: var(--status-pending); box-shadow: inset 0 0 0 1px var(--status-pending), var(--card-shadow); }
 .dd-card.dd-card-st-em_revisao, .dd-card.dd-card-st-em_revisao[aria-pressed="true"] { border-color: var(--status-review); box-shadow: inset 0 0 0 1px var(--status-review), var(--card-shadow); }
@@ -2211,7 +2209,6 @@ body.is-largo .page:has(#vistaAprov:not([hidden])) { padding-inline: clamp(0.75r
       <!-- Nível 1: o CEO desdobra o scorecard do COO (barra com uma cor por meta); cada meta do COO desce para uma ou mais metas das BUs -->
       <div class="p2-trilha dd-trilha">
         <p class="dd-nivel"><b>CEO</b><svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg><b>COO</b><span data-i18n="dd.nivel1">Scorecard do COO</span></p>
-        <div class="dd-barra" id="ddBarra" role="img"></div>
         <ol class="dd-coo" id="ddCoo"></ol>
       </div>
       <!-- Ações no canto superior direito da tela -->
@@ -3601,13 +3598,6 @@ window.VBMSetup = (function () {
     $('ddAno').textContent = c.ano || '';
     $('ddAtualizado').textContent = d.atualizadoEm ? S.t('t01.atualizado', { d: S.dataHora(new Date(d.atualizadoEm)) }) : '';
 
-    // Nível 1 — barra fina da composição do scorecard do COO (sem rótulos; a meta escolhida fica em ênfase)
-    $('ddBarra').setAttribute('aria-label', S.t('dd.barraAria', { l: sc.map(function (m) { return m.id + ' ' + ddPct(m.peso); }).join(', ') }));
-    $('ddBarra').classList.toggle('tem-sel', !!dd.sel);
-    var segs = function (on) {
-      return sc.map(function (m) { return '<span class="dd-seg' + (m.resultado ? ' is-resultado' : '') + (on === m.id ? ' is-sel' : '') + '" data-id="' + esc(m.id) + '" style="flex-grow:' + m.peso + '"></span>'; }).join('');
-    };
-    $('ddBarra').innerHTML = segs(dd.sel);
     // Cards das metas do COO: a barra dos 100% com a fatia da meta em ênfase e a evolução dos Goal Cards que ela gerou nas BUs
     var resId = (sc.filter(function (m) { return m.resultado; })[0] || {}).id;
     $('ddCoo').innerHTML = sc.map(function (m) {
@@ -3661,6 +3651,8 @@ window.VBMSetup = (function () {
     var nCols = bus.length + 1;
     var linhaHtml = function (l) {
       var tags = ''; // sem selos "Nova" nem código COO ao lado do título da meta
+      // Linha do resultado do COO: leva junto, em azul escuro, a parte do CEO (os 75%) que dá origem a ela
+      if (l.resultado) { var rs = sc.filter(function (m) { return m.resultado; })[0]; if (rs) tags = '<span class="dd-chip-ceo">' + esc(ddPct(rs.peso) + ' ' + S.t('dd.doScorecardCeo')) + '</span>'; }
       var apagada = dd.sel && !(l.origem === dd.sel || (l.resultado && dd.sel === resId));
       return '<tr class="dd-linha' + (apagada ? ' is-apagada' : '') + (dd.sel && !apagada ? ' is-acesa' : '') + '">' +
         '<th scope="row" class="dd-meta-cel"><span class="dd-n">' + (l.resultado ? '—' : esc(l.numero)) + '</span><span class="dd-meta-nome">' + esc(l.titulo) + '</span>' + tags + '</th>' +
@@ -3696,7 +3688,6 @@ window.VBMSetup = (function () {
   }
   function ddSelecionar(id) { dd.sel = dd.sel === id ? '' : id; ddRender(); }
   $('ddCoo').addEventListener('click', function (e) { var b = e.target.closest('.dd-card'); if (b) ddSelecionar(b.getAttribute('data-id')); });
-  $('ddBarra').addEventListener('click', function (e) { var b = e.target.closest('.dd-seg'); if (b) ddSelecionar(b.getAttribute('data-id')); });
   $('ddLinhas').addEventListener('click', function (e) { var b = e.target.closest('.dd-tag-origem'); if (b) ddSelecionar(b.getAttribute('data-id')); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && dd.sel && !$('vistaDesdobramento').hidden) ddSelecionar(dd.sel); });
   $('ddAtualizar').addEventListener('click', function () { ddCarregar(true); });
