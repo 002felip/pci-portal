@@ -56,6 +56,11 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
   // nesta BU. Card de meta removida, sem peso no site ou da meta nº 0 (resultado do COO, pontos herdados) não prende.
   const CARD_AMARRADO = `EXISTS (SELECT 1 FROM PM.AIP_GOAL_CARD_VERSAO v WHERE v.ID_GOAL_CARD = gc.ID_GOAL_CARD) AND m.SG_ATIVA = 'S'
     AND EXISTS (SELECT 1 FROM PM.AIP_META_PESO mp WHERE mp.ID_META = gc.ID_META AND mp.ID_SITE = gc.ID_SITE AND mp.VL_PESO > 0)`;
+  // Ordem de apresentação em toda a aplicação (D-48): sites do Brasil, do Canadá, Reino Unido, Ásia, P&CI e Corporate Affairs
+  const RANK_ESCOPO = { 'brasil': 1, 'canada': 2, 'reino unido': 3, 'uk': 3, 'asia': 4, 'corporativo': 5, 'corporate': 5 };
+  const rankUn = (nome, escopo) => { const n = semAcento(nome).toLowerCase(), e = semAcento(escopo).toLowerCase().trim();
+    if (/p&ci|p & ci/.test(n)) return 50; if (/corporate affairs/.test(n)) return 60; return (RANK_ESCOPO[e] || 4) * 10; };
+  const ordemUn = (a, b) => rankUn(a.nome, a.escopo) - rankUn(b.nome, b.escopo) || String(a.nome).localeCompare(String(b.nome));
   const chaveSite = (t) => semAcento(t).toLowerCase().replace(/\s+/g, ' ').trim();
   const NOME_SITE = (a) => `${a}.NM_SITE`;
   const FUSO = env.AIPGOALS_FUSO || 'America/Sao_Paulo';
@@ -150,7 +155,8 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
       FROM PM.AIP_CICLO_SITE cs JOIN ${SITES} s ON s.ID_SITE = cs.ID_SITE
       WHERE cs.ID_CICLO = @ciclo ORDER BY s.NO_NIVEL_HIERARQUIA, s.NM_PAIS, s.NM_SITE`, { ciclo: P.int(idCiclo) });
     return r.recordset.map((l) => ({ id: l.ID_SITE, sigla: String(l.NM_SITE || l.ID_SITE).trim(), pais: String(l.NM_PAIS || '').trim(), nivel: Number(l.NO_NIVEL_HIERARQUIA) || NIVEL_BU, ativa: l.SG_ATIVA === 'S',
-      area: l.NM_AREA || '', responsavel: l.NM_RESPONSAVEL_AREA || '', excecao: l.DS_EXCECAO || '', ver: l.SG_EXCECAO_VER === 'S' }));
+      area: l.NM_AREA || '', responsavel: l.NM_RESPONSAVEL_AREA || '', excecao: l.DS_EXCECAO || '', ver: l.SG_EXCECAO_VER === 'S' }))
+      .sort((a, b) => a.nivel - b.nivel || ordemUn({ nome: a.sigla, escopo: a.pais }, { nome: b.sigla, escopo: b.pais }));
   }
   function etapasDe(c) {
     return ETAPAS.map((id) => ({ id, inicio: isoData(c['DT_INI_' + COL_ETAPA[id]]), fim: isoData(c['DT_FIM_' + COL_ETAPA[id]]) }));
@@ -185,7 +191,7 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
 
   // ── Goal Cards do ciclo (T02, T03, T13, T14) ──
   const SQL_CARDS = `SELECT gc.ID_GOAL_CARD, gc.CD_GOAL_CARD, gc.TP_ESTADO, gc.CD_MATRICULA, gc.DT_ATUALIZACAO, gc.ID_SITE,
-      m.NO_META, m.NM_TITULO, m.TP_META, m.TP_ORIENTACAO, ${NOME_SITE('s')} AS NM_SITE, s.NM_PAIS,
+      m.NO_META, m.NM_TITULO, m.TP_META, m.TP_ORIENTACAO, ${NOME_SITE('s')} AS NM_SITE, s.NM_PAIS, s.NO_NIVEL_HIERARQUIA AS NO_NIVEL_UN,
       CASE WHEN m.CD_NIVEL IN ('CEO', 'COO') OR (m.NO_META = 0 AND m.CD_NIVEL <> 'BU') THEN m.VL_PESO WHEN m.NO_META = 0 THEN c.QTDE_PONTOS_HERDADOS_BU ELSE mp.VL_PESO END AS VL_PESO,
       v.NO_VERSAO, v.DT_VERSAO, v.CD_MATRICULA_AUTOR, v.DT_DECISAO
     FROM PM.AIP_GOAL_CARD gc
@@ -207,6 +213,8 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
     const estado = ESTADO_DE[l.TP_ESTADO];
     return { card: l.CD_GOAL_CARD, id: l.ID_GOAL_CARD, bu: { sigla: String(l.NM_SITE).trim(), pais: String(l.NM_PAIS || '').trim() },
       meta: { numero: l.NO_META, titulo: l.NO_META === 0 ? (l.NM_TITULO || TITULO_RESULTADO) : l.NM_TITULO, tipo: String(l.TP_META).toLowerCase(), peso: Number(l.VL_PESO) || 0, ...(l.NO_META === 0 ? { resultado: true } : {}) },
+      // Meta 0 fora da BU = resultado consolidado do nível acima: só peso, sem Goal Card para escrever ou ver
+      ...(l.NO_META === 0 && l.NO_NIVEL_UN != null && Number(l.NO_NIVEL_UN) !== NIVEL_BU ? { consolidado: true } : {}),
       estado, nivel: estado === 'em_aprovacao' ? { atual: 1, total: 1, nome: 'P&CI/COO' } : null,
       versao: l.NO_VERSAO || null, desde: desdeDe(l), contribuidor: nomeDe(nomes, l.CD_MATRICULA_AUTOR || null),
       editores: l.CD_MATRICULA_AUTOR ? [l.CD_MATRICULA_AUTOR] : [] }; // RN-12 na fila de aprovação
@@ -394,7 +402,7 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
       ciclo: { ...cc.ciclo, status: c.SG_STATUS === 'S' ? 'aberto' : 'fechado', textoPadraoExcecoes: '' },
       ciclos: ciclosR.recordset.map((x) => ({ ano: x.NO_ANO, nome: x.NM_CICLO, aberto: x.SG_STATUS === 'S' })),
       // BUs = unidades de nível 4, com a participação no ciclo (área e responsável do ciclo; fora dele, os padrões da unidade)
-      bus: sitesR.recordset.filter((u) => u.NO_NIVEL_HIERARQUIA === NIVEL_BU).map((u) => { const b = un(u), c2 = noCiclo.get(b.id);
+      bus: sitesR.recordset.filter((u) => u.NO_NIVEL_HIERARQUIA === NIVEL_BU).map(un).sort(ordemUn).map((b) => { const c2 = noCiclo.get(b.id);
         return { ...b, sigla: b.nome, pais: b.escopo, ativa: !!(c2 && c2.ativa), area: c2 ? c2.area : b.area, responsavel: c2 ? c2.responsavel : b.responsavel, cardsSubmetidos: sub.get(b.id) || 0 }; }),
       // Estrutura: as demais unidades (Presidente, CEO, COO…)
       org: sitesR.recordset.filter((u) => u.NO_NIVEL_HIERARQUIA !== NIVEL_BU).map(un),
