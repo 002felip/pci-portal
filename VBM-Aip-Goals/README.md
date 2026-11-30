@@ -16,8 +16,8 @@ de requisitos: [`docs/ESPECIFICACAO-TECNICA.md`](docs/ESPECIFICACAO-TECNICA.md) 
 | `#inicio` (padrão) | T00 Início — abertura do ciclo AIP com a jornada do ciclo na vertical | publicada |
 | `#desdobramento` | COO AIP — scorecard do COO e matriz meta × BU com peso e situação dos Goal Cards | publicada |
 | `#painel` | T02 Painel do ciclo — jornada com anéis por etapa, matriz BU × situação, funil, tempo por nível e cards parados (P&CI/COO e administrador) | publicada |
-| `#metas` | T03 AIP BU's — jornada do ciclo da BU e tabela de metas (peso em cascata, Status, Contribuidor, Versão, Última atualização); Abrir mostra o Goal Card em popup | publicada |
-| `#goal-card?card=` | T04 Goal Card — ficha de cadastro da meta pelos contribuidores e pelo administrador (campos obrigatórios, Salvar rascunho e Submeter, comentários em pop-up); leitura para os demais | publicada |
+| `#metas` | T03 AIP BU's — jornada do ciclo da BU e tabela de metas (peso em cascata, Status, Ponto focal, Versão, Última atualização); Abrir mostra o Goal Card em popup | publicada |
+| `#goal-card?card=` | T04 Goal Card — ficha de cadastro da meta pelos pontos focais e pelo administrador (campos obrigatórios, Salvar rascunho e Submeter, comentários em pop-up); leitura para os demais | publicada |
 | `#versoes?card=` | T06 Versões — linha das versões e comparação campo a campo | publicada |
 | `#action-log` | T07 Action Log — linha do tempo do ciclo com filtros e exportação (item do menu) | publicada |
 | `#configuracao` | T11 Configuração do ciclo — ciclo, BUs, grupos, metas e pesos, parâmetros (só o administrador) | publicada |
@@ -55,7 +55,7 @@ Da pasta, só `index.html` e `assets/` são públicos; o resto responde 404 (`po
 |---|---|
 | `GET /inicio` | T00: ciclo ativo e papéis do usuário (identidade pelo `X-Forwarded-Email`) |
 | `GET /painel?pais=&bu=` | T02: agregados do ciclo, só P&CI/COO e administrador; filtro validado |
-| `GET /metas?bu=` | T03: metas de uma BU no recorte do usuário (fora do recorte → 404), com o contribuidor de cada card |
+| `GET /metas?bu=` | T03: metas de uma BU no recorte do usuário (fora do recorte → 404), com o ponto focal de cada card |
 | `GET /desdobramento` | Desdobramento: scorecard do COO e matriz meta × BU |
 | `GET /versoes?card=` | T06: versões do Goal Card |
 | `GET /action-log` | T07: eventos filtrados e paginados |
@@ -80,6 +80,6 @@ e, opcionais, `AIPGOALS_FUSO` (padrão `America/Sao_Paulo`). Detalhe em
 
 - **Banco:** tabelas no schema `PM` (`database/001_pm_criar_tabelas.sql`) e carga inicial (`002`); ordem de ligação
   das telas em `database/README.md`. Começa no `BDIBPBMSA_DEV`.
-- **Aprovação em nível único (D-09)** pelo grupo de aprovação, com os grupos contribuidores, aprovadores e consulta (D-10). O protótipo ainda mostra dois níveis e os papéis antigos; o ajuste entra na próxima entrega.
-- **Leitura aberta e regras ajustadas (D-11, D-12, D-16):** todos veem todas as BUs; editam os contribuidores da BU e o administrador; sem alerta de pendência parada; soma dos pesos validada na gravação; card Aprovado reabre só na janela inicial do ciclo.
+- **Aprovação em nível único (D-09)** pelo grupo de aprovação, com os grupos pontos focais, aprovadores e consulta (D-10). O protótipo ainda mostra dois níveis e os papéis antigos; o ajuste entra na próxima entrega.
+- **Leitura aberta e regras ajustadas (D-11, D-12, D-16):** todos veem todas as BUs; editam os pontos focais da BU e o administrador; sem alerta de pendência parada; soma dos pesos validada na gravação; card Aprovado reabre só na janela inicial do ciclo.
 - Card do AIP Goals na página inicial do Portal.

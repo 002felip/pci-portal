@@ -30,17 +30,17 @@ O AIP Goals é a aplicação do portal-pci que leva cada meta de AIP das BUs de 
 | Perfil | Telas | Edição | Cadastro |
 | --- | --- | --- | --- |
 | Qualquer usuário do Portal | Todas as telas de leitura (Início, COO AIP, AIP BU's, Goal Card, Versões, Action Log) | Nenhuma (somente leitura) | Nenhum: basta acesso ao Portal (`IBP.USERS`) |
-| Contribuidor | Início (menu), COO AIP e AIP BU's, com Goal Card, Versões e Histórico nos popups | Só os Goal Cards da sua BU (ex.: cadastrado em Salobo edita os cards de Salobo; os demais, só lê) | `AIP_PAPEL` com `TP_GRUPO = CONTRIBUIDOR` e `ID_SITE` (uma linha por BU) |
+| Ponto focal | Início (menu), COO AIP e AIP BU's, com Goal Card, Versões e Histórico nos popups | Só os Goal Cards da sua BU (ex.: cadastrado em Salobo edita os cards de Salobo; os demais, só lê) | `AIP_PAPEL` com `TP_GRUPO = CONTRIBUIDOR` e `ID_SITE` (uma linha por BU) |
 | Aprovador | Todas, exceto a Administração (configuração do ciclo): menu com Aprovações e Action Log | Edita e aprova (ou devolve para ajuste) os Goal Cards de todas as BUs | `AIP_PAPEL` com `TP_GRUPO = APROVACAO` |
 | Administrador | Todas as telas | Tudo, inclusive configuração do ciclo | `AIP_PAPEL` com `TP_GRUPO = ADMIN` |
 
 | ID | Regra de acesso |
 | --- | --- |
 | AC-01 | Identidade pelo proxy (`X-Forwarded-Email`), vinculada a `IBP.USERS` (`CD_MATRICULA`). |
-| AC-02 | O papel (contribuidor, aprovador ou administrador) é atribuído por ciclo em `AIP_PAPEL`; o contribuidor tem uma linha por BU. O antigo grupo Consulta deixa de existir: a leitura é aberta a qualquer usuário do Portal. |
+| AC-02 | O papel (ponto focal, aprovador ou administrador) é atribuído por ciclo em `AIP_PAPEL`; o ponto focal tem uma linha por BU. O antigo grupo Consulta deixa de existir: a leitura é aberta a qualquer usuário do Portal. |
 | AC-03 | Usuário sem papel no ciclo entra em somente leitura; só as telas administrativas e as ações de escrita respondem 403 (com evento "Acesso negado" no log). |
 | AC-04 | Escrita (editar, submeter, recolher ou comentar) em BU que não está no cadastro do usuário retorna 403 e gera evento no log. |
-| AC-05 | Todos veem todos os dados de todas as BUs. Editar um Goal Card: contribuidor da BU do card, aprovador ou administrador. Aprovar ou devolver: aprovador ou administrador. |
+| AC-05 | Todos veem todos os dados de todas as BUs. Editar um Goal Card: ponto focal da BU do card, aprovador ou administrador. Aprovar ou devolver: aprovador ou administrador. |
 | AC-06 | Usuário inativo em `IBP.USERS` é tratado como sem acesso; suas pendências aparecem para o administrador reatribuir. |
 | AC-07 | As telas de leitura (Início, COO AIP, AIP BU's, Goal Card em leitura, Versões e Action Log do card) ficam abertas a qualquer usuário do Portal. As telas administrativas (submenu Administração) são só do administrador. |
 | AC-08 | A fila de Aprovações é do aprovador e do administrador; os demais não veem o item no menu e a API responde 403 (com evento no log). |
@@ -49,18 +49,18 @@ O AIP Goals é a aplicação do portal-pci que leva cada meta de AIP das BUs de 
 
 | ID | Condição | Resultado |
 | --- | --- | --- |
-| RN-01 | Administrador abre o ciclo | Metas da BU ficam em Rascunho; contribuidores são notificados |
+| RN-01 | Administrador abre o ciclo | Metas da BU ficam em Rascunho; pontos focais são notificados |
 | RN-02 | Meta criada | Título, peso e tipo vêm do desdobramento do COO; só o administrador edita |
-| RN-03 | Contribuidor clica em Submeter com campo obrigatório vazio | Submissão bloqueada; campos que faltam destacados (cliente e servidor) |
+| RN-03 | Ponto focal clica em Submeter com campo obrigatório vazio | Submissão bloqueada; campos que faltam destacados (cliente e servidor) |
 | RN-04 | Submissão aceita | Gera versão vN imutável; card vai a Em aprovação e entra na fila do grupo de aprovação, que é notificado |
 | RN-05 | Aprovação em nível único | Não há aprovação intermediária na BU; a decisão do grupo de aprovação é final |
 | RN-06 | Qualquer membro do grupo de aprovação decide | A decisão vale para o grupo; o card sai da fila dos demais; o log registra quem decidiu |
 | RN-07 | Aprovação | vN vira a versão oficial; card travado para todos os perfis, salvo a reabertura da RN-17 |
 | RN-08 | Devolução | Exige comentário com no mínimo 10 caracteres e ao menos uma seção marcada Ajustar |
 | RN-09 | Negação | Exige justificativa com no mínimo 10 caracteres; estado final |
-| RN-10 | Contribuidor resubmete um card Em revisão | Gera vN+1; card volta à fila do grupo de aprovação; aprovadores veem as diferenças entre vN e vN+1 |
-| RN-11 | Contribuidor recolhe a submissão antes da decisão | Card volta a Rascunho; vN fica no histórico como Recolhida |
-| RN-12 | Aprovador também é contribuidor da BU e editou ou submeteu a versão | Não pode decidir; a pendência fica com os demais membros do grupo de aprovação |
+| RN-10 | Ponto focal resubmete um card Em revisão | Gera vN+1; card volta à fila do grupo de aprovação; aprovadores veem as diferenças entre vN e vN+1 |
+| RN-11 | Ponto focal recolhe a submissão antes da decisão | Card volta a Rascunho; vN fica no histórico como Recolhida |
+| RN-12 | Aprovador também é ponto focal da BU e editou ou submeteu a versão | Não pode decidir; a pendência fica com os demais membros do grupo de aprovação |
 | RN-13 | Comentário publicado | Estado do card não muda; o comentário fica ancorado à seção e aparece no Goal Card e no Action Log |
 | RN-16 | Soma dos pesos da unidade: no máximo o total do desdobramento (100 pts) | Acima do total é bloqueado (o campo limita o peso ao que ainda cabe e o servidor recusa); abaixo do total é só aviso por unidade e a gravação parcial é permitida, para terminar depois (D-31, D-33). |
 | RN-15 | Sem negação | O grupo de aprovação só aprova ou devolve para ajuste; não existe Negar nem o estado Negado no modelo (D-25). |
@@ -74,18 +74,18 @@ Limites (definidos na aplicação, fora do banco e da tela de Administração): 
 
 | Estado (pt / en) | Significado | Editável por |
 | --- | --- | --- |
-| Rascunho / Draft | Em preenchimento; salvamento automático | Contribuidores da BU |
+| Rascunho / Draft | Em preenchimento; só aparece como Rascunho depois que o ponto focal faz algo na ficha (salva um rascunho). O card recém-criado, sem nenhuma ação, mostra "—" na coluna Status da AIP BU's (D-49) | Pontos focais da BU |
 | Em aprovação / Pending approval | Submetido; aguarda a decisão do grupo de aprovação (nível único) | Ninguém |
-| Em revisão / In Review | Devolvido aos contribuidores com seções marcadas Ajustar | Contribuidores da BU |
+| Em revisão / In Review | Devolvido aos pontos focais com seções marcadas Ajustar | Pontos focais da BU |
 | Aprovado / Approved | Versão oficial; travado | Ninguém (reabertura na janela inicial do ciclo, RN-17; depois, só via CR) |
 
 | De | Evento | Para | Quem |
 | --- | --- | --- | --- |
-| Rascunho | Submeter (campos obrigatórios preenchidos) | Em aprovação | Contribuidor |
+| Rascunho | Submeter (campos obrigatórios preenchidos) | Em aprovação | Ponto focal |
 | Em aprovação | Aprovar | Aprovado | Membro do grupo de aprovação |
 | Em aprovação | Devolver | Em revisão | Membro do grupo de aprovação |
-| Em aprovação, sem decisão | Recolher | Rascunho | Contribuidor |
-| Em revisão | Resubmeter | Em aprovação | Contribuidor |
+| Em aprovação, sem decisão | Recolher | Rascunho | Ponto focal |
+| Em revisão | Resubmeter | Em aprovação | Ponto focal |
 | Aprovado, dentro da janela inicial do ciclo | Reabrir com justificativa (RN-17) | Rascunho | Grupo de aprovação ou administrador |
 | Aprovado, fora da janela inicial | CR aprovado (fase 2) | Aprovado (nova versão oficial) | Grupo de aprovação |
 
@@ -118,7 +118,7 @@ Cada meta tem uma **orientação** (`TP_ORIENTACAO`) definida no desdobramento: 
 
 ## 6. Fluxos por perfil e navegação
 
-### 6.1 Contribuidor (T03, T04)
+### 6.1 Ponto focal (T03, T04)
 
 | Passo | Comportamento |
 | --- | --- |
@@ -141,8 +141,8 @@ Cada meta tem uma **orientação** (`TP_ORIENTACAO`) definida no desdobramento: 
 
 | Passo | Comportamento |
 | --- | --- |
-| 1 | Configura ciclo, BUs, grupos (contribuidores, aprovadores e consulta), metas, pesos, prazos e textos padrão. |
-| 2 | Abre o ciclo; os contribuidores são notificados. |
+| 1 | Configura ciclo, BUs, grupos (pontos focais, aprovadores e consulta), metas, pesos, prazos e textos padrão. |
+| 2 | Abre o ciclo; os pontos focais são notificados. |
 | 3 | Acompanha pelo T02 e reatribui pendências de quem está ausente ou inativo. |
 | 4 | Quando preciso, edita e submete Goal Cards de qualquer BU em Rascunho ou Devolvido para ajuste (D-16). |
 
@@ -167,7 +167,7 @@ O grupo de consulta acompanha o ciclo sem agir: vê metas, Goal Cards (só leitu
 | Item | Regra |
 | --- | --- |
 | Ciclo | A tela se chama **Administração**. O cartão **Identificação** traz uma barra do ciclo: lista de ciclos ("AIP 2027 · Aberto"), situação e as ações do ciclo no mesmo lugar — *Fechar ciclo* (ciclo aberto), *Reabrir ciclo* (ciclo fechado, só sem outro aberto) e *+ Abrir novo ciclo* (só sem ciclo aberto; aviso "Só pode haver um ciclo aberto"). Abaixo, o resumo da jornada calculado das janelas (início, fim, dias úteis e etapa atual), o nome e o texto padrão de exceções. O cartão **Janelas do <ciclo>** tem, em cada uma das 4 etapas, data de início e de fim: o início vem preenchido com o fim da etapa anterior (campo tracejado) e pode ser alterado; ao mudar o fim de uma etapa, o início padrão da próxima acompanha. A etapa atual é calculada pela data de hoje. Validação: fim depois do início em cada etapa e inícios na ordem das etapas. Ciclo fechado: janelas, nome e texto ficam desativados. A barra de **Descartar / Salvar alterações** só aparece quando há alterações (com destaque); sem alterações, mostra "Tudo salvo". |
-| Grupos | Seções no padrão dos Aprovadores do Kaizen: Aprovação, Administradores e uma por BU (contribuidores e consulta), com contagem e cards de pessoa (iniciais, nome, e-mail, cargo). Botão *Novo usuário* abre popup que busca no **MDM** por nome ou e-mail (mín. 2 caracteres) e mostra nome completo, matrícula, e-mail, cargo, estado e cidade (somente leitura); o administrador escolhe grupo e, para contribuidor e consulta, a BU. O AIP guarda só a matrícula; os dados da pessoa são lidos do MDM. |
+| Grupos | Seções no padrão dos Aprovadores do Kaizen: Aprovação, Administradores e uma por BU (pontos focais e consulta), com contagem e cards de pessoa (iniciais, nome, e-mail, cargo). Botão *Novo usuário* abre popup que busca no **MDM** por nome ou e-mail (mín. 2 caracteres) e mostra nome completo, matrícula, e-mail, cargo, estado e cidade (somente leitura); o administrador escolhe grupo e, para ponto focal e consulta, a BU. O AIP guarda só a matrícula; os dados da pessoa são lidos do MDM. |
 | Unidades organizacionais | Estrutura Presidente › CEO › COO › BU (› níveis 5 a 9) numa tabela só (D-42): pop-up de unidade com nível, unidade pai, nome, escopo (lista fixa), área e responsável (busca na hierarquia N do MDM, gravados como texto, D-41) e, para BU, participação no ciclo aberto. Excluir só sem unidades abaixo e sem Goal Card submetido ou comentado; sem BU ativa é aviso (D-39). |
 | Níveis do desdobramento | Fixos: CEO → COO → BU, com 100 pontos por unidade. GG e GA ficam fora no primeiro momento. A aba Parâmetros foi descontinuada (D-22): os pontos herdados se editam em Metas e pesos e os limites das regras (mínimo de caracteres, tamanho de anexo) ficam na aplicação. |
 | Metas e pesos | Seletor CEO › COO › BU. Por nível: número, título, tipo e orientação, e o peso de cada unidade (`AIP_META.VL_PESO` para CEO e COO; `AIP_META_PESO` para as BUs). A linha "Resultado do nível acima" mostra os pontos herdados e é **editável**: é onde se definem os pontos herdados do COO (do resultado do CEO) e de cada BU (do resultado do COO). A soma de cada unidade (herdado + metas) fica sempre visível com aviso das que não fecham; dá para salvar parcial e terminar depois (RN-16, D-31). |
@@ -200,10 +200,10 @@ Cada submissão, resubmissão ou CR aprovado gera uma versão imutável com todo
 
 | Evento | Destinatário |
 | --- | --- |
-| Ciclo aberto | Contribuidores |
+| Ciclo aberto | Pontos focais |
 | Card submetido ou resubmetido | Grupo de aprovação |
-| Aprovado ou devolvido | Contribuidores da BU |
-| Novo comentário no card | Contribuidores da BU e grupo de aprovação |
+| Aprovado ou devolvido | Pontos focais da BU |
+| Novo comentário no card | Pontos focais da BU e grupo de aprovação |
 
 Cada notificação chega por e-mail e no app. O e-mail vai no idioma do destinatário, com assunto `[AIP Goals] <evento>: <BU> · <meta>` e botão que abre a tela; não carrega conteúdo além do título da meta. O serviço de envio deve ser o mesmo do Kaizen (P-03). Se o e-mail falhar, o aviso no app garante a entrega.
 
@@ -220,7 +220,7 @@ Cada notificação chega por e-mail e no app. O e-mail vai no idioma do destinat
 | Status do Goal Card | Pílula com ícone + rótulo + cor do token de fluxo `--status-*` (mesmo do Kaizen): Rascunho `--status-draft` (cinza), Em aprovação `--status-pending` (âmbar), Em revisão `--status-review` (azul), Aprovado `--status-approved` (verde). Nunca só por cor: nos gráficos compactos a situação vai também na legenda, no `title` e no `aria-label`. `--good` e `--bad` ficam para desempenho nos gráficos; ciclo e prazo usam o âmbar `--wait` (atrasada com `--late-bg`), nunca verde ou vermelho. Na tabela da T03 a pílula leva só o ponto e o rótulo, sem ícone, e o trecho da barra de peso usa a mesma cor `--status-*` do card. |
 | Gráficos | SVG próprio, sem biblioteca: anéis de progresso da jornada do ciclo (T02 e T03, mesmo componente e tamanho), barras de composição (T02), barra de peso em cascata (T03), funil e tempo em aprovação em barras; sem pizza. Séries com `--serie-a` / `--serie-b` / `--serie-p`; situação com `--status-*`; deltas, se houver, com `--good` / `--bad` / `--flat`. `NULL` = "sem dado", nunca 0; `role="img"` + `aria-label` com o resumo; redesenho ao trocar filtro, idioma, formato, tema e tamanho; animação só de `transform` e `opacity`. |
 | Avisos e salvamento | `.toast` com `role="status" aria-live="polite"` ("Salvo às 14:32"; erro com `.is-err`), em linguagem de negócio. Botão salvar com `.is-pendente` enquanto houver alteração não salva. |
-| Perfis na interface | Cada grupo vê só o que pode fazer: ações que o perfil não tem não são desenhadas (não basta desabilitar). **Contribuidores e administrador (T04):** ficha com os campos da BU abertos, placeholder de orientação e obrigatórios marcados com \*; Salvar rascunho e Submeter no rodapé da ficha. **Aprovadores (T14):** fila das fichas em aprovação e painel de decisão com Aprovar (`.btn`), Devolver (`.btn-sec`), confirmação no segundo clique; os botões não usam `--good`/`--bad`, a cor de situação fica só na pílula. **Consulta e demais casos:** ficha em leitura com pílula neutra "Somente leitura" (`--flat`, ícone de cadeado) e o motivo; menu sem Aprovações, Action Log e Administração quando o perfil não tem acesso. |
+| Perfis na interface | Cada grupo vê só o que pode fazer: ações que o perfil não tem não são desenhadas (não basta desabilitar). **Pontos focais e administrador (T04):** ficha com os campos da BU abertos, placeholder de orientação e obrigatórios marcados com \*; Salvar rascunho e Submeter no rodapé da ficha. **Aprovadores (T14):** fila das fichas em aprovação e painel de decisão com Aprovar (`.btn`), Devolver (`.btn-sec`), confirmação no segundo clique; os botões não usam `--good`/`--bad`, a cor de situação fica só na pílula. **Consulta e demais casos:** ficha em leitura com pílula neutra "Somente leitura" (`--flat`, ícone de cadeado) e o motivo; menu sem Aprovações, Action Log e Administração quando o perfil não tem acesso. |
 | Estados de tela | Toda tela trata carregando, vazio, erro, sem permissão e desatualizado ("Last updated …"). |
 | Ações irreversíveis | Confirmação no segundo clique, em caixa `role="alertdialog"`, nunca `confirm()`. Mensagens de erro não mostram texto do banco. |
 | Acessibilidade | Contraste AA (texto ≥ 4,5:1; texto grande e ícones ≥ 3:1); `--accent` só em texto ≥ 24 px, abaixo disso `--accent-strong`; foco visível com `--focus`; alvos ≥ 32 px (44 px no toque); `aria-label` e `title` em botões só com ícone; `aria-expanded` nos popovers, Esc fecha e devolve o foco. |
@@ -250,7 +250,7 @@ DDL testado em PostgreSQL e DER navegável em `database/der/` (`der.html`, `mode
 | --- | --- |
 | AIP_CICLO | Ano (único), nome, `SG_STATUS` S/N (S = aberto, N = fechado; **só um S**, índice único parcial), ciclo de origem, quem e quando abriu e fechou, datas das 4 etapas da jornada (início e fim de cada etapa; início padrão = fim da anterior), pontos herdados pelo COO e por cada BU (100 pts por unidade) |
 | PM.UNIDADE_ORGANIZACIONAL | Estrutura das unidades (D-40): Presidente (1) › CEO (2) › COO (3) › BU (4); nome, nível, pai, área e responsável padrão, escopo de atuação (agrupa as BUs), quem e quando alterou. `ID_SITE` das tabelas do AIP = ID da unidade de nível 4 |
-| AIP_PAPEL | Ciclo, matrícula (dados da pessoa no MDM), grupo (contribuidor, aprovação, consulta, admin), BU (ID_SITE, só contribuidor e consulta), ativo, data da última atualização |
+| AIP_PAPEL | Ciclo, matrícula (dados da pessoa no MDM), grupo (ponto focal, aprovação, consulta, admin), BU (ID_SITE, só ponto focal e consulta), ativo, data da última atualização |
 | AIP_CICLO_SITE | Unidade no ciclo (BU e, quando o nível tem metas, CEO, COO e N5+, D-44): participa ou não (`SG_ATIVA`), área e responsável do ciclo (`NM_AREA`, `NM_RESPONSAVEL_AREA`, texto) e exceção: texto (`DS_EXCECAO`) e se aparece (`SG_EXCECAO_VER`). Alimenta as telas Unidades organizacionais e Exceções |
 | AIP_META | Ciclo, nível (`CD_NIVEL`: CEO, COO, BU ou N5 a N9, D-43), número (a nº 0 é o resultado do nível acima), peso (`VL_PESO`: CEO e COO; nos N5+ só a meta 0, com os pontos herdados), título, tipo, orientação (`TP_ORIENTACAO`), meta de origem (desdobrada de), ativa |
 | AIP_META_PESO | Meta da BU, site, peso (um por site) |
@@ -267,12 +267,12 @@ Saiu a `AIP_UNIDADE` (D-26) e, depois, o uso da `IBP.SITES` (D-40): as BUs são 
 | --- | --- | --- | --- | --- |
 | T00 | Início | Todos | Abertura do ciclo AIP: etapa atual e prazo, data dos Goal Cards oficiais, número de BUs e jornada do ciclo na vertical; o acesso às telas é pelo menu do topo | MVP |
 | T02 | Painel do ciclo | Todos | KPIs (submetidos, aprovados %, em aprovação, em revisão); matriz BU × status; funil; tempo em aprovação; filtro País › BU | MVP |
-| T03 | AIP BU's | Todos | Metas com peso, tipo, status, contribuidor, versão e última atualização; soma de pesos; Goal Card em popup | MVP |
-| T04 | Goal Card | Todos | Ficha de cadastro da meta pelos contribuidores e pelo administrador (D-16), em tela própria ou em popup aberto pela T03: campos obrigatórios marcados, Salvar rascunho e Submeter; comentários do grupo de aprovação em pop-up por campo; linha do tempo do card; leitura para os demais (sem decisão nesta tela) | MVP |
+| T03 | AIP BU's | Todos | Metas com peso, tipo, status, ponto focal, versão e última atualização; soma de pesos; Goal Card em popup | MVP |
+| T04 | Goal Card | Todos | Ficha de cadastro da meta pelos pontos focais e pelo administrador (D-16), em tela própria ou em popup aberto pela T03: campos obrigatórios marcados, Salvar rascunho e Submeter; comentários do grupo de aprovação em pop-up por campo; linha do tempo do card; leitura para os demais (sem decisão nesta tela) | MVP |
 | T06 | Versões | Todos | Aberta pelo link "Versões" da linha do tempo do Goal Card: lista das versões do card (vN, data, autor, motivo e decisão) com a oficial marcada; comparação de duas versões lado a lado, campo a campo, com as diferenças destacadas; só leitura (§7.2) | MVP |
 | T07 | Action Log | Todos | Item do menu: linha do tempo única e imutável do ciclo (submissões, recolhimentos, decisões, reaberturas, comentários, configuração e acessos negados), cada evento com quem, papel, quando, BU, meta, seção e antes/depois; filtros BU, Meta, Seção, Tipo e Período na URL; exportar Excel com os filtros aplicados (§7.3) | MVP |
-| T09 | Change Requests | Contribuidores, aprovadores | Abrir CR; decidir com atual × proposto lado a lado | F2 |
-| T10 | Evidências | Contribuidores, aprovadores | Upload por meta; aceitar ou devolver | F3 |
+| T09 | Change Requests | Pontos focais, aprovadores | Abrir CR; decidir com atual × proposto lado a lado | F2 |
+| T10 | Evidências | Pontos focais, aprovadores | Upload por meta; aceitar ou devolver | F3 |
 | T11 | Administração (configuração do ciclo) | Admin | Item do menu (só o administrador), em abas: Ciclo (lista de ciclos, um aberto por vez, fechar, reabrir e abrir novo ciclo com pop-up só do ano, maior que o atual, e janelas em branco escolhidas na própria aba, no ano atual ou no seguinte, D-35; nome, janelas e textos padrão), Unidades organizacionais (estrutura e BUs numa tabela só, pop-up de unidade, D-40 a D-42), Grupos (seções por grupo e BU, popup de cadastro com busca no MDM), Metas e pesos (CEO, COO e BU, herdado editável, soma por unidade e aviso das unidades que não fecham, gravação permitida mesmo parcial, RN-16) e Exceções (texto por site, com olho); toda alteração vai ao Action Log com antes e depois (§7.1) | MVP |
 | T12 | Sem acesso / não encontrado | — | Mensagem neutra, sem revelar dados | MVP |
 | T14 | Aprovações | Só o grupo de aprovação | Fila com todas as fichas Em aprovação (filtro País › BU, idade); abre a ficha com revisão OK/Ajustar por seção, comentários por seção e decisão Aprovar ou Devolver (RN-06, RN-08, RN-12); o lápis de Exceções só existe quando a BU cadastrou exceção (o texto padrão da administração não recebe comentário) | MVP |
@@ -282,12 +282,12 @@ Saiu a `AIP_UNIDADE` (D-26) e, depois, o uso da `IBP.SITES` (D-40): as BUs são 
 | ID | Critério | Ref. |
 | --- | --- | --- |
 | CA-01 | Usuário sem papel no ciclo vê T12 e a tentativa aparece no log | AC-03 |
-| CA-02 | Todos os perfis visualizam todas as BUs; contribuidor não edita BU fora do seu cadastro e a API responde 403 | AC-04, AC-05 |
+| CA-02 | Todos os perfis visualizam todas as BUs; ponto focal não edita BU fora do seu cadastro e a API responde 403 | AC-04, AC-05 |
 | CA-03 | Não é possível submeter com campo obrigatório vazio ou régua incoerente, nem pelo cliente nem pela API | RN-03 |
 | CA-04 | Submeter gera vN imutável e notifica todos os membros do grupo de aprovação por e-mail e no sino | RN-04 |
 | CA-05 | A primeira aprovação do grupo torna a versão oficial; não existe etapa intermediária | RN-05, RN-07 |
 | CA-06 | Decisão de um membro do grupo tira o card da fila dos demais e registra quem decidiu | RN-06 |
-| CA-07 | Devolver exige comentário com no mínimo 10 caracteres e uma seção Ajustar; o contribuidor abre o card nessa seção | RN-08 |
+| CA-07 | Devolver exige comentário com no mínimo 10 caracteres e uma seção Ajustar; o ponto focal abre o card nessa seção | RN-08 |
 | CA-08 | Resubmeter gera vN+1, volta à fila do grupo de aprovação e mostra as diferenças ao aprovador | RN-10 |
 | CA-09 | Card Aprovado não aceita edição por nenhum perfil, nem pela API, exceto pela reabertura da RN-17 dentro da janela inicial do ciclo | RN-07, RN-17 |
 | CA-10 | Ninguém decide sobre um card que editou ou submeteu | RN-12 |
@@ -325,10 +325,10 @@ As oito telas do MVP estão prontas no protótipo (T00 Início, T02 Painel do ci
 | Tela | Situação | O que já funciona | Depende de |
 | --- | --- | --- | --- |
 | T00 Início | Desenvolvida | Abertura do ciclo AIP 2027: etapa atual e prazo, data dos Goal Cards oficiais, número de BUs e jornada do ciclo na vertical, em vidro, com a etapa atual (no lugar do antigo índice de telas) | Janelas e BUs reais (T11, P-12) |
-| COO AIP | Desenvolvida | Visão executiva CEO → COO → BUs: scorecard do COO em cards com a barra dos 100% (paleta executiva em degradê) e a situação dos cards por BU; matriz meta × BU com peso e situação do Goal Card; o clique numa célula abre o Goal Card daquela BU em popup, só com a meta clicada (sem seletor nem setas para trocar de meta), em leitura ou em edição conforme a permissão do usuário (contribuidor da BU ou administrador, em Rascunho ou Devolvido); no popup, Versões e Histórico trocam o conteúdo do mesmo popup, com o botão "← Goal Card" para voltar; segundo item do menu. Fica fora do catálogo de telas porque os dados de cada BU estão na T03 | Desdobramento real (T11, P-12) |
+| COO AIP | Desenvolvida | Visão executiva CEO → COO → BUs: scorecard do COO em cards com a barra dos 100% (paleta executiva em degradê) e a situação dos cards por BU; matriz meta × BU com peso e situação do Goal Card; o clique numa célula abre o Goal Card daquela BU em popup, só com a meta clicada (sem seletor nem setas para trocar de meta), em leitura ou em edição conforme a permissão do usuário (ponto focal da BU ou administrador, em Rascunho ou Devolvido); no popup, Versões e Histórico trocam o conteúdo do mesmo popup, com o botão "← Goal Card" para voltar; segundo item do menu. Fica fora do catálogo de telas porque os dados de cada BU estão na T03 | Desdobramento real (T11, P-12) |
 | T02 Painel do ciclo | Desenvolvida | Só para P&CI/COO e administrador; título Ciclo AIP 2027 e jornada do ciclo com um anel por etapa (% do total, prazo e quantitativo, como "27 de 41"), matriz BU × situação com barra de composição, funil, tempo em aprovação com o limite da RN-14, cards parados há mais tempo e filtro País › BU na URL; contagens calculadas da mesma lista de cards (CA-15) | Goal Cards reais por BU (P-12) |
-| T03 AIP BU's | Desenvolvida | Metas de uma BU no recorte do usuário (AC-04/AC-05, fora do recorte → 404); jornada do ciclo igual à da T02 (Desdobramento COO, Propostas BU's, Calibração e Aprovação, Goal Card oficial; mesmo tamanho, linha até hoje e prazos), com os Goal Cards da BU em cada etapa (ex.: 6 de 10); alerta da soma dos pesos (RN-16); tabela com barra de peso curta em cascata (cada meta começa onde a anterior termina e todas somam o total), Status do fluxo de aprovação (sem o aviso de parada), Contribuidor responsável, Versão centralizada e Última atualização; o botão Abrir mostra o Goal Card num popup grande, editável para quem pode editar (Ctrl+clique abre a tela inteira); BU na URL | Metas e pesos reais por BU (P-12) |
-| T04 Goal Card | Desenvolvida | Ficha de cadastro da meta pelos contribuidores da BU e pelo administrador, em qualquer BU (Rascunho e Em revisão, D-16); abre em tela própria ou no popup da T03 e da COO AIP, onde o card mantém o mesmo modelo e só ajusta a escala à altura da tela, sem barra de rolagem (mínimo de 50%); leitura para os demais, com o motivo no rodapé; ficha única no modelo VBM "CARD" com seletor das metas da BU na mesma página; pílula de modo (Edição ou Somente leitura) no canto direito da linha do título; links Versões e Histórico, que no popup abrem dentro do mesmo popup; campos do desdobramento e texto padrão do ciclo com cadeado; campos da BU com placeholder, \* de obrigatório e borda âmbar enquanto vazios; fórmula de cálculo em uma linha; régua Mín./Meta/Exc. e direção da meta; Salvar rascunho e Submeter (bloqueado sem os obrigatórios, cliente e servidor) no rodapé; comentários em pop-up só de leitura; linha do tempo do card; sem decisão nem painel lateral; escritas validadas e simuladas | Gravação real (P-12) |
+| T03 AIP BU's | Desenvolvida | Metas de uma BU no recorte do usuário (AC-04/AC-05, fora do recorte → 404); jornada do ciclo igual à da T02 (Desdobramento COO, Propostas BU's, Calibração e Aprovação, Goal Card oficial; mesmo tamanho, linha até hoje e prazos), com os Goal Cards da BU em cada etapa (ex.: 6 de 10); alerta da soma dos pesos (RN-16); tabela com barra de peso curta em cascata (cada meta começa onde a anterior termina e todas somam o total), Status do fluxo de aprovação (sem o aviso de parada), Ponto focal responsável, Versão centralizada e Última atualização; o botão Abrir mostra o Goal Card num popup grande, editável para quem pode editar (Ctrl+clique abre a tela inteira); BU na URL | Metas e pesos reais por BU (P-12) |
+| T04 Goal Card | Desenvolvida | Ficha de cadastro da meta pelos pontos focais da BU e pelo administrador, em qualquer BU (Rascunho e Em revisão, D-16); abre em tela própria ou no popup da T03 e da COO AIP, onde o card mantém o mesmo modelo e só ajusta a escala à altura da tela, sem barra de rolagem (mínimo de 50%); leitura para os demais, com o motivo no rodapé; ficha única no modelo VBM "CARD" com seletor das metas da BU na mesma página; pílula de modo (Edição ou Somente leitura) no canto direito da linha do título; links Versões e Histórico, que no popup abrem dentro do mesmo popup; campos do desdobramento e texto padrão do ciclo com cadeado; campos da BU com placeholder, \* de obrigatório e borda âmbar enquanto vazios; fórmula de cálculo em uma linha; régua Mín./Meta/Exc. e direção da meta; Salvar rascunho e Submeter (bloqueado sem os obrigatórios, cliente e servidor) no rodapé; comentários em pop-up só de leitura; linha do tempo do card; sem decisão nem painel lateral; escritas validadas e simuladas | Gravação real (P-12) |
 | T12 Sem acesso | Parcial | Mesmo padrão da tela "Acesso não autorizado" do Portal PCI: cartão central em vidro sobre a foto dos minerais, cadeado em quadrado vermelho suave, título "Acesso não autorizado", mensagem única e neutra (não revela se o card existe) e botões Voltar e ação principal (Início ou AIP BU's), com foco no título; aparece na COO AIP, na T02, na T03 e na T04 quando a API responde 401, 403 ou 404, e o resto da tela sai de cena | Evento "Acesso negado" no log e sem acesso ao ciclo pelo Início (AC-03) |
 | T06 Versões | Desenvolvida | Aberta pelos links "Versões" do Goal Card e do Action Log. Linha das versões (v1 → v2) com motivo, autor, data, decisão e selo da oficial; comparação de duas versões (de/para, inverter, endereço `#versoes?card=&de=&para=`), campo a campo nas 7 seções, alterados em destaque e iguais recolhidos ("Só o que mudou"), com a marca das seções em que o grupo pediu ajuste; versão única mostrada inteira; rascunho explica que a v1 nasce na primeira submissão; seletor das metas da BU | Versões gravadas (P-12) |
 | T07 Action Log | Desenvolvida | Todos os perfis com papel leem. Topo só com o título (sem o ano nem cartões de resumo); filtros Período (7 dias, 30 dias, ciclo), BU, Meta, Seção, Tipo e Goal Card, na URL; linha do tempo agrupada por dia, com hora, ponto colorido pelo tipo (decisão pela cor do resultado), frase traduzível, comentário citado, antes → depois e etiquetas que viram filtro; links para o Goal Card e as Versões; 40 eventos por página com "Mostrar mais"; exportação CSV (abre no Excel) com os filtros aplicados; registro imutável | Eventos reais (AIP_EVENTO_LOG, P-12) |
@@ -340,4 +340,4 @@ As oito telas do MVP estão prontas no protótipo (T00 Início, T02 Painel do ci
 
 **Dados atuais (D-34):** como a ferramenta é colaborativa, cada navegação entre telas busca o dado novo em segundo plano (a tela mostra o que já tem e troca quando chega, sem aviso nem piscar); gravações com sucesso invalidam o que a tela guardou e atualizam a tela aberta; voltar à aba do navegador atualiza no máximo a cada 30 s; falha ao atualizar em segundo plano mantém o que está na tela; a Administração não sobrescreve edições sem salvar. Goal Card e Versões em edição não são trocados.
 
-Comum às telas prontas: barra em vidro com menu no topo (visível também em tela cheia), largura total da janela com fontes e objetos fluidos, foto do topo desde o alto da tela, atualizar e tela cheia no canto superior direito, tema claro e escuro e idioma pt-BR/en pela engrenagem, tokens `vbm-design` e escopo notebook e desktop (§8). **Ajuste pendente no protótipo:** os dados de exemplo e a tela T02 (funil e tempo por nível) ainda mostram dois níveis (Diretor da BU e P&CI/COO) e os papéis antigos; passam a nível único e aos grupos contribuidores, aprovadores e consulta na próxima entrega. **Ajuste pendente pelas regras de 17/11:** leitura aberta a todos (hoje a API filtra por BU e o Painel é só do P&CI/COO), sem o alerta de pendência parada (antiga RN-14) e sem o alerta de soma dos pesos na T03 (RN-16 passa a ser validação na gravação). Código em `VBM-Aip-Goals/` (raiz do portal-pci, PR #94), API em `/VBM-Aip-Goals/api` (`/inicio`, `/painel`, `/metas`, `/desdobramento`, `/goal-card`, `/versoes`, `/aprovacoes`, `/action-log` e `/configuracao`), documentação em `docs/projetos/aip-goals.md`.
+Comum às telas prontas: barra em vidro com menu no topo (visível também em tela cheia), largura total da janela com fontes e objetos fluidos, foto do topo desde o alto da tela, atualizar e tela cheia no canto superior direito, tema claro e escuro e idioma pt-BR/en pela engrenagem, tokens `vbm-design` e escopo notebook e desktop (§8). **Ajuste pendente no protótipo:** os dados de exemplo e a tela T02 (funil e tempo por nível) ainda mostram dois níveis (Diretor da BU e P&CI/COO) e os papéis antigos; passam a nível único e aos grupos pontos focais, aprovadores e consulta na próxima entrega. **Ajuste pendente pelas regras de 17/11:** leitura aberta a todos (hoje a API filtra por BU e o Painel é só do P&CI/COO), sem o alerta de pendência parada (antiga RN-14) e sem o alerta de soma dos pesos na T03 (RN-16 passa a ser validação na gravação). Código em `VBM-Aip-Goals/` (raiz do portal-pci, PR #94), API em `/VBM-Aip-Goals/api` (`/inicio`, `/painel`, `/metas`, `/desdobramento`, `/goal-card`, `/versoes`, `/aprovacoes`, `/action-log` e `/configuracao`), documentação em `docs/projetos/aip-goals.md`.

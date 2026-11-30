@@ -39,7 +39,7 @@ function bancoSimulado(papeis = [{ TP_GRUPO: 'ADMIN', NM_SITE: null }]) {
     if (/TRY_CAST\(p\.CD_MATRICULA AS BIGINT\) = TRY_CAST\(@mat/.test(sql)) return rs(papeis);
     if (/FROM PM\.AIP_PAPEL p LEFT JOIN/.test(sql)) return rs([{ CD_MATRICULA: 'C1', TP_GRUPO: 'ADMIN', NM_SITE: null }, { CD_MATRICULA: 'C2', TP_GRUPO: 'CONTRIBUIDOR', NM_SITE: 'Salobo' }]);
     if (/OUTER APPLY/.test(sql)) return rs([
-      { ID_GOAL_CARD: 1, CD_GOAL_CARD: 'GC-SAL-00', TP_ESTADO: 'RASCUNHO', CD_MATRICULA: 'C1', DT_ATUALIZACAO: new Date('2026-11-23T13:00:00Z'), ID_SITE: 11, NO_META: 0, NM_TITULO: "COO's Scorecard Result", TP_META: 'FORMULA', TP_ORIENTACAO: 'MAIOR', NM_SITE: 'Salobo', NM_PAIS: 'Brasil', VL_PESO: 40, NO_VERSAO: null },
+      { ID_GOAL_CARD: 1, CD_GOAL_CARD: 'GC-SAL-00', TP_ESTADO: 'RASCUNHO', TEM_RASCUNHO: 0, CD_MATRICULA: 'C1', DT_ATUALIZACAO: new Date('2026-11-23T13:00:00Z'), ID_SITE: 11, NO_META: 0, NM_TITULO: "COO's Scorecard Result", TP_META: 'FORMULA', TP_ORIENTACAO: 'MAIOR', NM_SITE: 'Salobo', NM_PAIS: 'Brasil', VL_PESO: 40, NO_VERSAO: null },
       { ID_GOAL_CARD: 2, CD_GOAL_CARD: 'GC-SAL-01', TP_ESTADO: 'EM_APROVACAO', CD_MATRICULA: 'C2', DT_ATUALIZACAO: new Date('2026-11-20T13:00:00Z'), ID_SITE: 11, NO_META: 1, NM_TITULO: 'BU Working Capital', TP_META: 'FORMULA', TP_ORIENTACAO: 'MENOR', NM_SITE: 'Salobo', NM_PAIS: 'Brasil', VL_PESO: 60, NO_VERSAO: 2, DT_VERSAO: new Date('2026-11-18T12:00:00Z'), CD_MATRICULA_AUTOR: 'C2', DT_DECISAO: null },
     ]);
     if (/FROM PM\.AIP_META m LEFT JOIN PM\.AIP_META o/.test(sql)) return rs([
@@ -105,6 +105,8 @@ test('banco: painel, Goal Card (rascunho/versões/comentários) e Versões no fo
   const { fonte } = bancoSimulado();
   const p = await fonte.painel(HOJE);
   assert.strictEqual(p.cards.length, 2);
+  // Card recém-criado (sem rascunho salvo e sem versão): a lista mostra "—" no status; com ação na ficha ou versão, o status normal (D-49)
+  assert.deepStrictEqual(p.cards.map((c) => !!c.semAlteracao), [true, false]);
   assert.deepStrictEqual(p.cards[0].meta, { numero: 0, titulo: "COO's Scorecard Result", tipo: 'formula', peso: 40, resultado: true });
   assert.strictEqual(p.cards[1].estado, 'em_aprovacao');
   assert.strictEqual(p.cards[1].desde, '2026-11-18');

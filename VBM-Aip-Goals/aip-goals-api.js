@@ -532,7 +532,7 @@ function criarAipGoalsRouter({ dados, agora = () => new Date() } = {}) {
     try {
       const ctx = await contexto(req, res); if (!ctx) return;
       const card = await lerCard(req, res, ctx.hoje); if (!card) return;
-      if (!podeEditar(ctx.papeis, card.bu.sigla)) return negar(res, ctx, 'Sem permissão para editar esta BU.', `tentou salvar o rascunho de ${card.card} sem ser contribuidor da BU`);
+      if (!podeEditar(ctx.papeis, card.bu.sigla)) return negar(res, ctx, 'Sem permissão para editar esta BU.', `tentou salvar o rascunho de ${card.card} sem ser ponto focal da BU`);
       if (!['rascunho', 'em_revisao'].includes(card.estado)) return res.status(409).json({ error: 'O card não está em edição.', codigo: 'ESTADO' });
       const secoes = { ...(req.body.secoes || {}), area: card.secoes.area };
       const longos = camposLongos(secoes);
@@ -547,7 +547,7 @@ function criarAipGoalsRouter({ dados, agora = () => new Date() } = {}) {
       const ctx = await contexto(req, res); if (!ctx) return;
       const card = await lerCard(req, res, ctx.hoje); if (!card) return;
       // Escrita: contribuidor da BU, aprovador ou administrador (AC-04, AC-05)
-      if (!podeEditar(ctx.papeis, card.bu.sigla)) return negar(res, ctx, 'Sem permissão para editar esta BU.', `tentou submeter ${card.card} sem ser contribuidor da BU`);
+      if (!podeEditar(ctx.papeis, card.bu.sigla)) return negar(res, ctx, 'Sem permissão para editar esta BU.', `tentou submeter ${card.card} sem ser ponto focal da BU`);
       if (!['rascunho', 'em_revisao'].includes(card.estado)) return res.status(409).json({ error: 'O card não está em edição.', codigo: 'ESTADO' });
       // Área responsável não é editável: vale a do cadastro da BU
       const secoes = { ...(req.body.secoes || {}), area: card.secoes.area };
