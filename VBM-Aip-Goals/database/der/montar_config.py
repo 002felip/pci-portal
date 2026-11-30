@@ -70,18 +70,18 @@ T = {
   'condicional': {'DT_FECHAMENTO': 'se fechado (N)', 'CD_MATRICULA_FECHAMENTO': 'se fechado (N)'},
   'exemplos': ['1 · AIP 2026, fechado', '2 · AIP 2027, aberto, criado do 2026']},
  'AIP_PAPEL': {
-  'proposito': 'Quem tem papel no ciclo: contribuidores (por BU), aprovadores e administradores. Quem não está aqui só lê (qualquer usuário do Portal). Os dados da pessoa vêm do MDM.',
+  'proposito': 'Quem tem papel no ciclo: pontos focais (por BU), aprovadores e administradores. Quem não está aqui só lê (qualquer usuário do Portal). Os dados da pessoa vêm do MDM.',
   'campos': {
    'ID_PAPEL': 'Número interno da participação.',
    'ID_CICLO': 'Ciclo em que o papel vale.',
    'CD_MATRICULA': 'Matrícula da pessoa; nome, e-mail, cargo, estado e cidade são lidos do MDM.',
-   'TP_GRUPO': 'CONTRIBUIDOR (edita os cards da sua BU), APROVACAO (edita e aprova todos os cards, sem telas administrativas) ou ADMIN (todas as telas).',
-   'ID_SITE': 'BU (site do IBP) que o contribuidor pode editar; uma linha por BU. Vazio para aprovação e administração.',
+   'TP_GRUPO': 'CONTRIBUIDOR (na tela, Ponto focal: edita os cards da sua BU), APROVACAO (edita e aprova todos os cards, sem telas administrativas) ou ADMIN (todas as telas).',
+   'ID_SITE': 'BU (site do IBP) que o ponto focal pode editar; uma linha por BU. Vazio para aprovação e administração.',
    'SG_ATIVO': 'N = a pessoa perde o acesso sem apagar o histórico.',
    'DT_ATUALIZACAO': 'Última mudança nesta participação (inclusão pelo popup Adicionar usuário, troca de grupo ou desativação). Quem fez fica no Action Log.'},
-  'regras': ['TP_GRUPO: CONTRIBUIDOR, APROVACAO, ADMIN.', 'Leitura não precisa de papel: qualquer usuário do Portal lê.', 'BU obrigatória para contribuidor; vazia para aprovação e administrador.', 'Uma pessoa não se repete no mesmo grupo e BU do ciclo.'],
+  'regras': ['TP_GRUPO: CONTRIBUIDOR, APROVACAO, ADMIN.', 'Leitura não precisa de papel: qualquer usuário do Portal lê.', 'BU obrigatória para ponto focal; vazia para aprovação e administrador.', 'Uma pessoa não se repete no mesmo grupo e BU do ciclo.'],
   'condicional': {'ID_SITE': 'se contribuidor'},
-  'exemplos': ['1 · Contribuidor de Ontario', '2 · Grupo de aprovação', '3 · Administrador']},
+  'exemplos': ['1 · Ponto focal de Ontario', '2 · Grupo de aprovação', '3 · Administrador']},
  'UNIDADE_ORGANIZACIONAL': {
   'proposito': 'Estrutura das unidades do desdobramento (D-40): Presidente › CEO › COO › BUs. A BU é a unidade de nível 4; ID_UNIDADE_ORGANIZACIONAL é o ID_SITE das tabelas do AIP. Substitui a IBP.SITES no AIP. Cadastro na Administração › Unidades organizacionais.',
   'campos': {'ID_UNIDADE_ORGANIZACIONAL': 'Identificador da unidade (é o ID_SITE nas tabelas do AIP).', 'NM_UNIDADE_ORGANIZACIONAL': 'Nome mostrado nas telas (ex.: Salobo, CEO VBM). Único.',
@@ -123,7 +123,7 @@ T = {
    'ID_SITE': 'Site (BU) dono do card.',
    'TP_ESTADO': 'RASCUNHO, EM_APROVACAO, EM_REVISAO (devolvido para ajuste) ou APROVADO. Não existe Negado no modelo.',
    'NO_VERSAO_OFICIAL': 'Versão aprovada que vale como oficial. Preenchida só se APROVADO.',
-   'DS_RASCUNHO': 'O que o contribuidor já digitou e salvou, mas ainda não submeteu: guarda os campos do card em JSON. Ex.: {"objective": "Cumprir o orçamento de produção", "unit": "%", "ruler": {"min": 95, "meta": 100, "exc": 105}} (faltam fórmula, evidência e exceções da BU). Ao submeter, o conteúdo vira a versão vN e o rascunho é limpo. Vazio = nada pendente (card aprovado ou recém-criado).',
+   'DS_RASCUNHO': 'O que o ponto focal já digitou e salvou, mas ainda não submeteu: guarda os campos do card em JSON. Ex.: {"objective": "Cumprir o orçamento de produção", "unit": "%", "ruler": {"min": 95, "meta": 100, "exc": 105}} (faltam fórmula, evidência e exceções da BU). Ao submeter, o conteúdo vira a versão vN e o rascunho é limpo. Vazio = nada pendente (card aprovado ou recém-criado).',
    'CD_MATRICULA': 'Matrícula de quem fez a última mudança no card.',
    'DT_ATUALIZACAO': 'Quando foi a última mudança (coluna "Última atualização").'},
   'regras': ['Código único; um card por meta e site.', 'TP_ESTADO: RASCUNHO, EM_APROVACAO, EM_REVISAO, APROVADO.', 'Versão oficial preenchida se, e só se, APROVADO.'],
@@ -150,7 +150,7 @@ T = {
   'proposito': 'Avisos gerados a partir dos eventos (ex.: card devolvido), por e-mail ou na aplicação, com envio e leitura.',
   'campos': {'ID_NOTIFICACAO': 'Número interno do aviso.', 'ID_EVENTO': 'Evento que gerou o aviso.', 'CD_MATRICULA_DESTINO': 'Quem recebe (e-mail vem do MDM).', 'TP_CANAL': 'EMAIL ou APP.', 'DT_ENVIO': 'Quando foi enviado. Vazio = na fila.', 'DT_LEITURA': 'Quando foi lido. Vazio = não lido.'},
   'regras': ['TP_CANAL: EMAIL ou APP.', 'Só tem leitura depois de enviado.'],
-  'exemplos': ['1 · E-mail lido pelo contribuidor', '2 · Aviso na aplicação ainda não lido']},
+  'exemplos': ['1 · E-mail lido pelo ponto focal', '2 · Aviso na aplicação ainda não lido']},
 }
 for t, v in T.items():
     tab = c['tabelas'][t]

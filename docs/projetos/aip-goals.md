@@ -16,15 +16,15 @@ aprovado, versionado e rastreável, no lugar do PPT e do e-mail. Especificação
 
 - **Aprovação em nível único**, feita por um grupo de usuários (grupo de aprovação P&CI/COO): qualquer membro
   aprova, devolve ou nega, e a decisão é final. Não existe o nível do Diretor da BU (a P-11 foi encerrada).
-- **Contribuidores** (grupo por BU): preenchem, submetem, recolhem e resubmetem os Goal Cards da BU.
+- **Pontos focais** (grupo por BU): preenchem, submetem, recolhem e resubmetem os Goal Cards da BU.
 - **Aprovadores**: decidem e veem todas as BUs (T02 Painel do ciclo).
 - **Consulta**: só leitura (metas, Goal Cards, versões e Action Log); a API recusa escrita com 403.
 - **Leitura aberta (D-11):** todos os usuários veem todos os dados de todas as BUs; a edição cabe só aos
-  contribuidores da própria BU, conforme o cadastro no banco (`AIP_PAPEL`).
+  pontos focais da própria BU, conforme o cadastro no banco (`AIP_PAPEL`).
 - **Regras ajustadas (D-12):** sem alerta de pendência parada (RN-14 retirada); soma dos pesos garantida na gravação
   (RN-16); card Aprovado reabre dentro da janela inicial do ciclo e, depois, só via Change Request (RN-17).
 - **Edição pelo administrador (D-16):** o administrador edita os Goal Cards de todas as BUs, nas mesmas situações
-  dos contribuidores.
+  dos pontos focais.
 - **Ajuste pendente no protótipo:** os dados de exemplo e a T02 ainda mostram dois níveis (Diretor da BU e P&CI/COO)
   e o alerta de pendência parada; a API ainda filtra a leitura por BU e a T03 mostra o alerta de soma dos pesos;
   passam às regras D-09 a D-12 na próxima entrega.
@@ -127,7 +127,7 @@ só as dos seus papéis. BU no endereço (`#metas?bu=`), com o Voltar do navegad
   (nos dados de exemplo, todas as BUs somam 100, como no material de referência).
 - **Tabela de metas:** número, título, tipo (fórmula ou marcos) e card; peso com barra curta em cascata (o cinza
   claro é o peso das metas anteriores e o trecho colorido, o da meta, na cor do status; todas somam o total);
-  Status do fluxo de aprovação (ponto e rótulo, sem ícone e sem aviso de parada); Contribuidor responsável; Versão;
+  Status do fluxo de aprovação (ponto e rótulo, sem ícone e sem aviso de parada); Ponto focal responsável; Versão;
   Última atualização; Peso, Status, Versão e Última atualização centralizados; total de pesos no rodapé.
 - **Abrir:** mostra o Goal Card (a própria vista T04, movida para um `<dialog>`) num popup grande, editável para
   quem pode editar; as setas e a lista trocam de meta sem fechar; X, Esc ou clique fora fecham e a lista se
@@ -135,8 +135,8 @@ só as dos seus papéis. BU no endereço (`#metas?bu=`), com o Voltar do navegad
 
 ### T04 Goal Card
 
-`#goal-card?card=GC-ONP-05&secao=ruler` (ou o popup da T03). Ficha de cadastro da meta pelos **contribuidores** (D-13)
-e pelo **administrador** (D-16): o servidor decide o modo — **edição** (contribuidores da BU ou administrador, Rascunho ou Em revisão) ou **leitura** (demais casos, com o motivo no
+`#goal-card?card=GC-ONP-05&secao=ruler` (ou o popup da T03). Ficha de cadastro da meta pelos **pontos focais** (D-13)
+e pelo **administrador** (D-16): o servidor decide o modo — **edição** (pontos focais da BU ou administrador, Rascunho ou Em revisão) ou **leitura** (demais casos, com o motivo no
 rodapé). A decisão do grupo de aprovação não acontece aqui: fica na **T14 Aprovações**.
 
 - **Topo** no padrão da T02/T03: "Goal Card" com o número da meta vazado, título, pílula de situação, código e
@@ -175,7 +175,7 @@ demais perfis o item não aparece no menu e a API responde 403 (a tela mostra a 
 - **Topo** no padrão do Action Log (título "Aprovações", atualizar e tela cheia); **filtros** País › BU (`.unit`) e
   tempo na fila (qualquer, 3+ ou 5+ dias úteis), na URL.
 - **Fila** à esquerda, fixa ao rolar: as fichas Em aprovação, das mais antigas para as mais novas, com BU, código,
-  meta, versão, contribuidor, data de entrada e idade em dias úteis (âmbar a partir do limite `diasParado`); etiqueta
+  meta, versão, ponto focal, data de entrada e idade em dias úteis (âmbar a partir do limite `diasParado`); etiqueta
   "Resubmissão" (v2+) e "Você editou" quando o usuário editou ou submeteu o card (RN-12).
 - **Análise** à direita: cabeçalho com situação, versão, peso, tipo, direção, quem submeteu e a idade, e links para
   o Goal Card, as Versões e o histórico no Action Log. Em resubmissão, aviso com as seções alteradas, que ficam
@@ -228,9 +228,10 @@ demais perfis o item não aparece no menu e a API responde 403 (a tela mostra a 
   calculado das janelas, início editável em cada etapa (padrão: fim da anterior) e barra de salvar só com alterações; tela renomeada para Administração; lista de ciclos no campo Ano, um ciclo aberto por vez, Fechar, Reabrir e
   Abrir novo ciclo; janelas desativadas em ciclo fechado. Abrir novo ciclo: pop-up só com o ano (maior que o atual e sem ciclo); o ciclo nasce com a estrutura do anterior e janelas em branco, escolhidas na aba, com datas só no ano atual ou no seguinte (calendário limitado e validação na tela e no servidor, D-35). O calendário abre com um clique (D-32).
 - **Grupos:** seções por grupo e BU com cards de pessoa e popup Novo usuário com busca no diretório (MDM).
-- **Unidades organizacionais (D-40):** a aba Business Units virou Unidades organizacionais: estrutura (Presidente › CEO › COO) e as BUs (nível 4) agrupadas pelo escopo de atuação, com área e responsável do ciclo, contribuidores, metas, pontos, cards e "No AIP". Pop-up de unidade: nível e unidade pai (nível acima), nome com exemplo por nível, escopo em lista fixa, área e responsável (texto) preenchidos pela busca na hierarquia N<nível> do MDM (`GET /hierarquia?nivel=&q=`) e, para BU, participa do ciclo (D-41). Goal Cards para todos os níveis (CEO, COO, BU e N5+), listados na AIP BU's (D-44). Tabela `PM.UNIDADE_ORGANIZACIONAL`; o AIP não usa mais a `IBP.SITES` nem o MDM para o diretor.
+- **Unidades organizacionais (D-40):** a aba Business Units virou Unidades organizacionais: estrutura (Presidente › CEO › COO) e as BUs (nível 4) agrupadas pelo escopo de atuação, com área e responsável do ciclo, pontos focais, metas, pontos, cards e "No AIP". Pop-up de unidade: nível e unidade pai (nível acima), nome com exemplo por nível, escopo em lista fixa, área e responsável (texto) preenchidos pela busca na hierarquia N<nível> do MDM (`GET /hierarquia?nivel=&q=`) e, para BU, participa do ciclo (D-41). Goal Cards para todos os níveis (CEO, COO, BU e N5+), listados na AIP BU's (D-44). Tabela `PM.UNIDADE_ORGANIZACIONAL`; o AIP não usa mais a `IBP.SITES` nem o MDM para o diretor.
+- **Status e ponto focal na AIP BU's (D-49):** o termo Contribuidor virou Ponto focal (Focal Point) em toda a aplicação; as colunas Status e Ponto focal são centralizadas; o card recém-criado, sem ação na ficha, mostra "—" no status e passa a Rascunho quando algo é salvo.
 - **Dados atuais (D-34):** ferramenta colaborativa: a cada navegação entre telas, depois de qualquer gravação com sucesso e ao voltar à aba (máx. a cada 30 s) a tela busca o dado novo em segundo plano, sem aviso nem piscar; a Administração não sobrescreve edição sem salvar; depois de Salvar, a configuração é recarregada do banco.
-- **Acesso:** leitura aberta a qualquer usuário do Portal; contribuidor edita só os cards da sua BU; aprovador edita e
+- **Acesso:** leitura aberta a qualquer usuário do Portal; ponto focal edita só os cards da sua BU; aprovador edita e
   aprova todos (menus Aprovações e Action Log, sem Administração); administrador vê todas as telas. O perfil
   vem da `PM.AIP_PAPEL` (Administração › Grupos).
 - **Modelo de dados:** DDL proposto, exemplos e DER em `VBM-Aip-Goals/database/der/` (9 tabelas do AIP mais a `UNIDADE_ORGANIZACIONAL`; a BU é a unidade de nível 4, não mais o site da IBP.SITES).
@@ -248,7 +249,7 @@ demais perfis o item não aparece no menu e a API responde 403 (a tela mostra a 
 - **COO → Business Units:** matriz meta × BU agrupada por país, com o peso desdobrado e a situação do Goal Card em
   cada célula; legenda de status.
 - **Clique na célula:** abre o Goal Card daquela meta na BU no mesmo popup da T03, mas fixo na meta clicada (sem
-  seletor nem setas para trocar de meta, `.m3-dlg.is-fixo`); o servidor decide leitura ou edição (contribuidor da BU
+  seletor nem setas para trocar de meta, `.m3-dlg.is-fixo`); o servidor decide leitura ou edição (ponto focal da BU
   ou administrador, em Rascunho ou Devolvido). Ctrl+clique abre a tela inteira.
 - **Versões e Histórico no popup:** os links do Goal Card trocam o conteúdo do mesmo popup pela T06 ou pela T07
   (filtrada pelo card, sem filtros de BU e meta), com o botão "← Goal Card" para voltar; o endereço da página não muda.
@@ -269,7 +270,7 @@ o resto da vista sai de cena e o título recebe o foco (leitor de tela). Cores p
 ### Dados
 
 Tudo vem do schema `PM` (ver `VBM-Aip-Goals/database/README.md`, com a ordem de ligação das telas). O administrador
-edita os Goal Cards de todas as BUs (D-16, AC-05); os contribuidores, só os da própria BU. As BUs são sites da
+edita os Goal Cards de todas as BUs (D-16, AC-05); os pontos focais, só os da própria BU. As BUs são sites da
 `PM.UNIDADE_ORGANIZACIONAL` (D-40; antes `IBP.SITES`, D-15) e o código do Goal Card usa 3 letras da BU (ex.: `GC-SAL-01`). Nomes de pessoas vêm da
 MDM do Kaizen (`CI.KZN_MDM_HIERARQUIA`) pela matrícula: as telas mostram sempre o nome (sem `NM_USUARIO`, o nome sai do e-mail). Os dados de exemplo (estrutura do material de referência 2027) ficam só nos testes.
 
