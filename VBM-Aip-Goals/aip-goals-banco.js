@@ -199,7 +199,7 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
 
   // ── Goal Cards do ciclo (T02, T03, T13, T14) ──
   const SQL_CARDS = `SELECT gc.ID_NIVEL_APROVACAO, na.NO_NIVEL AS NO_NIVEL_APROV, na.NM_AREA_APROVADORA, gc.ID_GOAL_CARD, gc.CD_GOAL_CARD, gc.TP_ESTADO, CASE WHEN gc.DS_RASCUNHO IS NULL THEN 0 ELSE 1 END AS TEM_RASCUNHO, gc.CD_MATRICULA, gc.DT_ATUALIZACAO, gc.ID_SITE,
-      m.NO_META, m.NM_TITULO, m.TP_META, m.TP_ORIENTACAO, ${NOME_SITE('s')} AS NM_SITE, s.NM_PAIS, s.NO_NIVEL_HIERARQUIA AS NO_NIVEL_UN,
+      m.NO_META, m.NM_TITULO, m.TP_META, m.TP_ORIENTACAO, m.ID_META_ORIGEM, ${NOME_SITE('s')} AS NM_SITE, s.NM_PAIS, s.NO_NIVEL_HIERARQUIA AS NO_NIVEL_UN,
       CASE WHEN m.CD_NIVEL IN ('CEO', 'COO') OR (m.NO_META = 0 AND m.CD_NIVEL <> 'BU') THEN m.VL_PESO WHEN m.NO_META = 0 THEN c.QTDE_PONTOS_HERDADOS_BU ELSE mp.VL_PESO END AS VL_PESO,
       v.NO_VERSAO, v.DT_VERSAO, v.CD_MATRICULA_AUTOR, v.DT_DECISAO
     FROM PM.AIP_GOAL_CARD gc
@@ -221,7 +221,7 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
   function cardDe(l, nomes) {
     const estado = ESTADO_DE[l.TP_ESTADO];
     return { card: l.CD_GOAL_CARD, id: l.ID_GOAL_CARD, bu: { sigla: String(l.NM_SITE).trim(), pais: String(l.NM_PAIS || '').trim() },
-      meta: { numero: l.NO_META, titulo: l.NO_META === 0 ? (l.NM_TITULO || TITULO_RESULTADO) : l.NM_TITULO, tipo: String(l.TP_META).toLowerCase(), peso: Number(l.VL_PESO) || 0, ...(l.NO_META === 0 ? { resultado: true } : {}) },
+      meta: { numero: l.NO_META, titulo: l.NO_META === 0 ? (l.NM_TITULO || TITULO_RESULTADO) : l.NM_TITULO, tipo: String(l.TP_META).toLowerCase(), peso: Number(l.VL_PESO) || 0, ...(l.NO_META === 0 ? { resultado: true } : {}), ...(l.ID_META_ORIGEM ? { cascata: true } : {}) },
       // Meta 0 fora da BU = resultado consolidado do nível acima: só peso, sem Goal Card para escrever ou ver
       ...(l.NO_META === 0 ? { consolidado: true } : {}),
       // Card recém-criado, ninguém mexeu na ficha (sem rascunho salvo e sem versão): a lista mostra "—" no lugar de Rascunho (D-49)
