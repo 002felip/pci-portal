@@ -123,7 +123,8 @@ function agregarDesdobramento(base, cards, bus) {
   const celula = (sigla, numero, peso) => {
     if (!peso) return null;
     const c = cardDe(sigla, numero);
-    return { peso, estado: c ? c.estado : null, card: c ? c.card : null };
+    // Resultado consolidado (meta 0): sem Goal Card, estado só quando aprovado (D-50)
+    return { peso, estado: c ? (c.consolidado && c.estado !== 'aprovado' ? null : c.estado) : null, card: c && !c.consolidado ? c.card : null };
   };
   const linhas = [{ numero: 0, titulo: "COO's Scorecard Result", tipo: 'formula', resultado: true, origem: null, nova: false,
     celulas: Object.fromEntries(bus.map((b) => [b.sigla, celula(b.sigla, 0, resultado)])) }]
@@ -157,7 +158,7 @@ const IDADES = ['todas', '3', '5']; // filtro de idade da T14: todas, há 3+ ou 
 function filaAprovacao(cards, filtro, hoje, podeDecidirCard) {
   const f = filtro || {};
   const min = f.idade && f.idade !== 'todas' ? Number(f.idade) : 0;
-  const pend = cards.filter((c) => c.estado === 'em_aprovacao');
+  const pend = cards.filter((c) => c.estado === 'em_aprovacao' && !c.consolidado);
   const itens = pend
     .filter((c) => (!f.pais || c.bu.pais === f.pais) && (!f.bu || c.bu.sigla === f.bu))
     .map((c) => ({ card: c.card, bu: c.bu, meta: c.meta, versao: c.versao, desde: c.desde, idade: diasUteisEntre(c.desde, hoje),
@@ -512,7 +513,8 @@ function criarAipGoalsRouter({ dados, agora = () => new Date() } = {}) {
     const codigo = String((req.query && req.query.card) || (req.body && req.body.card) || '');
     if (!/^GC-[A-Z]{2,3}-\d{2}$/.test(codigo)) { res.status(400).json({ error: 'Card inválido.', codigo: 'PARAMETRO' }); return null; }
     const card = await dados.goalCard(codigo, hoje);
-    if (!card) { res.status(404).json({ error: 'Não encontrado.', codigo: 'NAO_ENCONTRADO' }); return null; }
+    // A meta nº 0 (resultado do nível acima) não tem Goal Card próprio: não se vê, não se escreve, não se decide (D-50)
+    if (!card || (card.meta && card.meta.resultado)) { res.status(404).json({ error: 'Não encontrado.', codigo: 'NAO_ENCONTRADO' }); return null; }
     return card;
   }
 

@@ -3375,7 +3375,9 @@ window.VBMSetup = (function () {
       var link = '#goal-card?card=' + encodeURIComponent(m.card);
       // Resultado consolidado do nível acima (CEO, COO, N5+): só o peso, sem Goal Card para escrever ou ver (D-48)
       if (m.consolidado) return '<tr class="m3-consolidado"><td class="num">' + esc(m.meta.numero) + '</td><td><span class="m3-meta-tit">' + esc(m.meta.titulo) + '</span><span class="m3-meta-tipo">' + esc(S.t('m3.consolidado')) + '</span></td>' +
-        '<td class="m3-centro"><span class="m3-peso"><b>' + esc(fpts(m.meta.peso)) + '</b>' + parcelas(k) + '</span></td><td class="m3-centro">—</td><td>—</td><td class="m3-centro">—</td><td class="m3-centro">—</td><td class="m3-acao m3-centro"></td></tr>';
+        '<td class="m3-centro"><span class="m3-peso"><b>' + esc(fpts(m.meta.peso)) + '</b>' + parcelas(k) + '</span></td>' +
+        // Status: Aprovado só quando todas as metas que compõem o resultado estão aprovadas; senão traço (D-50)
+        '<td class="m3-centro">' + (m.estado === 'aprovado' ? '<span class="st st-aprovado">' + esc(S.t('est.aprovado')) + '</span>' : '—') + '</td><td class="m3-centro">—</td><td class="m3-centro">—</td><td class="m3-centro">—</td><td class="m3-acao m3-centro"></td></tr>';
       return '<tr>' +
         '<td class="num">' + esc(m.meta.numero) + '</td>' +
         '<td><a class="m3-meta-link" data-card="' + esc(m.card) + '" href="' + esc(link) + '"><span class="m3-meta-tit">' + esc(m.meta.titulo) + '</span><span class="m3-meta-tipo">' + esc(S.t('m3.tipo.' + m.meta.tipo)) + ' · ' + esc(m.card) + '</span></a></td>' +
@@ -3960,7 +3962,8 @@ window.VBMSetup = (function () {
     $('gcSel').innerHTML = '<option>' + esc(d.card) + '</option>';
     fetch('api/metas?bu=' + encodeURIComponent(bu), { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
       .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (j) { if (j && j.metas) { gcListas[bu] = j.metas; if (gc.dados && gc.dados.bu.sigla === bu) pinta(j.metas); } })
+      // a lista não leva a meta 0 (resultado consolidado, sem Goal Card)
+      .then(function (j) { if (j && j.metas) { gcListas[bu] = j.metas.filter(function (x) { return !x.consolidado; }); if (gc.dados && gc.dados.bu.sigla === bu) pinta(gcListas[bu]); } })
       .catch(function () {});
   }
   function gcIrPara(card) {
