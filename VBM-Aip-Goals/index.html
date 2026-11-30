@@ -998,8 +998,8 @@ body.is-largo .secao { background: color-mix(in srgb, var(--panel) 45%, var(--ca
 #vistaGoalCard .p2-titulo .ab-ano { font-size: clamp(3rem, 1.75rem + 3vw, 5.5rem); }
 #vistaGoalCard .p2-trilha { margin-top: 1.5rem; }
 /* Linha do tempo do card */
-.gc-linha { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; }
-.gc-linha::before { content: ''; position: absolute; left: 12.5%; right: 12.5%; top: 0.4375rem; height: 2px; background: var(--ab-trilho); }
+.gc-linha { position: relative; display: grid; grid-template-columns: repeat(var(--gc-n, 4), minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; }
+.gc-linha::before { content: ''; position: absolute; left: calc(50% / var(--gc-n, 4)); right: calc(50% / var(--gc-n, 4)); top: 0.4375rem; height: 2px; background: var(--ab-trilho); }
 .gc-passo { position: relative; display: flex; flex-direction: column; align-items: center; gap: 0.25rem; padding: 0 0.5rem; text-align: center; }
 .gc-passo-ponto { width: 0.875rem; height: 0.875rem; border-radius: 50%; border: 2px solid var(--ab-trilho); background: var(--page); }
 .gc-passo.is-feito .gc-passo-ponto { border-color: var(--cyc-ok); background: var(--cyc-ok); }
@@ -3733,6 +3733,8 @@ window.VBMSetup = (function () {
     if (gc.secao) { var sec = gc.secao, alvo = document.getElementById('gcSec-' + sec); gc.secao = ''; if (alvo) setTimeout(function () { alvo.scrollIntoView({ block: 'center' }); gcAbrirComentarios(sec); }, 50); }
   }
   function gcRenderLinha(d) {
+    // Uma única linha do tempo: uma coluna por passo (Rascunho, Submetido, cada nível de aprovação, Aprovado)
+    $('gcLinha').style.setProperty('--gc-n', Math.max((d.linha || []).length, 1));
     $('gcLinha').innerHTML = (d.linha || []).map(function (e) {
       var det = e.id === 'submetido' && e.feito ? [e.versao ? S.t('versao', { n: S.fmt(e.versao, 0) }) : '', dataCurta(e.quando), e.quem || ''].filter(Boolean).join(' · ')
         : e.id === 'nivel' ? (e.devolvido ? S.t('gc.nivDevolvido') + ' · ' : '') + [e.quando ? dataCurta(e.quando) : '', e.quem || ''].filter(Boolean).join(' · ')
