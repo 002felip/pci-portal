@@ -107,6 +107,9 @@ test('banco: painel, Goal Card (rascunho/versões/comentários) e Versões no fo
   assert.strictEqual(p.cards.length, 2);
   // Card recém-criado (sem rascunho salvo e sem versão): a lista mostra "—" no status; com ação na ficha ou versão, o status normal (D-49)
   assert.deepStrictEqual(p.cards.map((c) => !!c.semAlteracao), [true, false]);
+  // Meta 0 = resultado consolidado (D-50): sem ficha própria; só vira Aprovado quando todas as metas da unidade estão aprovadas
+  assert.strictEqual(p.cards[0].consolidado, true);
+  assert.notStrictEqual(p.cards[0].estado, 'aprovado');
   assert.deepStrictEqual(p.cards[0].meta, { numero: 0, titulo: "COO's Scorecard Result", tipo: 'formula', peso: 40, resultado: true });
   assert.strictEqual(p.cards[1].estado, 'em_aprovacao');
   assert.strictEqual(p.cards[1].desde, '2026-11-18');

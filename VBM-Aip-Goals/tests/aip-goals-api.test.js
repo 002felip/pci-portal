@@ -5,7 +5,7 @@ const assert = require('node:assert');
 const express = require('express');
 const path = require('path');
 const { criarFonteExemplo } = require('./fonte-exemplo');
-const { validarNovoCiclo, criarAipGoalsRouter: criarRouter, diasUteisEntre, agregarMetas, camposObrigatorios, validarDecisao, modoDoCard } = require('../aip-goals-api');
+const { agregarDesdobramento, validarNovoCiclo, criarAipGoalsRouter: criarRouter, diasUteisEntre, agregarMetas, camposObrigatorios, validarDecisao, modoDoCard } = require('../aip-goals-api');
 
 // Router com a fonte de exemplo (papeisDe simula o perfil do usuário)
 const criarAipGoalsRouter = ({ papeisDe, ...o } = {}) => criarRouter({ ...o, dados: criarFonteExemplo(papeisDe ? { papeisDe } : {}) });
@@ -375,4 +375,14 @@ test('Goal Card: objetivo até 500 caracteres; fórmula até 4.000 (texto longo 
   const { camposLongos } = require('../aip-goals-api');
   assert.deepStrictEqual(camposLongos({ objective: 'a'.repeat(500), formula: 'm'.repeat(4000) }), []);
   assert.deepStrictEqual(camposLongos({ objective: 'a'.repeat(501), formula: 'm'.repeat(4001) }), ['objective', 'formula']);
+});
+
+test('COO AIP: a meta 0 (resultado consolidado) não tem card e só aparece Aprovado quando as metas que a compõem estão aprovadas', () => {
+  const base = { parametros: { pesoTotal: 100, pesoResultadoCoo: 40 }, metasBu: [{ numero: 1, titulo: 'M1', tipo: 'formula', pesos: { Salobo: 60 } }] };
+  const bus = [{ sigla: 'Salobo', pais: 'Brasil' }];
+  const cards = (est0) => [{ card: 'GC-SAL-00', bu: { sigla: 'Salobo' }, meta: { numero: 0 }, estado: est0, consolidado: true }, { card: 'GC-SAL-01', bu: { sigla: 'Salobo' }, meta: { numero: 1 }, estado: 'aprovado' }];
+  const pend = agregarDesdobramento(base, cards('rascunho'), bus).linhas[0].celulas.Salobo;
+  assert.deepStrictEqual([pend.estado, pend.card], [null, null]);
+  const ok = agregarDesdobramento(base, cards('aprovado'), bus).linhas[0].celulas.Salobo;
+  assert.deepStrictEqual([ok.estado, ok.card], ['aprovado', null]);
 });

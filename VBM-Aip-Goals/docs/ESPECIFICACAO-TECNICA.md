@@ -75,6 +75,7 @@ Limites (definidos na aplicação, fora do banco e da tela de Administração): 
 | Estado (pt / en) | Significado | Editável por |
 | --- | --- | --- |
 | Rascunho / Draft | Em preenchimento; só aparece como Rascunho depois que o ponto focal faz algo na ficha (salva um rascunho). O card recém-criado, sem nenhuma ação, mostra "—" na coluna Status da AIP BU's (D-49) | Pontos focais da BU |
+| Resultado consolidado (meta nº 0) | Sem ficha e sem estado próprio (D-50): mostra traço e vira Aprovado quando todas as outras metas da unidade estão aprovadas | — |
 | Em aprovação / Pending approval | Submetido; aguarda a decisão do grupo de aprovação (nível único) | Ninguém |
 | Em revisão / In Review | Devolvido aos pontos focais com seções marcadas Ajustar | Pontos focais da BU |
 | Aprovado / Approved | Versão oficial; travado | Ninguém (reabertura na janela inicial do ciclo, RN-17; depois, só via CR) |

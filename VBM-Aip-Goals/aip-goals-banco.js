@@ -214,7 +214,7 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
     return { card: l.CD_GOAL_CARD, id: l.ID_GOAL_CARD, bu: { sigla: String(l.NM_SITE).trim(), pais: String(l.NM_PAIS || '').trim() },
       meta: { numero: l.NO_META, titulo: l.NO_META === 0 ? (l.NM_TITULO || TITULO_RESULTADO) : l.NM_TITULO, tipo: String(l.TP_META).toLowerCase(), peso: Number(l.VL_PESO) || 0, ...(l.NO_META === 0 ? { resultado: true } : {}) },
       // Meta 0 fora da BU = resultado consolidado do nível acima: só peso, sem Goal Card para escrever ou ver
-      ...(l.NO_META === 0 && l.NO_NIVEL_UN != null && Number(l.NO_NIVEL_UN) !== NIVEL_BU ? { consolidado: true } : {}),
+      ...(l.NO_META === 0 ? { consolidado: true } : {}),
       // Card recém-criado, ninguém mexeu na ficha (sem rascunho salvo e sem versão): a lista mostra "—" no lugar de Rascunho (D-49)
       ...(l.TP_ESTADO === 'RASCUNHO' && !l.TEM_RASCUNHO && !l.NO_VERSAO ? { semAlteracao: true } : {}),
       estado, nivel: estado === 'em_aprovacao' ? { atual: 1, total: 1, nome: 'P&CI/COO' } : null,
@@ -226,7 +226,16 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
     if (!cc) return null;
     const r = await runQuery(SQL_CARDS + ' ORDER BY s.NM_SITE, m.NO_META', { ciclo: P.int(cc.linha.ID_CICLO) });
     const nomes = await pessoas(r.recordset.map((l) => l.CD_MATRICULA_AUTOR));
-    return { ciclo: cc.ciclo, parametros: { diasParado: DIAS_PARADO, pesoTotal: PESO_TOTAL }, cards: r.recordset.map((l) => cardDe(l, nomes)) };
+    const cards = r.recordset.map((l) => cardDe(l, nomes));
+    // Resultado consolidado (meta 0, D-50): sem ficha própria; fica Aprovado quando todas as metas da unidade que o compõem estão aprovadas
+    const porUn = new Map();
+    cards.forEach((c) => { if (!c.consolidado) { const k = c.bu.sigla; (porUn.get(k) || porUn.set(k, []).get(k)).push(c); } });
+    cards.filter((c) => c.consolidado).forEach((c) => {
+      const outras = porUn.get(c.bu.sigla) || [];
+      c.estado = outras.length && outras.every((o) => o.estado === 'aprovado') ? 'aprovado' : 'rascunho';
+      c.nivel = null;
+    });
+    return { ciclo: cc.ciclo, parametros: { diasParado: DIAS_PARADO, pesoTotal: PESO_TOTAL }, cards };
   }
 
   // ── Metas do ciclo ──
