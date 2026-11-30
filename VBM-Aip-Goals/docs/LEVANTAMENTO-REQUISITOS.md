@@ -85,6 +85,7 @@ Hoje as metas de AIP das BUs de VBM (Brasil, Canadá e International Refineries)
 | D-45 | Grupos: é possível salvar sem ninguém no grupo de aprovação; vira aviso (não bloqueia), na tela e no servidor. Continua obrigatório ao menos um administrador. | 27/11/2026 |
 | D-46 | Administração: a tecla Tab segue a linha da esquerda para a direita (em Metas e pesos: título, tipo, direção e os pesos de cada unidade); ao sair de um campo de texto, a tela só se redesenha depois que o foco chega ao próximo campo. | 27/11/2026 |
 | D-47 | Idioma inglês: escopos/países (Brasil, Canadá, Ásia, Reino Unido, Corporativo) traduzidos em todos os filtros, cabeçalhos e grupos; unidades do Goal Card (nº de marcos, dias); no Action Log, os estados e as frases gravadas pelo servidor (configuração, ciclo, acesso negado) aparecem traduzidos, também na exportação. O banco continua guardando em português. | 27/11/2026 |
+| D-48 | Ordem de apresentação em toda a aplicação: sites do Brasil, sites do Canadá, Reino Unido, Ásia, P&CI e Corporate Affairs (colunas de Metas e pesos, Unidades organizacionais, seletores e filtros). A meta nº 0 das unidades fora da BU (CEO, COO, N5+) é o resultado consolidado do nível acima: aparece só com o peso, sem Goal Card para escrever ou ver; as demais metas dessas unidades têm o seu card, escrito e aprovado como nas BUs. | 30/11/2026 |
 
 ## 4. Suposições a confirmar
 
