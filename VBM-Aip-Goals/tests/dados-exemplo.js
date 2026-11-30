@@ -319,7 +319,7 @@ function configuracaoExemplo(hoje = new Date()) {
   const por = (nome) => pessoas.find((p) => p.nome === nome);
   const membros = [];
   // Grupo de aprovação (P&CI/COO, nível único) e administrador: sem BU
-  ['Gabriela Lima', 'Henrique Prado', 'Isabela Nunes', 'João Ferreira', 'Usuário Demonstração'].forEach((n) => membros.push({ ...por(n), grupo: 'aprovacao', bu: null }));
+  ['Gabriela Lima', 'Henrique Prado', 'Isabela Nunes', 'João Ferreira', 'Usuário Demonstração'].forEach((n) => membros.push({ ...por(n), grupo: 'aprovacao', bu: null, nivel: 1 }));
   ['Usuário Demonstração', 'Karen Duarte'].forEach((n) => membros.push({ ...por(n), grupo: 'admin', bu: null }));
   // Contribuidores (2 por BU)
   const contrib = { 'Onça Puma': ['Ana Ribeiro', 'Lucas Teixeira'], Salobo: ['Carla Mendes', 'Usuário Demonstração'], Sossego: ['Daniel Souza', 'Usuário Demonstração'],
@@ -374,6 +374,7 @@ function configuracaoExemplo(hoje = new Date()) {
     // Ciclos registrados (exemplo): só um pode estar aberto
     ciclos: [{ ano: ciclo.ano, nome: ciclo.nome, aberto: true }, { ano: ciclo.ano - 1, nome: `AIP ${ciclo.ano - 1}`, aberto: false }, { ano: ciclo.ano - 2, nome: `AIP ${ciclo.ano - 2}`, aberto: false }],
     bus: ciclo.bus.map((b) => ({ ...b, ativa: true, diretor: DIRETORES[b.sigla] || '', cardsSubmetidos: submetidos[b.sigla] || 0 })),
+    niveisAprov: [{ id: 1, no: 1, nome: 'Área reguladora das metas', unidades: null, ativo: true, aprovadores: 5, aguardando: 0, decisoes: 0 }],
     membros,
     diretorio: pessoas,
     excecoes: { bus: Object.fromEntries(Object.entries(EXCECOES_SITE).map(([k, v]) => [k, { ...v }])) },

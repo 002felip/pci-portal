@@ -14,8 +14,8 @@ aprovado, versionado e rastreável, no lugar do PPT e do e-mail. Especificação
 
 ## Modelo de acesso e aprovação (D-09, D-10 — 17/11/2026)
 
-- **Aprovação em nível único**, feita por um grupo de usuários (grupo de aprovação P&CI/COO): qualquer membro
-  aprova, devolve ou nega, e a decisão é final. Não existe o nível do Diretor da BU (a P-11 foi encerrada).
+- **Aprovação por níveis cadastrados por ciclo (D-53)**, em ordem (ex.: área reguladora das metas, diretor das BUs, COO): qualquer aprovador do nível do card
+  aprova ou devolve; só a aprovação do último nível é final. Devolvido, o card volta ao nível que pediu a correção.
 - **Pontos focais** (grupo por BU): preenchem, submetem, recolhem e resubmetem os Goal Cards da BU.
 - **Aprovadores**: decidem e veem todas as BUs (T02 Painel do ciclo).
 - **Consulta**: só leitura (metas, Goal Cards, versões e Action Log); a API recusa escrita com 403.
@@ -229,6 +229,7 @@ demais perfis o item não aparece no menu e a API responde 403 (a tela mostra a 
   Abrir novo ciclo; janelas desativadas em ciclo fechado. Abrir novo ciclo: pop-up só com o ano (maior que o atual e sem ciclo); o ciclo nasce com a estrutura do anterior e janelas em branco, escolhidas na aba, com datas só no ano atual ou no seguinte (calendário limitado e validação na tela e no servidor, D-35). O calendário abre com um clique (D-32).
 - **Grupos:** seções por grupo e BU com cards de pessoa e popup Novo usuário com busca no diretório (MDM).
 - **Unidades organizacionais (D-40):** a aba Business Units virou Unidades organizacionais: estrutura (Presidente › CEO › COO) e as BUs (nível 4) agrupadas pelo escopo de atuação, com área e responsável do ciclo, pontos focais, metas, pontos, cards e "No AIP". Pop-up de unidade: nível e unidade pai (nível acima), nome com exemplo por nível, escopo em lista fixa, área e responsável (texto) preenchidos pela busca na hierarquia N<nível> do MDM (`GET /hierarquia?nivel=&q=`) e, para BU, participa do ciclo (D-41). Goal Cards para todos os níveis (CEO, COO, BU e N5+), listados na AIP BU's (D-44). Tabela `PM.UNIDADE_ORGANIZACIONAL`; o AIP não usa mais a `IBP.SITES` nem o MDM para o diretor.
+- **Níveis de aprovação por ciclo (D-53):** nova aba Níveis de aprovação na Administração (código do nível, área responsável, tipos de unidade, ativo; novo nível, retirar só o último sem uso). O ciclo nasce com o nível 1; um novo ciclo copia os níveis e os aprovadores. Em Grupos, a Aprovação se divide por nível (e BU opcional) e o Novo usuário pede o nível. O card segue nível a nível (aprovar no último = versão oficial); devolvido, volta ao nível que pediu a correção. Aprovações mostra só o direcionado ao nível/BU do aprovador (admin vê tudo; fora do nível, a API responde 403). Goal Card (linha do tempo por nível), AIP BU's (Em aprovação · Nível N) e Action Log seguem os níveis. Banco: `AIP_NIVEL_APROVACAO`, `AIP_DECISAO_NIVEL`, `ID_NIVEL_APROVACAO` em papel e card (script `008_pm_niveis_aprovacao.sql`).
 - **Rascunho só com edição (D-52):** a bolinha de Rascunho na linha do tempo do Goal Card e o status Rascunho só aparecem depois de uma edição salva; ficha vazia, mesmo salva, não vira rascunho.
 - **Goal Card (D-51):** títulos dos campos traduzidos (pt-BR e en); só a orientação selecionada no título da meta; sem o selo "Obrigatório" e sem a legenda do rodapé; régua com Mínimo, Meta e Excepcional por extenso.
 - **Resultado consolidado (D-50):** a meta nº 0 de cada unidade (resultado do nível acima) não tem ficha: sem Goal Card, sem olho nas telas, só o peso; o status é traço e vira Aprovado quando todas as outras metas da unidade estão aprovadas. Vale na AIP BU's e na matriz do COO AIP.
@@ -237,7 +238,7 @@ demais perfis o item não aparece no menu e a API responde 403 (a tela mostra a 
 - **Acesso:** leitura aberta a qualquer usuário do Portal; ponto focal edita só os cards da sua BU; aprovador edita e
   aprova todos (menus Aprovações e Action Log, sem Administração); administrador vê todas as telas. O perfil
   vem da `PM.AIP_PAPEL` (Administração › Grupos).
-- **Modelo de dados:** DDL proposto, exemplos e DER em `VBM-Aip-Goals/database/der/` (9 tabelas do AIP mais a `UNIDADE_ORGANIZACIONAL`; a BU é a unidade de nível 4, não mais o site da IBP.SITES).
+- **Modelo de dados:** DDL proposto, exemplos e DER em `VBM-Aip-Goals/database/der/` (11 tabelas do AIP mais a `UNIDADE_ORGANIZACIONAL`; a BU é a unidade de nível 4, não mais o site da IBP.SITES).
 - **Pesos com decimais:** até 2 casas (ex.: 6,25), aceitos ao digitar (o campo só redesenha ao sair dele) e gravados em `VL_PESO decimal(6,2)`; somas arredondadas a 2 casas para fechar exatamente 100 (RN-16), na tela e no servidor.
 - **Rodapé fixo:** o que mudou, o que impede gravar, Descartar e Salvar (grava só as abas alteradas). Sem histórico de últimas alterações na tela (fica no Action Log).
 - Dados de `GET /configuracao`; escritas em `POST /configuracao/salvar` (`validarConfiguracao`, uma transação por aba, BUs gravadas primeiro) e `POST /configuracao/ciclo` (fechar, reabrir, abrir o próximo copiando BUs, grupos, metas e pesos). Nova unidade em pop-up na `PM.UNIDADE_ORGANIZACIONAL` (D-40). Diretor da BU com autopreenchimento do MDM. Ao salvar BUs, metas ou herdados, os Goal Cards que faltam são criados (`GC-<3 letras>-<nº>`).

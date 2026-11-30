@@ -50,6 +50,8 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
   // Unidades organizacionais (D-40): PM.UNIDADE_ORGANIZACIONAL no lugar da IBP.SITES. A tabela derivada mantém os nomes que as
   // consultas usam (ID_SITE, NM_SITE e NM_PAIS = escopo de atuação); BU = unidade de nível 4.
   const NIVEL_BU = 4;
+  // Nível de aprovação vale para o nível da unidade? (DS_NIVEIS_UNIDADE vazio = todos) (D-53)
+  const NIVEL_APLICA = (a, un) => `(${a}.DS_NIVEIS_UNIDADE IS NULL OR ',' + ${a}.DS_NIVEIS_UNIDADE + ',' LIKE '%,' + CAST(${un} AS VARCHAR(3)) + ',%')`;
   const SITES = `(SELECT ID_UNIDADE_ORGANIZACIONAL AS ID_SITE, NM_UNIDADE_ORGANIZACIONAL AS NM_SITE, NM_ESCOPO_ATUACAO AS NM_PAIS,
     NO_NIVEL_HIERARQUIA, ID_UNIDADE_PAI, NM_AREA, NM_RESPONSAVEL_AREA FROM PM.UNIDADE_ORGANIZACIONAL)`;
   // Card que prende a BU no ciclo (contagem "Cards submetidos" e trava do Excluir): já submetido, de meta ativa e com peso
@@ -183,20 +185,23 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
     if (!pessoa) return { papeis: [], quem: null, nome: email };
     const c = await cicloAtualLinha();
     if (!c) return { papeis: [], quem: pessoa.matricula, nome: pessoa.nome };
-    const r = await runQuery(`SELECT p.TP_GRUPO, ${NOME_SITE('s')} AS NM_SITE FROM PM.AIP_PAPEL p LEFT JOIN ${SITES} s ON s.ID_SITE = p.ID_SITE
+    const r = await runQuery(`SELECT p.TP_GRUPO, p.ID_NIVEL_APROVACAO, ${NOME_SITE('s')} AS NM_SITE FROM PM.AIP_PAPEL p LEFT JOIN ${SITES} s ON s.ID_SITE = p.ID_SITE
       WHERE p.ID_CICLO = @ciclo AND ${MAT_IGUAL('p.CD_MATRICULA', '@mat')} AND p.SG_ATIVO = 'S'`, { ciclo: P.int(c.ID_CICLO), mat: P.vc(pessoa.matricula, 30) });
-    const papeis = r.recordset.map((l) => ({ papel: PAPEL_DE[l.TP_GRUPO], bu: l.TP_GRUPO === 'CONTRIBUIDOR' ? String(l.NM_SITE || '').trim() : null, grupo: GRUPO_DE[l.TP_GRUPO] }));
+    const papeis = r.recordset.map((l) => ({ papel: PAPEL_DE[l.TP_GRUPO], bu: l.TP_GRUPO === 'CONTRIBUIDOR' ? String(l.NM_SITE || '').trim() : null, grupo: GRUPO_DE[l.TP_GRUPO],
+      // Aprovador: o nível em que aprova e, se limitado, a BU (D-53)
+      ...(l.TP_GRUPO === 'APROVACAO' ? { nivel: l.ID_NIVEL_APROVACAO, unidade: l.NM_SITE ? String(l.NM_SITE).trim() : null } : {}) }));
     return { papeis, quem: pessoa.matricula, nome: pessoa.nome, idCiclo: c.ID_CICLO };
   }
 
   // ── Goal Cards do ciclo (T02, T03, T13, T14) ──
-  const SQL_CARDS = `SELECT gc.ID_GOAL_CARD, gc.CD_GOAL_CARD, gc.TP_ESTADO, CASE WHEN gc.DS_RASCUNHO IS NULL THEN 0 ELSE 1 END AS TEM_RASCUNHO, gc.CD_MATRICULA, gc.DT_ATUALIZACAO, gc.ID_SITE,
+  const SQL_CARDS = `SELECT gc.ID_NIVEL_APROVACAO, na.NO_NIVEL AS NO_NIVEL_APROV, na.NM_AREA_APROVADORA, gc.ID_GOAL_CARD, gc.CD_GOAL_CARD, gc.TP_ESTADO, CASE WHEN gc.DS_RASCUNHO IS NULL THEN 0 ELSE 1 END AS TEM_RASCUNHO, gc.CD_MATRICULA, gc.DT_ATUALIZACAO, gc.ID_SITE,
       m.NO_META, m.NM_TITULO, m.TP_META, m.TP_ORIENTACAO, ${NOME_SITE('s')} AS NM_SITE, s.NM_PAIS, s.NO_NIVEL_HIERARQUIA AS NO_NIVEL_UN,
       CASE WHEN m.CD_NIVEL IN ('CEO', 'COO') OR (m.NO_META = 0 AND m.CD_NIVEL <> 'BU') THEN m.VL_PESO WHEN m.NO_META = 0 THEN c.QTDE_PONTOS_HERDADOS_BU ELSE mp.VL_PESO END AS VL_PESO,
       v.NO_VERSAO, v.DT_VERSAO, v.CD_MATRICULA_AUTOR, v.DT_DECISAO
     FROM PM.AIP_GOAL_CARD gc
     JOIN PM.AIP_META m ON m.ID_META = gc.ID_META AND m.SG_ATIVA = 'S'
     JOIN PM.AIP_CICLO c ON c.ID_CICLO = m.ID_CICLO
+    LEFT JOIN PM.AIP_NIVEL_APROVACAO na ON na.ID_NIVEL_APROVACAO = gc.ID_NIVEL_APROVACAO
     JOIN PM.AIP_CICLO_SITE cs ON cs.ID_CICLO = c.ID_CICLO AND cs.ID_SITE = gc.ID_SITE AND cs.SG_ATIVA = 'S'
     JOIN ${SITES} s ON s.ID_SITE = gc.ID_SITE
     LEFT JOIN PM.AIP_META_PESO mp ON mp.ID_META = m.ID_META AND mp.ID_SITE = gc.ID_SITE
@@ -217,7 +222,9 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
       ...(l.NO_META === 0 ? { consolidado: true } : {}),
       // Card recém-criado, ninguém mexeu na ficha (sem rascunho salvo e sem versão): a lista mostra "—" no lugar de Rascunho (D-49)
       ...(l.TP_ESTADO === 'RASCUNHO' && !l.TEM_RASCUNHO && !l.NO_VERSAO ? { semAlteracao: true } : {}),
-      estado, nivel: estado === 'em_aprovacao' ? { atual: 1, total: 1, nome: 'P&CI/COO' } : null,
+      // Em aprovação ou devolvido: o nível em que o card aguarda ou parou (D-53)
+      estado, nivelAprov: l.ID_NIVEL_APROVACAO && (estado === 'em_aprovacao' || estado === 'em_revisao') ? { id: l.ID_NIVEL_APROVACAO, no: l.NO_NIVEL_APROV, nome: l.NM_AREA_APROVADORA } : null,
+      nivel: estado === 'em_aprovacao' && l.ID_NIVEL_APROVACAO ? { atual: l.NO_NIVEL_APROV, nome: l.NM_AREA_APROVADORA } : null,
       versao: l.NO_VERSAO || null, desde: desdeDe(l), contribuidor: nomeDe(nomes, l.CD_MATRICULA_AUTOR || null),
       editores: l.CD_MATRICULA_AUTOR ? [l.CD_MATRICULA_AUTOR] : [] }; // RN-12 na fila de aprovação
   }
@@ -274,13 +281,14 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
   async function lerCard(codigo, hoje) {
     const cc = await cicloCompleto(hoje);
     if (!cc) return null;
-    const r = await runQuery(`SELECT gc.ID_GOAL_CARD, gc.CD_GOAL_CARD, gc.TP_ESTADO, gc.DS_RASCUNHO, gc.CD_MATRICULA, gc.DT_ATUALIZACAO, gc.ID_SITE, gc.NO_VERSAO_OFICIAL,
+    const r = await runQuery(`SELECT gc.ID_GOAL_CARD, gc.CD_GOAL_CARD, gc.TP_ESTADO, gc.DS_RASCUNHO, gc.CD_MATRICULA, gc.DT_ATUALIZACAO, gc.ID_SITE, gc.NO_VERSAO_OFICIAL, gc.ID_NIVEL_APROVACAO, na.NO_NIVEL AS NO_NIVEL_APROV, na.NM_AREA_APROVADORA, s.NO_NIVEL_HIERARQUIA AS NO_NIVEL_UN,
         m.ID_META, m.NO_META, m.NM_TITULO, m.TP_META, m.TP_ORIENTACAO, ${NOME_SITE('s')} AS NM_SITE, s.NM_PAIS, cs.NM_AREA, cs.NM_RESPONSAVEL_AREA, cs.DS_EXCECAO, cs.SG_EXCECAO_VER,
         CASE WHEN m.CD_NIVEL IN ('CEO', 'COO') OR (m.NO_META = 0 AND m.CD_NIVEL <> 'BU') THEN m.VL_PESO WHEN m.NO_META = 0 THEN c.QTDE_PONTOS_HERDADOS_BU ELSE mp.VL_PESO END AS VL_PESO
       FROM PM.AIP_GOAL_CARD gc
       JOIN PM.AIP_META m ON m.ID_META = gc.ID_META
       JOIN PM.AIP_CICLO c ON c.ID_CICLO = m.ID_CICLO
       JOIN ${SITES} s ON s.ID_SITE = gc.ID_SITE
+      LEFT JOIN PM.AIP_NIVEL_APROVACAO na ON na.ID_NIVEL_APROVACAO = gc.ID_NIVEL_APROVACAO
       LEFT JOIN PM.AIP_CICLO_SITE cs ON cs.ID_CICLO = c.ID_CICLO AND cs.ID_SITE = gc.ID_SITE
       LEFT JOIN PM.AIP_META_PESO mp ON mp.ID_META = m.ID_META AND mp.ID_SITE = gc.ID_SITE
       WHERE c.ID_CICLO = @ciclo AND gc.CD_GOAL_CARD = @cd`, { ciclo: P.int(cc.linha.ID_CICLO), cd: P.vc(codigo) });
@@ -290,11 +298,17 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
     const ev = await runQuery(`SELECT ID_EVENTO, DT_EVENTO, CD_MATRICULA, TP_GRUPO, CD_SECAO, DS_COMENTARIO, ID_EVENTO_PAI FROM PM.AIP_EVENTO_LOG
       WHERE ID_GOAL_CARD = @id AND TP_EVENTO = 'COMENTARIO' ORDER BY DT_EVENTO, ID_EVENTO`, { id: P.int(l.ID_GOAL_CARD) });
     const versoes = vr.recordset;
-    const nomes = await pessoas([l.CD_MATRICULA].concat(versoes.map((v) => v.CD_MATRICULA_AUTOR), versoes.map((v) => v.CD_MATRICULA_DECISAO), ev.recordset.map((e) => e.CD_MATRICULA)));
-    return { cc, l, versoes, eventos: ev.recordset, nomes };
+    // Fluxo de aprovação do card: níveis do ciclo que valem para o nível da unidade, com a decisão da última versão (D-53)
+    const ultimaV = versoes[versoes.length - 1];
+    const fluxoR = await runQuery(`SELECT na.ID_NIVEL_APROVACAO, na.NO_NIVEL, na.NM_AREA_APROVADORA, d.TP_DECISAO, d.CD_MATRICULA_DECISAO, d.DT_DECISAO
+      FROM PM.AIP_NIVEL_APROVACAO na LEFT JOIN PM.AIP_DECISAO_NIVEL d ON d.ID_NIVEL_APROVACAO = na.ID_NIVEL_APROVACAO AND d.ID_VERSAO = @ver
+      WHERE na.ID_CICLO = @ciclo AND na.SG_ATIVO = 'S' AND ${NIVEL_APLICA('na', '@un')} ORDER BY na.NO_NIVEL`,
+    { ciclo: P.int(cc.linha.ID_CICLO), ver: P.int(ultimaV ? ultimaV.ID_VERSAO : 0), un: P.int(l.NO_NIVEL_UN || NIVEL_BU) });
+    const nomes = await pessoas([l.CD_MATRICULA].concat(fluxoR.recordset.map((f) => f.CD_MATRICULA_DECISAO)).concat(versoes.map((v) => v.CD_MATRICULA_AUTOR), versoes.map((v) => v.CD_MATRICULA_DECISAO), ev.recordset.map((e) => e.CD_MATRICULA)));
+    return { cc, l, versoes, eventos: ev.recordset, nomes, fluxo: fluxoR.recordset };
   }
   function montarCard(x) {
-    const { cc, l, versoes, eventos, nomes } = x;
+    const { cc, l, versoes, eventos, nomes, fluxo } = x;
     const estado = ESTADO_DE[l.TP_ESTADO];
     const ultima = versoes[versoes.length - 1] || null;
     const fixas = { area: { area: l.NM_AREA || '', responsavel: l.NM_RESPONSAVEL_AREA || '' }, padrao: l.SG_EXCECAO_VER === 'S' ? (l.DS_EXCECAO || '') : '' };
@@ -313,7 +327,10 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
     const editores = [...new Set(versoes.map((v) => v.CD_MATRICULA_AUTOR).concat(l.DS_RASCUNHO ? [l.CD_MATRICULA] : []))];
     const desde = desdeDe({ TP_ESTADO: l.TP_ESTADO, DT_VERSAO: ultima && ultima.DT_VERSAO, DT_DECISAO: ultima && ultima.DT_DECISAO, DT_ATUALIZACAO: l.DT_ATUALIZACAO });
     return {
-      ciclo: cc.ciclo, card: l.CD_GOAL_CARD, id: l.ID_GOAL_CARD, idCiclo: cc.linha.ID_CICLO, cicloAberto: cc.linha.SG_STATUS === 'S',
+      ciclo: cc.ciclo, card: l.CD_GOAL_CARD, id: l.ID_GOAL_CARD, idCiclo: cc.linha.ID_CICLO, cicloAberto: cc.linha.SG_STATUS === 'S', idSite: l.ID_SITE, nivelUn: Number(l.NO_NIVEL_UN) || NIVEL_BU,
+      nivelAprov: l.ID_NIVEL_APROVACAO && (estado === 'em_aprovacao' || estado === 'em_revisao') ? { id: l.ID_NIVEL_APROVACAO, no: l.NO_NIVEL_APROV, nome: l.NM_AREA_APROVADORA } : null,
+      niveisAprov: (fluxo || []).map((f) => ({ id: f.ID_NIVEL_APROVACAO, no: f.NO_NIVEL, nome: f.NM_AREA_APROVADORA, decisao: f.TP_DECISAO ? (f.TP_DECISAO === 'APROVADO' ? 'aprovado' : 'devolvido') : null,
+        quem: f.CD_MATRICULA_DECISAO ? nomeDe(nomes, f.CD_MATRICULA_DECISAO) : null, quando: f.DT_DECISAO ? isoDia(f.DT_DECISAO) : null })),
       // Recém-criado, sem nenhuma edição salva e sem versão: a linha do tempo não marca Rascunho (D-52)
       semAlteracao: l.TP_ESTADO === 'RASCUNHO' && !l.DS_RASCUNHO && !versoes.length,
       bu: { sigla: String(l.NM_SITE).trim(), pais: String(l.NM_PAIS || '').trim() },
@@ -378,14 +395,19 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
     const c = cc.linha;
     const [ciclosR, papeisR, subR, sitesR, mt] = [
       await runQuery('SELECT NO_ANO, NM_CICLO, SG_STATUS FROM PM.AIP_CICLO ORDER BY NO_ANO DESC'),
-      await runQuery(`SELECT p.CD_MATRICULA, p.TP_GRUPO, ${NOME_SITE('s')} AS NM_SITE FROM PM.AIP_PAPEL p LEFT JOIN ${SITES} s ON s.ID_SITE = p.ID_SITE
-        WHERE p.ID_CICLO = @ciclo AND p.SG_ATIVO = 'S' ORDER BY p.TP_GRUPO, p.CD_MATRICULA`, { ciclo: P.int(c.ID_CICLO) }),
+      await runQuery(`SELECT p.CD_MATRICULA, p.TP_GRUPO, na.NO_NIVEL, ${NOME_SITE('s')} AS NM_SITE FROM PM.AIP_PAPEL p LEFT JOIN ${SITES} s ON s.ID_SITE = p.ID_SITE
+        LEFT JOIN PM.AIP_NIVEL_APROVACAO na ON na.ID_NIVEL_APROVACAO = p.ID_NIVEL_APROVACAO
+        WHERE p.ID_CICLO = @ciclo AND p.SG_ATIVO = 'S' ORDER BY p.TP_GRUPO, na.NO_NIVEL, p.CD_MATRICULA`, { ciclo: P.int(c.ID_CICLO) }),
       await runQuery(`SELECT gc.ID_SITE, COUNT(*) AS N FROM PM.AIP_GOAL_CARD gc JOIN PM.AIP_META m ON m.ID_META = gc.ID_META
         WHERE m.ID_CICLO = @ciclo AND ${CARD_AMARRADO} GROUP BY gc.ID_SITE`, { ciclo: P.int(c.ID_CICLO) }),
       await runQuery('SELECT * FROM PM.UNIDADE_ORGANIZACIONAL ORDER BY NO_NIVEL_HIERARQUIA, NM_ESCOPO_ATUACAO, NM_UNIDADE_ORGANIZACIONAL'),
       await metasDoCiclo(c.ID_CICLO),
     ];
     const sub = new Map(subR.recordset.map((x) => [x.ID_SITE, x.N]));
+    const niveisR = await runQuery(`SELECT na.*, (SELECT COUNT(*) FROM PM.AIP_PAPEL p WHERE p.ID_NIVEL_APROVACAO = na.ID_NIVEL_APROVACAO AND p.SG_ATIVO = 'S') AS APROVADORES,
+      (SELECT COUNT(*) FROM PM.AIP_GOAL_CARD gc WHERE gc.ID_NIVEL_APROVACAO = na.ID_NIVEL_APROVACAO AND gc.TP_ESTADO = 'EM_APROVACAO') AS AGUARDANDO,
+      (SELECT COUNT(*) FROM PM.AIP_DECISAO_NIVEL d WHERE d.ID_NIVEL_APROVACAO = na.ID_NIVEL_APROVACAO) AS DECISOES
+      FROM PM.AIP_NIVEL_APROVACAO na WHERE na.ID_CICLO = @ciclo ORDER BY na.NO_NIVEL`, { ciclo: P.int(c.ID_CICLO) });
     const nomes = await pessoas(papeisR.recordset.map((p) => p.CD_MATRICULA));
     const noCiclo = new Map(cc.sites.map((s) => [s.id, s]));
     const un = (u) => ({ id: u.ID_UNIDADE_ORGANIZACIONAL, nome: String(u.NM_UNIDADE_ORGANIZACIONAL).trim(), nivel: u.NO_NIVEL_HIERARQUIA, pai: u.ID_UNIDADE_PAI,
@@ -409,7 +431,8 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
     });
     const membros = papeisR.recordset.map((p) => {
       const pe = nomes.get(chaveMat(p.CD_MATRICULA)) || { nome: String(p.CD_MATRICULA), email: '', cargo: '', estado: '', cidade: '' };
-      return { nome: pe.nome, matricula: String(p.CD_MATRICULA).trim(), email: pe.email, cargo: pe.cargo, estado: pe.estado, cidade: pe.cidade, grupo: GRUPO_DE[p.TP_GRUPO], bu: p.TP_GRUPO === 'CONTRIBUIDOR' ? String(p.NM_SITE || '').trim() : null };
+      return { nome: pe.nome, matricula: String(p.CD_MATRICULA).trim(), email: pe.email, cargo: pe.cargo, estado: pe.estado, cidade: pe.cidade, grupo: GRUPO_DE[p.TP_GRUPO], bu: p.TP_GRUPO !== 'ADMIN' && p.NM_SITE ? String(p.NM_SITE).trim() : null,
+        ...(p.TP_GRUPO === 'APROVACAO' ? { nivel: p.NO_NIVEL } : {}) };
     });
     return {
       ciclo: { ...cc.ciclo, status: c.SG_STATUS === 'S' ? 'aberto' : 'fechado', textoPadraoExcecoes: '' },
@@ -419,6 +442,9 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
         return { ...b, sigla: b.nome, pais: b.escopo, ativa: !!(c2 && c2.ativa), area: c2 ? c2.area : b.area, responsavel: c2 ? c2.responsavel : b.responsavel, cardsSubmetidos: sub.get(b.id) || 0 }; }),
       // Estrutura: as demais unidades (Presidente, CEO, COO…)
       org: sitesR.recordset.filter((u) => u.NO_NIVEL_HIERARQUIA !== NIVEL_BU).map(un),
+      // Níveis de aprovação do ciclo (D-53): código = ordem; unidades = níveis de unidade que passam por ele (vazio = todas)
+      niveisAprov: niveisR.recordset.map((n) => ({ id: n.ID_NIVEL_APROVACAO, no: n.NO_NIVEL, nome: String(n.NM_AREA_APROVADORA).trim(), unidades: n.DS_NIVEIS_UNIDADE ? String(n.DS_NIVEIS_UNIDADE).split(',').map(Number) : null,
+        ativo: n.SG_ATIVO === 'S', aprovadores: n.APROVADORES, aguardando: n.AGUARDANDO, decisoes: n.DECISOES })),
       membros, diretorio: [], // a busca de pessoas é por GET /pessoas?q= (MDM)
       excecoes: { bus: Object.fromEntries(cc.sites.map((s) => [s.sigla, { texto: s.excecao, ver: s.ver }])) },
       niveis: [
@@ -461,8 +487,15 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
       const v = await q('SELECT ISNULL(MAX(NO_VERSAO), 0) AS N FROM PM.AIP_GOAL_CARD_VERSAO WHERE ID_GOAL_CARD = @id', { id: P.int(card.id) });
       const n = v.recordset[0].N + 1;
       const motivo = card.estado === 'em_revisao' ? 'RESUBMISSAO' : n > 1 ? 'REABERTURA' : 'SUBMISSAO';
-      const u = await q(`UPDATE PM.AIP_GOAL_CARD SET TP_ESTADO = 'EM_APROVACAO', NO_VERSAO_OFICIAL = NULL, DS_RASCUNHO = NULL, CD_MATRICULA = @mat, DT_ATUALIZACAO = SYSDATETIME()
-        WHERE ID_GOAL_CARD = @id AND TP_ESTADO IN ('RASCUNHO', 'EM_REVISAO')`, { id: P.int(card.id), mat: P.vc(ctx.quem) });
+      // Nível em que o card entra (D-53): o primeiro nível ativo que vale para a unidade; devolvido, volta ao nível que pediu a correção
+      // (ou ao primeiro nível seguinte, se aquele saiu do fluxo)
+      const minNo = card.estado === 'em_revisao' && card.nivelAprov ? card.nivelAprov.no : 0;
+      const alvo = await q(`SELECT TOP (1) na.ID_NIVEL_APROVACAO FROM PM.AIP_NIVEL_APROVACAO na
+        WHERE na.ID_CICLO = @ciclo AND na.SG_ATIVO = 'S' AND na.NO_NIVEL >= @min AND ${NIVEL_APLICA('na', '@un')} ORDER BY na.NO_NIVEL`,
+      { ciclo: P.int(card.idCiclo), min: P.int(minNo), un: P.int(card.nivelUn || NIVEL_BU) });
+      if (!alvo.recordset[0]) throw conflito('Não há nível de aprovação cadastrado para esta unidade neste ciclo. Peça ao administrador (Administração › Níveis de aprovação).');
+      const u = await q(`UPDATE PM.AIP_GOAL_CARD SET TP_ESTADO = 'EM_APROVACAO', NO_VERSAO_OFICIAL = NULL, DS_RASCUNHO = NULL, ID_NIVEL_APROVACAO = @nivel, CD_MATRICULA = @mat, DT_ATUALIZACAO = SYSDATETIME()
+        WHERE ID_GOAL_CARD = @id AND TP_ESTADO IN ('RASCUNHO', 'EM_REVISAO')`, { id: P.int(card.id), mat: P.vc(ctx.quem), nivel: P.int(alvo.recordset[0].ID_NIVEL_APROVACAO) });
       if (!u.rowsAffected[0]) throw conflito('O card não está em edição.');
       await q(`INSERT PM.AIP_GOAL_CARD_VERSAO (ID_GOAL_CARD, NO_VERSAO, TP_MOTIVO, DS_CAMPOS, CD_MATRICULA_AUTOR) VALUES (@id, @n, @motivo, @ds, @mat)`,
         { id: P.int(card.id), n: P.sm(n), motivo: P.vc(motivo), ds: P.max(JSON.stringify(secoes)), mat: P.vc(ctx.quem) });
@@ -472,7 +505,7 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
   }
   async function reabrir(card, ctx) {
     return transacao(async (q) => {
-      const u = await q(`UPDATE PM.AIP_GOAL_CARD SET TP_ESTADO = 'RASCUNHO', NO_VERSAO_OFICIAL = NULL, CD_MATRICULA = @mat, DT_ATUALIZACAO = SYSDATETIME()
+      const u = await q(`UPDATE PM.AIP_GOAL_CARD SET TP_ESTADO = 'RASCUNHO', NO_VERSAO_OFICIAL = NULL, ID_NIVEL_APROVACAO = NULL, CD_MATRICULA = @mat, DT_ATUALIZACAO = SYSDATETIME()
         WHERE ID_GOAL_CARD = @id AND TP_ESTADO = 'APROVADO'`, { id: P.int(card.id), mat: P.vc(ctx.quem) });
       if (!u.rowsAffected[0]) throw conflito('Só um card aprovado pode ser reaberto.');
       await evento(q, { ciclo: card.idCiclo, tipo: 'REABERTURA', quem: ctx.quem, grupo: 'ADMIN', card: card.id, comentario: `reabriu o card aprovado (v${card.versao})`, antes: 'Aprovado', depois: 'Rascunho' });
@@ -487,23 +520,41 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
       const v = await q('SELECT TOP (1) ID_VERSAO, NO_VERSAO FROM PM.AIP_GOAL_CARD_VERSAO WHERE ID_GOAL_CARD = @id ORDER BY NO_VERSAO DESC', { id: P.int(card.id) });
       const ver = v.recordset[0];
       if (!ver) throw conflito('O card não tem versão submetida.');
-      const d = await q(`UPDATE PM.AIP_GOAL_CARD_VERSAO SET TP_DECISAO = @dec, DS_COMENTARIO_DECISAO = @com, DS_REVISAO_SECOES = @rev, DT_DECISAO = SYSDATETIME(), CD_MATRICULA_DECISAO = @mat
-        WHERE ID_VERSAO = @idv AND TP_DECISAO IS NULL`, { dec: P.vc(aprovar ? 'APROVADO' : 'DEVOLVIDO'), com: P.nv(String(corpo.comentario || '').trim() || null),
-        rev: P.max(JSON.stringify({ revisao, ajustes })), mat: P.vc(ctx.quem), idv: P.int(ver.ID_VERSAO) });
-      if (!d.rowsAffected[0]) throw conflito('Esta versão já foi decidida.');
-      const u = await q(`UPDATE PM.AIP_GOAL_CARD SET TP_ESTADO = @estado, NO_VERSAO_OFICIAL = @oficial, DT_ATUALIZACAO = SYSDATETIME()
-        WHERE ID_GOAL_CARD = @id AND TP_ESTADO = 'EM_APROVACAO'`, { estado: P.vc(aprovar ? 'APROVADO' : 'EM_REVISAO'), oficial: P.sm(aprovar ? ver.NO_VERSAO : null), id: P.int(card.id) });
+      if (!card.nivelAprov) throw conflito('O card não está em um nível de aprovação.');
+      const rev = P.max(JSON.stringify({ revisao, ajustes })), com = P.nv(String(corpo.comentario || '').trim() || null);
+      // Decisão deste nível (D-53)
+      await q(`INSERT PM.AIP_DECISAO_NIVEL (ID_VERSAO, ID_NIVEL_APROVACAO, TP_DECISAO, DS_COMENTARIO_DECISAO, DS_REVISAO_SECOES, CD_MATRICULA_DECISAO)
+        VALUES (@idv, @nivel, @dec, @com, @rev, @mat)`, { idv: P.int(ver.ID_VERSAO), nivel: P.int(card.nivelAprov.id), dec: P.vc(aprovar ? 'APROVADO' : 'DEVOLVIDO'), com, rev, mat: P.vc(ctx.quem) });
+      // Próximo nível ativo que vale para a unidade, depois deste
+      let proximo = null;
+      if (aprovar) {
+        const pr = await q(`SELECT TOP (1) na.ID_NIVEL_APROVACAO, na.NM_AREA_APROVADORA FROM PM.AIP_NIVEL_APROVACAO na
+          WHERE na.ID_CICLO = @ciclo AND na.SG_ATIVO = 'S' AND na.NO_NIVEL > @no AND ${NIVEL_APLICA('na', '@un')} ORDER BY na.NO_NIVEL`,
+        { ciclo: P.int(card.idCiclo), no: P.int(card.nivelAprov.no), un: P.int(card.nivelUn || NIVEL_BU) });
+        proximo = pr.recordset[0] || null;
+      }
+      const final = !aprovar || !proximo; // devolveu, ou o último nível aprovou: fecha a versão
+      if (final) {
+        const d = await q(`UPDATE PM.AIP_GOAL_CARD_VERSAO SET TP_DECISAO = @dec, DS_COMENTARIO_DECISAO = @com, DS_REVISAO_SECOES = @rev, DT_DECISAO = SYSDATETIME(), CD_MATRICULA_DECISAO = @mat
+          WHERE ID_VERSAO = @idv AND TP_DECISAO IS NULL`, { dec: P.vc(aprovar ? 'APROVADO' : 'DEVOLVIDO'), com, rev, mat: P.vc(ctx.quem), idv: P.int(ver.ID_VERSAO) });
+        if (!d.rowsAffected[0]) throw conflito('Esta versão já foi decidida.');
+      }
+      const u = await q(`UPDATE PM.AIP_GOAL_CARD SET TP_ESTADO = @estado, NO_VERSAO_OFICIAL = @oficial, ID_NIVEL_APROVACAO = @nivel, DT_ATUALIZACAO = SYSDATETIME()
+        WHERE ID_GOAL_CARD = @id AND TP_ESTADO = 'EM_APROVACAO'`,
+      { estado: P.vc(!aprovar ? 'EM_REVISAO' : proximo ? 'EM_APROVACAO' : 'APROVADO'), oficial: P.sm(aprovar && !proximo ? ver.NO_VERSAO : null),
+        nivel: P.int(!aprovar ? card.nivelAprov.id : proximo ? proximo.ID_NIVEL_APROVACAO : null), id: P.int(card.id) });
       if (!u.rowsAffected[0]) throw conflito('O card não está em aprovação.');
-      const grupo = grupoDoUsuario(ctx.papeis);
+      const grupo = grupoDoUsuario(ctx.papeis), area = card.nivelAprov.nome;
       const idDec = await evento(q, { ciclo: card.idCiclo, tipo: 'DECISAO', quem: ctx.quem, grupo, card: card.id, secao: marcadas[0] || null,
-        comentario: aprovar ? `aprovou a v${ver.NO_VERSAO}; versão oficial` : (String(corpo.comentario || '').trim() || `devolveu a v${ver.NO_VERSAO} para ajuste`),
-        antes: 'Em aprovação', depois: aprovar ? 'Aprovado' : 'Devolvido para ajuste' });
-      // O texto de cada item marcado para ajuste vira comentário da seção (a BU vê no Goal Card)
+        comentario: aprovar ? (proximo ? `aprovou a v${ver.NO_VERSAO} no nível ${card.nivelAprov.no} (${area}); segue para ${proximo.NM_AREA_APROVADORA}` : `aprovou a v${ver.NO_VERSAO} no nível ${card.nivelAprov.no} (${area}); versão oficial`)
+          : (String(corpo.comentario || '').trim() || `devolveu a v${ver.NO_VERSAO} para ajuste no nível ${card.nivelAprov.no} (${area})`),
+        antes: 'Em aprovação', depois: aprovar ? (proximo ? 'Em aprovação' : 'Aprovado') : 'Devolvido para ajuste' });
+      // O texto de cada item marcado para ajuste vira comentário da seção (o ponto focal vê no Goal Card)
       for (const s of marcadas) {
         const t = String(ajustes[s] || '').trim();
         if (t) await evento(q, { ciclo: card.idCiclo, tipo: 'COMENTARIO', quem: ctx.quem, grupo, card: card.id, secao: s, comentario: t.slice(0, 4000), pai: null, antes: null, depois: `decisão EV-${idDec}` });
       }
-      return { estado: aprovar ? 'aprovado' : 'em_revisao' };
+      return { estado: !aprovar ? 'em_revisao' : proximo ? 'em_aprovacao' : 'aprovado', proximoNivel: proximo ? proximo.NM_AREA_APROVADORA : null };
     });
   }
   async function comentar(card, secao, texto, ctx) {
@@ -648,19 +699,41 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
         }
         detalhe = 'alterou as exceções e considerações dos sites';
       }
+      if (aba === 'niveis') {
+        const lista = d.niveis || [];
+        const atuais = (await q('SELECT ID_NIVEL_APROVACAO, NO_NIVEL FROM PM.AIP_NIVEL_APROVACAO WHERE ID_CICLO = @ciclo', { ciclo: P.int(idCiclo) })).recordset;
+        const nos = new Set(lista.map((n) => Number(n.no)));
+        // Nível que sai: só se não tiver decisão nem card esperando; os aprovadores dele saem junto
+        for (const a of atuais.filter((x) => !nos.has(Number(x.NO_NIVEL)))) {
+          const uso = (await q(`SELECT (SELECT COUNT(*) FROM PM.AIP_DECISAO_NIVEL WHERE ID_NIVEL_APROVACAO = @id) AS D, (SELECT COUNT(*) FROM PM.AIP_GOAL_CARD WHERE ID_NIVEL_APROVACAO = @id) AS C`, { id: P.int(a.ID_NIVEL_APROVACAO) })).recordset[0];
+          if (uso.D || uso.C) return { erros: [{ campo: 'niveis', codigo: 'NIVEL_EM_USO', no: a.NO_NIVEL }] };
+          await q('DELETE FROM PM.AIP_PAPEL WHERE ID_NIVEL_APROVACAO = @id; DELETE FROM PM.AIP_NIVEL_APROVACAO WHERE ID_NIVEL_APROVACAO = @id', { id: P.int(a.ID_NIVEL_APROVACAO) });
+        }
+        for (const n of lista) {
+          const prm = { ciclo: P.int(idCiclo), no: P.sm(Number(n.no)), nome: P.nv(String(n.nome).trim(), 100), un: P.vc(Array.isArray(n.unidades) && n.unidades.length ? n.unidades.map(Number).sort().join(',') : null, 20), ativo: P.vc(n.ativo === false ? 'N' : 'S', 1), mat: P.vc(ctx.quem) };
+          await q(`IF EXISTS (SELECT 1 FROM PM.AIP_NIVEL_APROVACAO WHERE ID_CICLO = @ciclo AND NO_NIVEL = @no)
+              UPDATE PM.AIP_NIVEL_APROVACAO SET NM_AREA_APROVADORA = @nome, DS_NIVEIS_UNIDADE = @un, SG_ATIVO = @ativo, CD_MATRICULA = @mat, DT_ATUALIZACAO = SYSDATETIME() WHERE ID_CICLO = @ciclo AND NO_NIVEL = @no
+            ELSE INSERT PM.AIP_NIVEL_APROVACAO (ID_CICLO, NO_NIVEL, NM_AREA_APROVADORA, DS_NIVEIS_UNIDADE, SG_ATIVO, CD_MATRICULA) VALUES (@ciclo, @no, @nome, @un, @ativo, @mat)`, prm);
+        }
+        detalhe = `${lista.length} nível(is) de aprovação`;
+      }
       if (aba === 'grupos') {
         const siglas = [...new Set(d.membros.filter((m) => m.bu).map((m) => m.bu))], ids = await siteIdsPorNome(q, siglas);
         const idDe = new Map(siglas.map((s, i) => [s, ids[i]]));
-        const novos = d.membros.map((m) => ({ mat: String(m.matricula).trim(), grupo: GRUPO_PARA[m.grupo], site: m.grupo === 'contribuidor' ? idDe.get(m.bu) || null : null }));
+        // Aprovação: o nível (pela ordem) e, se limitada, a BU; contribuidor: a BU; administrador: nada (D-53)
+        const nivRows = (await q('SELECT ID_NIVEL_APROVACAO, NO_NIVEL FROM PM.AIP_NIVEL_APROVACAO WHERE ID_CICLO = @ciclo', { ciclo: P.int(idCiclo) })).recordset;
+        const nivDe = new Map(nivRows.map((n) => [Number(n.NO_NIVEL), n.ID_NIVEL_APROVACAO]));
+        const novos = d.membros.map((m) => ({ mat: String(m.matricula).trim(), grupo: GRUPO_PARA[m.grupo], site: m.grupo === 'admin' ? null : (m.bu ? idDe.get(m.bu) || null : null), nivel: m.grupo === 'aprovacao' ? nivDe.get(Number(m.nivel)) || null : null }));
         if (novos.some((m) => m.grupo === 'CONTRIBUIDOR' && !m.site)) return { erros: [{ campo: 'membros', codigo: 'BU' }] };
-        const chave = (m) => `${m.mat}|${m.grupo}|${m.site || ''}`;
-        const atuais = await q('SELECT ID_PAPEL, CD_MATRICULA, TP_GRUPO, ID_SITE, SG_ATIVO FROM PM.AIP_PAPEL WHERE ID_CICLO = @ciclo', { ciclo: P.int(idCiclo) });
-        const existe = new Map(atuais.recordset.map((p) => [chave({ mat: String(p.CD_MATRICULA).trim(), grupo: p.TP_GRUPO, site: p.ID_SITE }), p]));
+        if (novos.some((m) => m.grupo === 'APROVACAO' && !m.nivel)) return { erros: [{ campo: 'membros', codigo: 'NIVEL_APROVACAO' }] };
+        const chave = (m) => `${m.mat}|${m.grupo}|${m.site || ''}|${m.nivel || ''}`;
+        const atuais = await q('SELECT ID_PAPEL, CD_MATRICULA, TP_GRUPO, ID_SITE, ID_NIVEL_APROVACAO, SG_ATIVO FROM PM.AIP_PAPEL WHERE ID_CICLO = @ciclo', { ciclo: P.int(idCiclo) });
+        const existe = new Map(atuais.recordset.map((p) => [chave({ mat: String(p.CD_MATRICULA).trim(), grupo: p.TP_GRUPO, site: p.ID_SITE, nivel: p.ID_NIVEL_APROVACAO }), p]));
         const quero = new Set(novos.map(chave));
         let inc = 0, exc = 0;
         for (const m of novos) {
           const p = existe.get(chave(m));
-          if (!p) { await q('INSERT PM.AIP_PAPEL (ID_CICLO, CD_MATRICULA, TP_GRUPO, ID_SITE) VALUES (@ciclo, @mat, @grupo, @site)', { ciclo: P.int(idCiclo), mat: P.vc(m.mat), grupo: P.vc(m.grupo), site: P.int(m.site) }); inc++; }
+          if (!p) { await q('INSERT PM.AIP_PAPEL (ID_CICLO, CD_MATRICULA, TP_GRUPO, ID_SITE, ID_NIVEL_APROVACAO) VALUES (@ciclo, @mat, @grupo, @site, @nivel)', { ciclo: P.int(idCiclo), mat: P.vc(m.mat), grupo: P.vc(m.grupo), site: P.int(m.site), nivel: P.int(m.nivel) }); inc++; }
           else if (p.SG_ATIVO !== 'S') { await q("UPDATE PM.AIP_PAPEL SET SG_ATIVO = 'S', DT_ATUALIZACAO = SYSDATETIME() WHERE ID_PAPEL = @id", { id: P.int(p.ID_PAPEL) }); inc++; }
         }
         for (const [k, p] of existe) {
@@ -782,8 +855,13 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
       const novo = r.recordset[0].ID, prm = { novo: P.int(novo), origem: P.int(atual.ID_CICLO) };
       await q(`INSERT PM.AIP_CICLO_SITE (ID_CICLO, ID_SITE, SG_ATIVA, NM_AREA, NM_RESPONSAVEL_AREA, DS_EXCECAO, SG_EXCECAO_VER)
         SELECT @novo, ID_SITE, SG_ATIVA, NM_AREA, NM_RESPONSAVEL_AREA, DS_EXCECAO, SG_EXCECAO_VER FROM PM.AIP_CICLO_SITE WHERE ID_CICLO = @origem`, prm);
-      await q(`INSERT PM.AIP_PAPEL (ID_CICLO, CD_MATRICULA, TP_GRUPO, ID_SITE)
-        SELECT @novo, CD_MATRICULA, TP_GRUPO, ID_SITE FROM PM.AIP_PAPEL WHERE ID_CICLO = @origem AND SG_ATIVO = 'S'`, prm);
+      await q(`INSERT PM.AIP_NIVEL_APROVACAO (ID_CICLO, NO_NIVEL, NM_AREA_APROVADORA, DS_NIVEIS_UNIDADE, SG_ATIVO, CD_MATRICULA)
+        SELECT @novo, NO_NIVEL, NM_AREA_APROVADORA, DS_NIVEIS_UNIDADE, SG_ATIVO, @mat FROM PM.AIP_NIVEL_APROVACAO WHERE ID_CICLO = @origem`, { ...prm, mat: P.vc(ctx.quem) });
+      await q(`INSERT PM.AIP_PAPEL (ID_CICLO, CD_MATRICULA, TP_GRUPO, ID_SITE, ID_NIVEL_APROVACAO)
+        SELECT @novo, p.CD_MATRICULA, p.TP_GRUPO, p.ID_SITE, nn.ID_NIVEL_APROVACAO FROM PM.AIP_PAPEL p
+        LEFT JOIN PM.AIP_NIVEL_APROVACAO na ON na.ID_NIVEL_APROVACAO = p.ID_NIVEL_APROVACAO
+        LEFT JOIN PM.AIP_NIVEL_APROVACAO nn ON nn.ID_CICLO = @novo AND nn.NO_NIVEL = na.NO_NIVEL
+        WHERE p.ID_CICLO = @origem AND p.SG_ATIVO = 'S'`, prm);
       await q(`INSERT PM.AIP_META (ID_CICLO, CD_NIVEL, NO_META, NM_TITULO, TP_META, TP_ORIENTACAO, VL_PESO)
         SELECT @novo, CD_NIVEL, NO_META, NM_TITULO, TP_META, TP_ORIENTACAO, VL_PESO FROM PM.AIP_META WHERE ID_CICLO = @origem AND SG_ATIVA = 'S'`, prm);
       // Origem (meta do COO) refeita entre as metas do novo ciclo, pelo nível e número

@@ -22,21 +22,32 @@ insert into aip_meta (id_ciclo, cd_nivel, no_meta, nm_titulo, tp_meta, tp_orient
 
 insert into aip_meta_peso (id_meta, id_site, vl_peso) values (2, 4, 10), (2, 5, 10), (3, 5, 5);
 
-insert into aip_papel (id_ciclo, cd_matricula, tp_grupo, id_site, sg_ativo, dt_atualizacao) values
- (2, 'C410385', 'CONTRIBUIDOR', 5, 'S', '2026-10-02 08:40-03'),
- (2, 'C410459', 'APROVACAO', null, 'S', '2026-10-02 08:45-03'),
- (2, 'C410644', 'ADMIN', null, 'S', '2026-09-20 10:30-03');
+insert into aip_nivel_aprovacao (id_ciclo, no_nivel, nm_area_aprovadora, ds_niveis_unidade, sg_ativo, cd_matricula, dt_atualizacao) values
+ (2, 1, 'Área reguladora das metas', null, 'S', 'C410644', '2026-10-01 09:00-03'),
+ (2, 2, 'Diretor das Business Units', '4', 'S', 'C410644', '2026-10-01 09:05-03'),
+ (2, 3, 'Diretor COO', '4', 'S', 'C410644', '2026-10-01 09:10-03');
 
-insert into aip_goal_card (cd_goal_card, id_meta, id_site, tp_estado, no_versao_oficial, ds_rascunho, cd_matricula, dt_atualizacao) values
- ('GC-ONT-04', 2, 5, 'EM_REVISAO', null, '{"unit": "%", "ruler": {"min": 95, "meta": 100, "exc": 105}}', 'C410459', '2026-11-18 15:20-03'),
- ('GC-ONP-04', 2, 4, 'APROVADO', 1, null, 'C410459', '2026-11-10 11:00-03'),
- ('GC-ONT-05', 3, 5, 'RASCUNHO', null, '{"objective": "Embed chronic unease as a leadership routine", "unit": "nº de marcos"}', 'C410385', '2026-11-19 10:12-03');
+insert into aip_papel (id_ciclo, cd_matricula, tp_grupo, id_site, id_nivel_aprovacao, sg_ativo, dt_atualizacao) values
+ (2, 'C410385', 'CONTRIBUIDOR', 5, null, 'S', '2026-10-02 08:40-03'),
+ (2, 'C410459', 'APROVACAO', null, 1, 'S', '2026-10-02 08:45-03'),
+ (2, 'C410500', 'APROVACAO', 4, 2, 'S', '2026-10-02 08:50-03'),
+ (2, 'C410644', 'ADMIN', null, null, 'S', '2026-09-20 10:30-03');
+
+insert into aip_goal_card (cd_goal_card, id_meta, id_site, tp_estado, no_versao_oficial, id_nivel_aprovacao, ds_rascunho, cd_matricula, dt_atualizacao) values
+ ('GC-ONT-04', 2, 5, 'EM_REVISAO', null, 1, '{"unit": "%", "ruler": {"min": 95, "meta": 100, "exc": 105}}', 'C410459', '2026-11-18 15:20-03'),
+ ('GC-ONP-04', 2, 4, 'APROVADO', 1, null, null, 'C410459', '2026-11-10 11:00-03'),
+ ('GC-ONT-05', 3, 5, 'RASCUNHO', null, null, '{"objective": "Embed chronic unease as a leadership routine", "unit": "nº de marcos"}', 'C410385', '2026-11-19 10:12-03');
 
 insert into aip_goal_card_versao (id_goal_card, no_versao, tp_motivo, ds_campos, dt_versao, cd_matricula_autor, tp_decisao, ds_comentario_decisao, ds_revisao_secoes, dt_decisao, cd_matricula_decisao) values
  (1, 1, 'SUBMISSAO', '{"objective": "Deliver the production budget for the year", "unit": "t", "ruler": {"min": 95, "meta": 100, "exc": 105}}', '2026-11-13 09:40-03', 'C410385',
   'DEVOLVIDO', 'Use the same unit as the COO scorecard (%).', '{"OBJECTIVE": "OK", "UNIT": "AJUSTAR", "RULER": "AJUSTAR"}', '2026-11-18 15:20-03', 'C410459'),
  (2, 1, 'SUBMISSAO', '{"objective": "Deliver the production budget for the year", "unit": "%", "ruler": {"min": 95, "meta": 100, "exc": 105}}', '2026-11-05 16:10-03', 'C410200',
   'APROVADO', null, '{"OBJECTIVE": "OK", "UNIT": "OK", "RULER": "OK"}', '2026-11-10 11:00-03', 'C410459');
+
+insert into aip_decisao_nivel (id_versao, id_nivel_aprovacao, tp_decisao, ds_comentario_decisao, ds_revisao_secoes, cd_matricula_decisao, dt_decisao) values
+ (1, 1, 'DEVOLVIDO', 'Use the same unit as the COO scorecard (%).', '{"OBJECTIVE": "OK", "UNIT": "AJUSTAR", "RULER": "AJUSTAR"}', 'C410459', '2026-11-18 15:20-03'),
+ (2, 1, 'APROVADO', null, '{"OBJECTIVE": "OK", "UNIT": "OK", "RULER": "OK"}', 'C410459', '2026-11-08 10:00-03'),
+ (2, 2, 'APROVADO', null, '{"OBJECTIVE": "OK", "UNIT": "OK", "RULER": "OK"}', 'C410500', '2026-11-10 11:00-03');
 
 insert into aip_evento_log (id_ciclo, tp_evento, dt_evento, cd_matricula, tp_grupo, id_goal_card, cd_secao, ds_comentario, id_evento_pai, ds_antes, ds_depois) values
  (1, 'CICLO_FECHADO', '2026-01-30 18:00-03', 'C410644', 'ADMIN', null, null, null, null, '{"status": "ABERTO"}', '{"status": "FECHADO"}'),

@@ -38,6 +38,9 @@ DECLARE @CICLO INT = SCOPE_IDENTITY();
 INSERT PM.AIP_META (ID_CICLO, CD_NIVEL, NO_META, NM_TITULO, TP_META, TP_ORIENTACAO)
 VALUES (@CICLO, 'BU', 0, N'COO''s Scorecard Result', 'FORMULA', 'MAIOR');
 
+-- Nível 1 de aprovação (D-53): o administrador cadastra os demais em Administração › Níveis de aprovação
+INSERT PM.AIP_NIVEL_APROVACAO (ID_CICLO, NO_NIVEL, NM_AREA_APROVADORA, CD_MATRICULA) VALUES (@CICLO, 1, N'Área reguladora das metas', @ADMIN1);
+
 -- Administradores
 INSERT PM.AIP_PAPEL (ID_CICLO, CD_MATRICULA, TP_GRUPO) VALUES (@CICLO, @ADMIN1, 'ADMIN'), (@CICLO, @ADMIN2, 'ADMIN');
 

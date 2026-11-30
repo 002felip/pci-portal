@@ -148,6 +148,14 @@ const ehAprovador = (papeis) => papeis.some((p) => ['aprovador', 'pci_coo', 'adm
 const contribuidorDe = (papeis, sigla) => papeis.some((p) => ['contribuidor', 'ponto_focal'].includes(p.papel) && p.bu === sigla);
 // Edição (AC-05): contribuidor da BU do card, aprovador ou administrador
 const ehAdmin = (papeis) => papeis.some((p) => p.papel === 'admin');
+// Aprovação por nível (D-53): o card aguarda em um nível; decide quem aprova nesse nível (e, se limitado, naquela BU). O administrador vê e decide
+// em qualquer nível. Sem nível no card (dados antigos/exemplos), qualquer aprovador.
+function direcionadoA(card, papeis) {
+  if (papeis.some((p) => p.papel === 'admin' || p.papel === 'pci_coo')) return true;
+  const n = card.nivelAprov;
+  if (!n) return ehAprovador(papeis);
+  return papeis.some((p) => p.papel === 'aprovador' && (p.nivel == null || p.nivel === n.id) && (p.unidade == null || p.unidade === card.bu.sigla));
+}
 const podeEditar = (papeis, sigla) => ehAprovador(papeis) || contribuidorDe(papeis, sigla);
 const LIMITE_COMENTARIO = 10; // RN-08/RN-09 (limite definido na aplicação)
 const MAX_COMENTARIO = 2000;  // tamanho máximo de um comentário de seção
@@ -155,14 +163,14 @@ const SECOES_CARD = ['objective', 'formula', 'unit', 'ruler', 'area', 'evidence'
 const IDADES = ['todas', '3', '5']; // filtro de idade da T14: todas, há 3+ ou 5+ dias úteis na fila
 
 // T14 Aprovações: fila do grupo de aprovação a partir da lista de cards (mesma fonte do Painel, CA-15)
-function filaAprovacao(cards, filtro, hoje, podeDecidirCard) {
+function filaAprovacao(cards, filtro, hoje, podeDecidirCard, direciona) {
   const f = filtro || {};
   const min = f.idade && f.idade !== 'todas' ? Number(f.idade) : 0;
-  const pend = cards.filter((c) => c.estado === 'em_aprovacao' && !c.consolidado);
+  const pend = cards.filter((c) => c.estado === 'em_aprovacao' && !c.consolidado && (!direciona || direciona(c)));
   const itens = pend
     .filter((c) => (!f.pais || c.bu.pais === f.pais) && (!f.bu || c.bu.sigla === f.bu))
     .map((c) => ({ card: c.card, bu: c.bu, meta: c.meta, versao: c.versao, desde: c.desde, idade: diasUteisEntre(c.desde, hoje),
-      resubmissao: (c.versao || 0) > 1, contribuidor: c.contribuidor || null, podeDecidir: podeDecidirCard(c) }))
+      resubmissao: (c.versao || 0) > 1, contribuidor: c.contribuidor || null, nivelAprov: c.nivelAprov || null, podeDecidir: podeDecidirCard(c) }))
     .filter((it) => it.idade >= min)
     .sort((a, b) => b.idade - a.idade || a.card.localeCompare(b.card));
   return { itens, total: pend.length };
@@ -209,7 +217,7 @@ function modoDoCard(card, papeis) {
 // Quem pode decidir (fila de aprovação): grupo de aprovação, card Em aprovação, sem ter editado ou submetido o card (RN-12)
 function podeDecidir(card, papeis, nomeUsuario) {
   const editou = podeEditar(papeis, card.bu.sigla) && (card.editores || []).includes(nomeUsuario);
-  return ehAprovador(papeis) && card.estado === 'em_aprovacao' && !editou;
+  return ehAprovador(papeis) && card.estado === 'em_aprovacao' && !editou && direcionadoA(card, papeis);
 }
 
 // Linha do tempo do card: rascunho → submissão (vN) → decisão
@@ -218,13 +226,18 @@ function linhaDoCard(card) {
   const sub = card.estado !== 'rascunho';
   ev.push({ id: 'submetido', feito: sub, quando: sub ? card.desde : null, versao: card.versao, quem: card.submetidoPor });
   const decidido = ['aprovado', 'negado', 'em_revisao'].includes(card.estado);
-  ev.push({ id: 'em_aprovacao', feito: sub, atual: card.estado === 'em_aprovacao' });
-  ev.push({ id: card.estado === 'negado' ? 'negado' : card.estado === 'em_revisao' ? 'em_revisao' : 'aprovado', feito: decidido, quando: decidido ? card.desde : null });
+  // Um passo por nível de aprovação do ciclo que vale para a unidade (D-53); sem níveis cadastrados, o passo único de antes
+  const niveis = card.niveisAprov || [];
+  if (niveis.length) {
+    niveis.forEach((n) => ev.push({ id: 'nivel', nivel: n.no, nome: n.nome, feito: n.decisao === 'aprovado', devolvido: n.decisao === 'devolvido', quem: n.quem, quando: n.quando,
+      atual: card.estado === 'em_aprovacao' && !!card.nivelAprov && card.nivelAprov.id === n.id }));
+  } else ev.push({ id: 'em_aprovacao', feito: sub, atual: card.estado === 'em_aprovacao' });
+  ev.push({ id: card.estado === 'negado' ? 'negado' : card.estado === 'em_revisao' ? 'em_revisao' : 'aprovado', feito: card.estado === 'aprovado', quando: card.estado === 'aprovado' ? card.desde : null });
   return ev;
 }
 
 // ── T11 Configuração do ciclo (só o administrador, §7.1) ──
-const ABAS_CONFIG = ['ciclo', 'bus', 'grupos', 'metas', 'parametros', 'excecoes'];
+const ABAS_CONFIG = ['ciclo', 'bus', 'niveis', 'grupos', 'metas', 'parametros', 'excecoes'];
 const MAX_EXCECAO = 2000; // tamanho máximo de um texto de exceções e considerações
 const GRUPOS = ['contribuidor', 'aprovacao', 'admin'];
 const dataValida = (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) && !Number.isNaN(Date.parse(v));
@@ -304,6 +317,17 @@ function validarConfiguracao(aba, dados, base, hoje = new Date()) {
     somaPesosPorNivel(d.metasNivel, niveis, unidades, bus, d.org || base.org).filter((x) => x.soma !== x.total)
       .forEach((x) => erros.push({ campo: 'pesos', codigo: 'RN16', aviso: x.soma < x.total, nivel: x.nivel, unidade: x.unidade, soma: x.soma, total: x.total })); // abaixo do total é aviso (grava parcial); acima do total bloqueia
   }
+  // Níveis de aprovação do ciclo (D-53): ordem 1..N sem buracos, nome obrigatório, níveis de unidade 1 a 9
+  if (aba === 'niveis') {
+    const lista = d.niveis || [];
+    lista.forEach((n, i) => {
+      if (!String(n.nome || '').trim()) erros.push({ campo: `niveis.${i}.nome`, codigo: 'OBRIGATORIO' });
+      else if (String(n.nome).length > 100) erros.push({ campo: `niveis.${i}.nome`, codigo: 'TAMANHO' });
+      if (Number(n.no) !== i + 1) erros.push({ campo: `niveis.${i}.no`, codigo: 'ORDEM' });
+      if (n.unidades != null && !(Array.isArray(n.unidades) && n.unidades.every((u) => Number.isInteger(Number(u)) && u >= 1 && u <= 9))) erros.push({ campo: `niveis.${i}.unidades`, codigo: 'UNIDADES' });
+    });
+    if (!lista.some((n) => n.ativo !== false)) erros.push({ campo: 'niveis', codigo: 'SEM_NIVEL', aviso: true }); // sem nível ativo, ninguém submete
+  }
   if (aba === 'grupos') {
     const siglas = base.bus.map((b) => b.sigla).concat((d.bus || []).map((b) => b.sigla));
     (d.membros || []).forEach((m, i) => {
@@ -311,6 +335,12 @@ function validarConfiguracao(aba, dados, base, hoje = new Date()) {
       if (!GRUPOS.includes(m.grupo)) erros.push({ campo: `membros.${i}.grupo`, codigo: 'GRUPO' });
       const precisaBu = m.grupo === 'contribuidor';
       if (precisaBu && !siglas.includes(m.bu)) erros.push({ campo: `membros.${i}.bu`, codigo: 'BU' });
+      // Aprovação: o nível é obrigatório e precisa existir no ciclo (D-53); a BU é opcional (vazio = todas)
+      if (m.grupo === 'aprovacao') {
+        const nos = (base.niveisAprov || []).map((n) => n.no).concat((d.niveis || []).map((n) => Number(n.no)));
+        if (!nos.includes(Number(m.nivel))) erros.push({ campo: `membros.${i}.nivel`, codigo: 'NIVEL_APROVACAO' });
+        if (m.bu && !siglas.includes(m.bu)) erros.push({ campo: `membros.${i}.bu`, codigo: 'BU' });
+      }
     });
     if (!(d.membros || []).some((m) => m.grupo === 'aprovacao')) erros.push({ campo: 'membros', codigo: 'SEM_APROVADOR', aviso: true }); // pode salvar sem aprovadores (D-45)
     if (!(d.membros || []).some((m) => m.grupo === 'admin')) erros.push({ campo: 'membros', codigo: 'SEM_ADMIN' });
@@ -580,6 +610,7 @@ function criarAipGoalsRouter({ dados, agora = () => new Date() } = {}) {
       const card = await lerCard(req, res, ctx.hoje); if (!card) return;
       if (!ehAprovador(ctx.papeis)) return negar(res, ctx, 'Decisão restrita ao grupo de aprovação.', `tentou decidir ${card.card} sem ser do grupo de aprovação`);
       if (card.estado !== 'em_aprovacao') return res.status(409).json({ error: 'O card não está em aprovação.', codigo: 'ESTADO' });
+      if (!direcionadoA(card, ctx.papeis)) return negar(res, ctx, 'Este card aguarda a aprovação de outro nível.', `tentou decidir ${card.card} fora do seu nível de aprovação`);
       if (!podeDecidir(card, ctx.papeis, ctx.quem)) return res.status(403).json({ error: 'Quem editou ou submeteu o card não decide (RN-12).', codigo: 'RN12' });
       const erros = validarDecisao(req.body);
       if (erros.length) return res.status(400).json({ error: 'Decisão incompleta.', codigo: 'VALIDACAO', erros });
@@ -614,7 +645,7 @@ function criarAipGoalsRouter({ dados, agora = () => new Date() } = {}) {
       // Na fila, RN-12 pelo autor da versão em aprovação (a decisão confere todos os editores do card)
       const decide = (c) => podeDecidir({ ...c, editores: c.editores || [] }, ctx.papeis, ctx.quem);
       res.json({ ciclo: base.ciclo, parametros: { diasParado: base.parametros.diasParado, minComentario: LIMITE_COMENTARIO, maxComentario: MAX_COMENTARIO },
-        filtro, ...filaAprovacao(base.cards, filtro, ctx.hoje, decide), atualizadoEm: ctx.hoje.toISOString(), ...marca() });
+        filtro, ...filaAprovacao(base.cards, filtro, ctx.hoje, decide, (c) => direcionadoA(c, ctx.papeis)), atualizadoEm: ctx.hoje.toISOString(), ...marca() });
     } catch (err) { falha(res, '/aprovacoes', err, 'Não foi possível carregar a fila de aprovação.'); }
   });
 
@@ -716,4 +747,4 @@ function criarAipGoalsRouter({ dados, agora = () => new Date() } = {}) {
   return router;
 }
 
-module.exports = { LIMITES_CAMPO, camposLongos, validarNovoCiclo, filaAprovacao, IDADES, MAX_COMENTARIO, criarAipGoalsRouter, camposObrigatorios, validarDecisao, modoDoCard, podeDecidir, linhaDoCard, ehAprovador, contribuidorDe, ehAdmin, podeEditar, OBRIGATORIOS, LIMITE_COMENTARIO, agregarPainel, agregarMetas, agregarDesdobramento, diasUteisEntre, ESTADOS, validarConfiguracao, somaPesosPorNivel, unidadesAtivas, ABAS_CONFIG, GRUPOS, dataValida, filtrarEventos, TIPOS_EVENTO, SECOES_LOG, PERIODOS };
+module.exports = { direcionadoA, validarConfiguracao, LIMITES_CAMPO, camposLongos, validarNovoCiclo, filaAprovacao, IDADES, MAX_COMENTARIO, criarAipGoalsRouter, camposObrigatorios, validarDecisao, modoDoCard, podeDecidir, linhaDoCard, ehAprovador, contribuidorDe, ehAdmin, podeEditar, OBRIGATORIOS, LIMITE_COMENTARIO, agregarPainel, agregarMetas, agregarDesdobramento, diasUteisEntre, ESTADOS, validarConfiguracao, somaPesosPorNivel, unidadesAtivas, ABAS_CONFIG, GRUPOS, dataValida, filtrarEventos, TIPOS_EVENTO, SECOES_LOG, PERIODOS };

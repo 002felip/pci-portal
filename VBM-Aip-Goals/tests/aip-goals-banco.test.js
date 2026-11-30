@@ -40,7 +40,7 @@ function bancoSimulado(papeis = [{ TP_GRUPO: 'ADMIN', NM_SITE: null }]) {
     if (/FROM PM\.AIP_PAPEL p LEFT JOIN/.test(sql)) return rs([{ CD_MATRICULA: 'C1', TP_GRUPO: 'ADMIN', NM_SITE: null }, { CD_MATRICULA: 'C2', TP_GRUPO: 'CONTRIBUIDOR', NM_SITE: 'Salobo' }]);
     if (/OUTER APPLY/.test(sql)) return rs([
       { ID_GOAL_CARD: 1, CD_GOAL_CARD: 'GC-SAL-00', TP_ESTADO: 'RASCUNHO', TEM_RASCUNHO: 0, CD_MATRICULA: 'C1', DT_ATUALIZACAO: new Date('2026-11-23T13:00:00Z'), ID_SITE: 11, NO_META: 0, NM_TITULO: "COO's Scorecard Result", TP_META: 'FORMULA', TP_ORIENTACAO: 'MAIOR', NM_SITE: 'Salobo', NM_PAIS: 'Brasil', VL_PESO: 40, NO_VERSAO: null },
-      { ID_GOAL_CARD: 2, CD_GOAL_CARD: 'GC-SAL-01', TP_ESTADO: 'EM_APROVACAO', CD_MATRICULA: 'C2', DT_ATUALIZACAO: new Date('2026-11-20T13:00:00Z'), ID_SITE: 11, NO_META: 1, NM_TITULO: 'BU Working Capital', TP_META: 'FORMULA', TP_ORIENTACAO: 'MENOR', NM_SITE: 'Salobo', NM_PAIS: 'Brasil', VL_PESO: 60, NO_VERSAO: 2, DT_VERSAO: new Date('2026-11-18T12:00:00Z'), CD_MATRICULA_AUTOR: 'C2', DT_DECISAO: null },
+      { ID_GOAL_CARD: 2, CD_GOAL_CARD: 'GC-SAL-01', TP_ESTADO: 'EM_APROVACAO', ID_NIVEL_APROVACAO: 1, NO_NIVEL_APROV: 1, NM_AREA_APROVADORA: 'Área reguladora das metas', NO_NIVEL_UN: 4, CD_MATRICULA: 'C2', DT_ATUALIZACAO: new Date('2026-11-20T13:00:00Z'), ID_SITE: 11, NO_META: 1, NM_TITULO: 'BU Working Capital', TP_META: 'FORMULA', TP_ORIENTACAO: 'MENOR', NM_SITE: 'Salobo', NM_PAIS: 'Brasil', VL_PESO: 60, NO_VERSAO: 2, DT_VERSAO: new Date('2026-11-18T12:00:00Z'), CD_MATRICULA_AUTOR: 'C2', DT_DECISAO: null },
     ]);
     if (/FROM PM\.AIP_META m LEFT JOIN PM\.AIP_META o/.test(sql)) return rs([
       { ID_META: 100, CD_NIVEL: 'BU', NO_META: 0, NM_TITULO: "COO's Scorecard Result", TP_META: 'FORMULA', TP_ORIENTACAO: 'MAIOR', VL_PESO: null, SG_ATIVA: 'S' },
@@ -49,7 +49,7 @@ function bancoSimulado(papeis = [{ TP_GRUPO: 'ADMIN', NM_SITE: null }]) {
       { ID_META: 301, CD_NIVEL: 'CEO', NO_META: 1, NM_TITULO: 'Safety', TP_META: 'FORMULA', TP_ORIENTACAO: 'MAIOR', VL_PESO: 100, SG_ATIVA: 'S' },
     ]);
     if (/SELECT mp\.ID_META, mp\.ID_SITE, mp\.VL_PESO/.test(sql)) return rs([{ ID_META: 101, ID_SITE: 11, VL_PESO: 60 }, { ID_META: 101, ID_SITE: 12, VL_PESO: 60 }]);
-    if (/gc\.CD_GOAL_CARD = @cd/.test(sql)) return rs(p.cd[1] === 'GC-SAL-01' ? [{ ID_GOAL_CARD: 2, CD_GOAL_CARD: 'GC-SAL-01', TP_ESTADO: 'EM_APROVACAO', DS_RASCUNHO: null, CD_MATRICULA: 'C2', DT_ATUALIZACAO: new Date('2026-11-20T13:00:00Z'), ID_SITE: 11,
+    if (/gc\.CD_GOAL_CARD = @cd/.test(sql)) return rs(p.cd[1] === 'GC-SAL-01' ? [{ ID_GOAL_CARD: 2, CD_GOAL_CARD: 'GC-SAL-01', TP_ESTADO: 'EM_APROVACAO', ID_NIVEL_APROVACAO: 1, NO_NIVEL_APROV: 1, NM_AREA_APROVADORA: 'Área reguladora das metas', NO_NIVEL_UN: 4, DS_RASCUNHO: null, CD_MATRICULA: 'C2', DT_ATUALIZACAO: new Date('2026-11-20T13:00:00Z'), ID_SITE: 11,
       ID_META: 101, NO_META: 1, NM_TITULO: 'BU Working Capital', TP_META: 'FORMULA', TP_ORIENTACAO: 'MENOR', NM_SITE: 'Salobo', NM_PAIS: 'Brasil', NM_AREA: 'Diretoria Executiva', NM_RESPONSAVEL_AREA: 'Fernanda Lacerda', DS_EXCECAO: 'Força maior excluída.', SG_EXCECAO_VER: 'S', VL_PESO: 60 }] : []);
     if (/FROM PM\.AIP_GOAL_CARD_VERSAO WHERE ID_GOAL_CARD = @id ORDER BY NO_VERSAO$/.test(sql)) return rs([
       { ID_VERSAO: 1, NO_VERSAO: 1, TP_MOTIVO: 'SUBMISSAO', DS_CAMPOS: JSON.stringify({ ...CAMPOS, formula: 'F0' }), DT_VERSAO: new Date('2026-11-10T12:00:00Z'), CD_MATRICULA_AUTOR: 'C2',
@@ -59,6 +59,12 @@ function bancoSimulado(papeis = [{ TP_GRUPO: 'ADMIN', NM_SITE: null }]) {
       { ID_EVENTO: 6, DT_EVENTO: new Date('2026-11-13T12:00:00Z'), CD_MATRICULA: 'C2', TP_GRUPO: 'CONTRIBUIDOR', CD_SECAO: 'formula', DS_COMENTARIO: 'ok', ID_EVENTO_PAI: 5 }]);
     if (/FROM PM\.AIP_EVENTO_LOG e/.test(sql)) return rs([{ ID_EVENTO: 9, TP_EVENTO: 'SUBMISSAO', DT_EVENTO: new Date('2026-11-18T12:00:00Z'), CD_MATRICULA: 'C2', TP_GRUPO: 'CONTRIBUIDOR', CD_SECAO: null, DS_COMENTARIO: 'resubmeteu como v2', CD_GOAL_CARD: 'GC-SAL-01', NO_META: 1, NM_TITULO: 'BU Working Capital', NM_SITE: 'Salobo' },
       { ID_EVENTO: 1, TP_EVENTO: 'CICLO_ABERTO', DT_EVENTO: new Date('2026-11-02T12:00:00Z'), CD_MATRICULA: 'C1', TP_GRUPO: 'ADMIN', CD_SECAO: 'ciclo', DS_COMENTARIO: 'abriu', DS_DEPOIS: 'Aberto' }]);
+    // Níveis de aprovação do ciclo (D-53): um único nível, a Área reguladora das metas
+    if (/SELECT na\.\*, \(SELECT COUNT/.test(sql)) return rs([{ ID_NIVEL_APROVACAO: 1, NO_NIVEL: 1, NM_AREA_APROVADORA: 'Área reguladora das metas', DS_NIVEIS_UNIDADE: null, SG_ATIVO: 'S', APROVADORES: 1, AGUARDANDO: 1, DECISOES: 0 }]);
+    if (/SELECT na\.ID_NIVEL_APROVACAO, na\.NO_NIVEL, na\.NM_AREA_APROVADORA, d\.TP_DECISAO/.test(sql)) return rs([{ ID_NIVEL_APROVACAO: 1, NO_NIVEL: 1, NM_AREA_APROVADORA: 'Área reguladora das metas', TP_DECISAO: null }]);
+    if (/SELECT TOP \(1\) na\.ID_NIVEL_APROVACAO FROM/.test(sql)) return rs([{ ID_NIVEL_APROVACAO: 1 }]);
+    if (/SELECT TOP \(1\) na\.ID_NIVEL_APROVACAO, na\.NM_AREA_APROVADORA/.test(sql)) return rs([]); // não há nível seguinte: a aprovação é final
+    if (/SELECT ID_NIVEL_APROVACAO, NO_NIVEL FROM PM\.AIP_NIVEL_APROVACAO WHERE ID_CICLO/.test(sql)) return rs([{ ID_NIVEL_APROVACAO: 1, NO_NIVEL: 1 }]);
     if (/COUNT\(\*\) AS N/.test(sql)) return rs([{ ID_SITE: 11, N: 1 }]);
     if (/^SELECT \* FROM PM\.UNIDADE_ORGANIZACIONAL/.test(sql)) return rs(UNIDADES);
     if (/^SELECT ID_UNIDADE_ORGANIZACIONAL AS ID_SITE, NM_UNIDADE_ORGANIZACIONAL AS NM_SITE FROM PM\.UNIDADE_ORGANIZACIONAL$/.test(sql)) return rs(UNIDADES.map((u) => ({ ID_SITE: u.ID_UNIDADE_ORGANIZACIONAL, NM_SITE: u.NM_UNIDADE_ORGANIZACIONAL })));
@@ -163,8 +169,8 @@ test('banco: gravações — submeter, decidir (ajustes viram comentários), gru
   assert.deepStrictEqual(ev, [['DECISAO', 'ruler'], ['COMENTARIO', 'ruler']]);
   log.length = 0;
   const base = await fonte.configuracao(HOJE);
-  await fonte.salvarConfiguracao('grupos', { membros: [{ matricula: 'C1', grupo: 'admin', bu: null }, { matricula: 'C3', grupo: 'aprovacao', bu: null }] }, ctx, base);
-  assert.ok(log.some((x) => /INSERT PM\.AIP_PAPEL/.test(x.sql) && x.p.mat[1] === 'C3' && x.p.grupo[1] === 'APROVACAO'));
+  await fonte.salvarConfiguracao('grupos', { membros: [{ matricula: 'C1', grupo: 'admin', bu: null }, { matricula: 'C3', grupo: 'aprovacao', bu: null, nivel: 1 }] }, ctx, base);
+  assert.ok(log.some((x) => /INSERT PM\.AIP_PAPEL/.test(x.sql) && x.p.mat[1] === 'C3' && x.p.grupo[1] === 'APROVACAO' && x.p.nivel[1] === 1));
   assert.ok(log.some((x) => /SG_ATIVO = 'N'/.test(x.sql) && x.p.id[1] === 2)); // C2 saiu do grupo
   log.length = 0;
   // Rascunho só com edição salva (D-52): ficha toda vazia grava DS_RASCUNHO nulo; com texto, grava
@@ -236,4 +242,26 @@ test('router com a fonte do banco: sem identidade 401; sem ciclo 409; respostas 
     assert.strictEqual(r.status, 409);
     assert.strictEqual((await r.json()).codigo, 'SEM_CICLO');
   } finally { s2.close(); }
+});
+
+test('banco: níveis de aprovação por ciclo (D-53) — leitura, gravação e decisão no nível do card', async () => {
+  const { fonte, log } = bancoSimulado();
+  const ctx = { quem: 'C1', nome: 'Ana Ribeiro', papeis: [{ papel: 'admin' }] };
+  const base = await fonte.configuracao(HOJE);
+  assert.deepStrictEqual(base.niveisAprov.map((n) => [n.no, n.nome, n.unidades, n.ativo, n.aprovadores, n.aguardando]), [[1, 'Área reguladora das metas', null, true, 1, 1]]);
+  // O Goal Card em aprovação mostra o nível em que aguarda e um passo por nível do fluxo
+  const gc = await fonte.goalCard('GC-SAL-01', HOJE);
+  assert.deepStrictEqual([gc.nivelAprov.no, gc.nivelAprov.nome], [1, 'Área reguladora das metas']);
+  assert.strictEqual(gc.niveisAprov.length, 1);
+  // Gravar níveis: o nível 1 é atualizado e o 2 entra, limitado às BUs (unidade nível 4)
+  log.length = 0;
+  await fonte.salvarConfiguracao('niveis', { niveis: [{ no: 1, nome: 'Área reguladora das metas', unidades: null, ativo: true }, { no: 2, nome: 'Diretor COO', unidades: [4], ativo: true }] }, ctx, base);
+  const gravados = log.filter((x) => /AIP_NIVEL_APROVACAO/.test(x.sql) && x.p.no).map((x) => [x.p.no[1], x.p.nome[1], x.p.un[1]]);
+  assert.deepStrictEqual(gravados, [[1, 'Área reguladora das metas', null], [2, 'Diretor COO', '4']]);
+  // Aprovar no último nível fecha a versão (aprovada) e libera o card do nível
+  log.length = 0;
+  const r = await fonte.decidir(gc, { decisao: 'aprovar' }, ctx);
+  assert.strictEqual(r.estado, 'aprovado');
+  assert.ok(log.some((x) => /INSERT PM\.AIP_DECISAO_NIVEL/.test(x.sql) && x.p.dec[1] === 'APROVADO' && x.p.nivel[1] === 1));
+  assert.ok(log.some((x) => /SET TP_DECISAO = @dec/.test(x.sql) && x.p.dec[1] === 'APROVADO')); // última decisão: versão oficial
 });

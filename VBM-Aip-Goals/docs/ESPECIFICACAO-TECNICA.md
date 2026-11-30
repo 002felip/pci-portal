@@ -16,7 +16,7 @@ O AIP Goals é a aplicação do portal-pci que leva cada meta de AIP das BUs de 
 
 | Fase | Escopo |
 | --- | --- |
-| MVP | Configuração do ciclo (T11); preenchimento do Goal Card com campos obrigatórios (T04); aprovação em nível único com revisão por seção (T14); versões imutáveis e comparação (T06); Action Log e comentários (T07); notificações; painel do ciclo (T02) e metas da BU (T03) |
+| MVP | Configuração do ciclo (T11); preenchimento do Goal Card com campos obrigatórios (T04); aprovação por níveis do ciclo (D-53) com revisão por seção (T14); versões imutáveis e comparação (T06); Action Log e comentários (T07); notificações; painel do ciclo (T02) e metas da BU (T03) |
 | Fase 2 (Q2–Q4) | Change Request de meta aprovada |
 | Fase 3 (Q2–Q4) | Envio e validação de evidências |
 | Backlog | Visão entre BUs, painel de calibração, digest diário, Teams, tradução assistida do conteúdo |
@@ -53,8 +53,8 @@ O AIP Goals é a aplicação do portal-pci que leva cada meta de AIP das BUs de 
 | RN-02 | Meta criada | Título, peso e tipo vêm do desdobramento do COO; só o administrador edita |
 | RN-03 | Ponto focal clica em Submeter com campo obrigatório vazio | Submissão bloqueada; campos que faltam destacados (cliente e servidor) |
 | RN-04 | Submissão aceita | Gera versão vN imutável; card vai a Em aprovação e entra na fila do grupo de aprovação, que é notificado |
-| RN-05 | Aprovação em nível único | Não há aprovação intermediária na BU; a decisão do grupo de aprovação é final |
-| RN-06 | Qualquer membro do grupo de aprovação decide | A decisão vale para o grupo; o card sai da fila dos demais; o log registra quem decidiu |
+| RN-05 | Aprovação por níveis do ciclo (D-53) | O card passa pelos níveis cadastrados na Administração, em ordem, só os que valem para o tipo da unidade; só a aprovação do último nível é final. Não há aprovação intermediária na BU |
+| RN-06 | Qualquer aprovador do nível do card decide | A decisão vale para o nível (e a BU, se o aprovador for limitado a uma); o card sai da fila dos demais e segue ao próximo nível; o log registra quem decidiu e o nível |
 | RN-07 | Aprovação | vN vira a versão oficial; card travado para todos os perfis, salvo a reabertura da RN-17 |
 | RN-08 | Devolução | Exige comentário com no mínimo 10 caracteres e ao menos uma seção marcada Ajustar |
 | RN-09 | Negação | Exige justificativa com no mínimo 10 caracteres; estado final |
@@ -76,17 +76,17 @@ Limites (definidos na aplicação, fora do banco e da tela de Administração): 
 | --- | --- | --- |
 | Rascunho / Draft | Em preenchimento; só aparece como Rascunho depois que o ponto focal faz algo na ficha (salva um rascunho). O card recém-criado, sem nenhuma ação, mostra "—" na coluna Status da AIP BU's (D-49) | Pontos focais da BU |
 | Resultado consolidado (meta nº 0) | Sem ficha e sem estado próprio (D-50): mostra traço e vira Aprovado quando todas as outras metas da unidade estão aprovadas | — |
-| Em aprovação / Pending approval | Submetido; aguarda a decisão do grupo de aprovação (nível único) | Ninguém |
+| Em aprovação / Pending approval | Submetido; aguarda a decisão do nível de aprovação em que está (Nível N · área; na lista, Em aprovação · Nível N) | Ninguém |
 | Em revisão / In Review | Devolvido aos pontos focais com seções marcadas Ajustar | Pontos focais da BU |
 | Aprovado / Approved | Versão oficial; travado | Ninguém (reabertura na janela inicial do ciclo, RN-17; depois, só via CR) |
 
 | De | Evento | Para | Quem |
 | --- | --- | --- | --- |
 | Rascunho | Submeter (campos obrigatórios preenchidos) | Em aprovação | Ponto focal |
-| Em aprovação | Aprovar | Aprovado | Membro do grupo de aprovação |
-| Em aprovação | Devolver | Em revisão | Membro do grupo de aprovação |
+| Em aprovação | Aprovar | Em aprovação (próximo nível) ou Aprovado (último nível) | Aprovador do nível do card |
+| Em aprovação | Devolver | Em revisão (guarda o nível que devolveu) | Aprovador do nível do card |
 | Em aprovação, sem decisão | Recolher | Rascunho | Ponto focal |
-| Em revisão | Resubmeter | Em aprovação | Ponto focal |
+| Em revisão | Resubmeter | Em aprovação, no nível que pediu a correção | Ponto focal |
 | Aprovado, dentro da janela inicial do ciclo | Reabrir com justificativa (RN-17) | Rascunho | Grupo de aprovação ou administrador |
 | Aprovado, fora da janela inicial | CR aprovado (fase 2) | Aprovado (nova versão oficial) | Grupo de aprovação |
 
@@ -251,12 +251,14 @@ DDL testado em PostgreSQL e DER navegável em `database/der/` (`der.html`, `mode
 | --- | --- |
 | AIP_CICLO | Ano (único), nome, `SG_STATUS` S/N (S = aberto, N = fechado; **só um S**, índice único parcial), ciclo de origem, quem e quando abriu e fechou, datas das 4 etapas da jornada (início e fim de cada etapa; início padrão = fim da anterior), pontos herdados pelo COO e por cada BU (100 pts por unidade) |
 | PM.UNIDADE_ORGANIZACIONAL | Estrutura das unidades (D-40): Presidente (1) › CEO (2) › COO (3) › BU (4); nome, nível, pai, área e responsável padrão, escopo de atuação (agrupa as BUs), quem e quando alterou. `ID_SITE` das tabelas do AIP = ID da unidade de nível 4 |
-| AIP_PAPEL | Ciclo, matrícula (dados da pessoa no MDM), grupo (ponto focal, aprovação, consulta, admin), BU (ID_SITE, só ponto focal e consulta), ativo, data da última atualização |
+| AIP_PAPEL | Ciclo, matrícula (dados da pessoa no MDM), grupo (ponto focal, aprovação, consulta, admin), BU (ID_SITE: obrigatória no ponto focal, opcional na aprovação, limitando-a àquela BU), nível de aprovação (ID_NIVEL_APROVACAO, só na aprovação), ativo, data da última atualização |
 | AIP_CICLO_SITE | Unidade no ciclo (BU e, quando o nível tem metas, CEO, COO e N5+, D-44): participa ou não (`SG_ATIVA`), área e responsável do ciclo (`NM_AREA`, `NM_RESPONSAVEL_AREA`, texto) e exceção: texto (`DS_EXCECAO`) e se aparece (`SG_EXCECAO_VER`). Alimenta as telas Unidades organizacionais e Exceções |
 | AIP_META | Ciclo, nível (`CD_NIVEL`: CEO, COO, BU ou N5 a N9, D-43), número (a nº 0 é o resultado do nível acima), peso (`VL_PESO`: CEO e COO; nos N5+ só a meta 0, com os pontos herdados), título, tipo, orientação (`TP_ORIENTACAO`), meta de origem (desdobrada de), ativa |
 | AIP_META_PESO | Meta da BU, site, peso (um por site) |
-| AIP_GOAL_CARD | Código (GC-BU-meta), meta, site, estado, versão oficial, rascunho (o que foi digitado e ainda não submetido, em JSON), quem e quando fez a última mudança |
-| AIP_GOAL_CARD_VERSAO | Versão: número, motivo, foto dos campos, autor, data e a decisão do grupo de aprovação (aprovado ou devolvido, comentário obrigatório para devolver, marcação OK/Ajustar de cada seção, quem e quando), gravada uma única vez |
+| AIP_GOAL_CARD | Código (GC-BU-meta), meta, site, estado, nível de aprovação em que aguarda ou parou (D-53), versão oficial, rascunho (o que foi digitado e ainda não submetido, em JSON), quem e quando fez a última mudança |
+| AIP_GOAL_CARD_VERSAO | Versão: número, motivo, foto dos campos, autor, data e o resultado final (aprovado no último nível ou devolvido, comentário obrigatório para devolver, marcação OK/Ajustar de cada seção, quem e quando), gravada uma única vez |
+| AIP_NIVEL_APROVACAO | Níveis de aprovação do ciclo (D-53): código (ordem 1, 2, 3…, único no ciclo), nome da área responsável, tipos de unidade que passam por ele (vazio = todos) e ativo |
+| AIP_DECISAO_NIVEL | Decisão de cada nível sobre uma versão: aprovado ou devolvido, comentário (obrigatório se devolvido), marcação das seções, quem e quando |
 | AIP_EVENTO_LOG | Action Log imutável (gatilho bloqueia UPDATE e DELETE): tipo (inclui abrir, fechar e reabrir ciclo e os comentários do Goal Card, com texto e resposta a), quem, grupo, quando, card, seção, antes, depois |
 | AIP_NOTIFICACAO | Evento, destinatário, canal (e-mail ou app), enviado em, lido em |
 
@@ -287,7 +289,8 @@ Saiu a `AIP_UNIDADE` (D-26) e, depois, o uso da `IBP.SITES` (D-40): as BUs são 
 | CA-03 | Não é possível submeter com campo obrigatório vazio ou régua incoerente, nem pelo cliente nem pela API | RN-03 |
 | CA-04 | Submeter gera vN imutável e notifica todos os membros do grupo de aprovação por e-mail e no sino | RN-04 |
 | CA-05 | A primeira aprovação do grupo torna a versão oficial; não existe etapa intermediária | RN-05, RN-07 |
-| CA-06 | Decisão de um membro do grupo tira o card da fila dos demais e registra quem decidiu | RN-06 |
+| CA-06 | Decisão de um aprovador do nível tira o card da fila dos demais, leva ao próximo nível (ou à aprovação final) e registra quem decidiu e em qual nível | RN-06 |
+| CA-30 | A fila de Aprovações mostra só os cards do nível (e da BU) em que o usuário foi cadastrado; decidir card de outro nível responde 403; resubmetido, o card volta ao nível que devolveu | D-53 |
 | CA-07 | Devolver exige comentário com no mínimo 10 caracteres e uma seção Ajustar; o ponto focal abre o card nessa seção | RN-08 |
 | CA-08 | Resubmeter gera vN+1, volta à fila do grupo de aprovação e mostra as diferenças ao aprovador | RN-10 |
 | CA-09 | Card Aprovado não aceita edição por nenhum perfil, nem pela API, exceto pela reabertura da RN-17 dentro da janela inicial do ciclo | RN-07, RN-17 |
@@ -311,7 +314,7 @@ Saiu a `AIP_UNIDADE` (D-26) e, depois, o uso da `IBP.SITES` (D-40): as BUs são 
 | P-06 | Conteúdo do card em um ou dois idiomas | Um idioma por card / bilíngue obrigatório | P&CI | Não |
 | P-07 | Janela de Change Request | Fixa no ciclo / a qualquer momento | P&CI + RH | Não (F2) |
 | P-08 | Retenção de evidências e dados do ciclo | Anos de retenção | P&CI + Jurídico/RH | Não (F3) |
-| P-09 | Aprovação local da CEO-2 | Não incluir (aprovação em nível único, D-09) / tratar fora do app | P&CI + COO | Não |
+| P-09 | Aprovação local da CEO-2 | Não incluir (aprovação por níveis cadastrados, D-53) / tratar fora do app | P&CI + COO | Não |
 | P-10 | Dono do produto e sustentação | Nome e área | P&CI | Não |
 | P-12 | Modelo de dados | Validar a proposta do §9 | Time de dados | Sim, para o banco |
 
@@ -333,8 +336,8 @@ As oito telas do MVP estão prontas no protótipo (T00 Início, T02 Painel do ci
 | T12 Sem acesso | Parcial | Mesmo padrão da tela "Acesso não autorizado" do Portal PCI: cartão central em vidro sobre a foto dos minerais, cadeado em quadrado vermelho suave, título "Acesso não autorizado", mensagem única e neutra (não revela se o card existe) e botões Voltar e ação principal (Início ou AIP BU's), com foco no título; aparece na COO AIP, na T02, na T03 e na T04 quando a API responde 401, 403 ou 404, e o resto da tela sai de cena | Evento "Acesso negado" no log e sem acesso ao ciclo pelo Início (AC-03) |
 | T06 Versões | Desenvolvida | Aberta pelos links "Versões" do Goal Card e do Action Log. Linha das versões (v1 → v2) com motivo, autor, data, decisão e selo da oficial; comparação de duas versões (de/para, inverter, endereço `#versoes?card=&de=&para=`), campo a campo nas 7 seções, alterados em destaque e iguais recolhidos ("Só o que mudou"), com a marca das seções em que o grupo pediu ajuste; versão única mostrada inteira; rascunho explica que a v1 nasce na primeira submissão; seletor das metas da BU | Versões gravadas (P-12) |
 | T07 Action Log | Desenvolvida | Todos os perfis com papel leem. Topo só com o título (sem o ano nem cartões de resumo); filtros Período (7 dias, 30 dias, ciclo), BU, Meta, Seção, Tipo e Goal Card, na URL; linha do tempo agrupada por dia, com hora, ponto colorido pelo tipo (decisão pela cor do resultado), frase traduzível, comentário citado, antes → depois e etiquetas que viram filtro; links para o Goal Card e as Versões; 40 eventos por página com "Mostrar mais"; exportação CSV (abre no Excel) com os filtros aplicados; registro imutável | Eventos reais (AIP_EVENTO_LOG, P-12) |
-| T11 Administração | Desenvolvida | Só o administrador (403 → T12). Título "Administração" e abas na URL. Ciclo: lista de ciclos no campo Ano, situação Aberto/Fechado, botões Fechar, Reabrir e Abrir novo ciclo (pop-up só com o ano, maior que o atual; janelas em branco preenchidas na aba, com datas no ano atual ou no seguinte, D-35) no cabeçalho da seção (um ciclo aberto por vez), janelas desativadas em ciclo fechado, cards com a mesma altura. Unidades organizacionais: nova unidade (pop-up), editar, tirar do ciclo, excluir só sem Goal Card submetido. Grupos: seções Aprovação, Administradores e por BU com cards de pessoa; popup Novo usuário com busca no diretório (MDM) por nome ou e-mail. Metas e pesos: CEO › COO › BU, linha herdada editável, nova meta e remoção, total por unidade com aviso, gravação parcial permitida (RN-16). Rodapé fixo com o que mudou e o que impede gravar | Gravação real, MDM real e evento no log (P-12) |
-| T14 Aprovações | Desenvolvida | Item do menu, só para o grupo de aprovação e o administrador (AC-08; demais perfis: item fora do menu e API 403 → T12). Filtros País › BU e tempo na fila (qualquer, 3+ ou 5+ dias úteis) na URL; fila das fichas Em aprovação, das mais antigas para as mais novas, com idade em dias úteis, etiqueta de resubmissão e "Você editou" (RN-12); análise da ficha com links para Goal Card, Versões e histórico; nas resubmissões, seções alteradas destacadas com o antes da versão anterior (RN-10); revisão OK/Ajustar por seção com progresso; ficha em coluna única, no mesmo desenho do Goal Card; lápis por item com comentário obrigatório (o de Exceções só quando a BU tem exceção) e balão com os comentários em popup (RN-13); decisão Aprovar ou Devolver com comentário e confirmação no segundo clique (RN-08); reabrir card aprovado só pelo administrador (RN-17), validada no cliente e no servidor; quem editou ou submeteu não vê a decisão (RN-12); depois da decisão, o card sai da fila e abre a próxima ficha ("3 restantes"), com a fila vazia, "Fila concluída" | Decisão, comentários e notificações gravados (P-12, P-03) |
+| T11 Administração | Desenvolvida | Só o administrador (403 → T12). Título "Administração" e abas na URL (Ciclo, Metas e pesos, Exceções, Níveis de aprovação, Grupos, Unidades organizacionais). Níveis de aprovação (D-53): código, área responsável, tipos de unidade, ativo; novo nível e retirar só o último sem uso; Grupos divide a Aprovação por nível, com BU opcional. Ciclo: lista de ciclos no campo Ano, situação Aberto/Fechado, botões Fechar, Reabrir e Abrir novo ciclo (pop-up só com o ano, maior que o atual; janelas em branco preenchidas na aba, com datas no ano atual ou no seguinte, D-35) no cabeçalho da seção (um ciclo aberto por vez), janelas desativadas em ciclo fechado, cards com a mesma altura. Unidades organizacionais: nova unidade (pop-up), editar, tirar do ciclo, excluir só sem Goal Card submetido. Grupos: seções Aprovação, Administradores e por BU com cards de pessoa; popup Novo usuário com busca no diretório (MDM) por nome ou e-mail. Metas e pesos: CEO › COO › BU, linha herdada editável, nova meta e remoção, total por unidade com aviso, gravação parcial permitida (RN-16). Rodapé fixo com o que mudou e o que impede gravar | Gravação real, MDM real e evento no log (P-12) |
+| T14 Aprovações | Desenvolvida | Item do menu, só para o grupo de aprovação e o administrador (AC-08; demais perfis: item fora do menu e API 403 → T12). Filtros País › BU e tempo na fila (qualquer, 3+ ou 5+ dias úteis) na URL; fila das fichas Em aprovação, das mais antigas para as mais novas, com idade em dias úteis, etiqueta de resubmissão e "Você editou" (RN-12); análise da ficha com links para Goal Card, Versões e histórico; nas resubmissões, seções alteradas destacadas com o antes da versão anterior (RN-10); revisão OK/Ajustar por seção com progresso; ficha em coluna única, no mesmo desenho do Goal Card; lápis por item com comentário obrigatório (o de Exceções só quando a BU tem exceção) e balão com os comentários em popup (RN-13); decisão Aprovar ou Devolver com comentário e confirmação no segundo clique (RN-08); reabrir card aprovado só pelo administrador (RN-17), validada no cliente e no servidor; quem editou ou submeteu não vê a decisão (RN-12); depois da decisão, o card sai da fila e abre a próxima ficha ("3 restantes"), com a fila vazia, "Fila concluída" | Decisão, comentários e notificações gravados (P-12, P-03) Só aparecem os cards direcionados ao nível (e à BU) do aprovador, com o nível na fila e na ficha (D-53). |
 | T09, T10 | Não iniciadas | — | Fases 2 e 3 |
 
 **Descontinuadas (D-20):** T05 Visão do Goal Card e T08 Ações saíram do catálogo, do menu e do modelo de dados; o endereço antigo `#acoes` volta ao Início.
