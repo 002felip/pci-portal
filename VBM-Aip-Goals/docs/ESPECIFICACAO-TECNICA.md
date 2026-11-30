@@ -109,7 +109,7 @@ Cada meta tem uma **orientação** (`TP_ORIENTACAO`) definida no desdobramento: 
 | — | Peso (pts) | Sim | Vem do desdobramento; somente leitura para a BU |
 | 1 | Objective / Goal | Sim | 20 a 1.000 caracteres |
 | 2 | Calculation Formula | Sim | Memória de cálculo: uma linha com a fórmula |
-| 3 | Unit of Measurement | Sim | Lista padrão (%, t, US$, nº de marcos, dias) ou Outra com texto |
+| 3 | Unit of Measurement | Sim | Lista padrão (US$, US$ M, US$ B, %, Milestones, Meses, Data, t, Kt, Mt, Mtpa; D-54) ou Outra com texto |
 | 4 | Ruler | Sim | Três valores: Mín., Meta e Exc. |
 | 5 | Area Responsible | Não editável | Área e responsável da unidade no ciclo (`AIP_CICLO_SITE.NM_AREA` e `NM_RESPONSAVEL_AREA`), cadastrados em Administração › Unidades organizacionais (D-40, D-41) |
 | 6 | Evidence | Sim | Descrição da evidência que comprovará o resultado |
