@@ -34,6 +34,13 @@ INSERT PM.AIP_CICLO (NO_ANO, NM_CICLO, SG_STATUS, CD_MATRICULA_CRIACAO, QTDE_PON
 VALUES (@ANO, @NOME, 'S', @ADMIN1, @HERDADOS_COO, @HERDADOS_BU);
 DECLARE @CICLO INT = SCOPE_IDENTITY();
 
+-- As 4 etapas da jornada, com as datas em branco (o administrador escolhe na aba Ciclo)
+INSERT PM.AIP_CICLO_ETAPA (ID_CICLO, NO_ORDEM, CD_ETAPA, NM_ETAPA, NM_ETAPA_EN) VALUES
+  (@CICLO, 1, 'desdobramento', N'Desdobramento COO', N'COO cascade'),
+  (@CICLO, 2, 'proposta', N'Propostas BU''s', N'BU proposals'),
+  (@CICLO, 3, 'calibracao', N'Calibração e Aprovação', N'Calibration and Approval'),
+  (@CICLO, 4, 'oficial', N'Goal Card oficial', N'Official Goal Card');
+
 -- Meta nº 0 da BU: o resultado do scorecard do COO (pontos herdados). A aplicação cria os Goal Cards dela.
 INSERT PM.AIP_META (ID_CICLO, CD_NIVEL, NO_META, NM_TITULO, TP_META, TP_ORIENTACAO)
 VALUES (@CICLO, 'BU', 0, N'COO''s Scorecard Result', 'FORMULA', 'MAIOR');

@@ -40,10 +40,10 @@ function cicloExemplo(hoje = new Date()) {
     ],
     etapaAtual: 'proposta',
     etapas: [
-      { id: 'desdobramento', inicio: desde(35), fim: desde(15) },
-      { id: 'proposta', fim: prazo(8) },
-      { id: 'calibracao', fim: prazo(18) },
-      { id: 'oficial', fim: prazo(23) },
+      { id: 'desdobramento', nome: 'Desdobramento COO', nomeEn: 'COO cascade', fixa: true, inicio: desde(35), fim: desde(15) },
+      { id: 'proposta', nome: "Propostas BU's", nomeEn: 'BU proposals', fixa: true, fim: prazo(8) },
+      { id: 'calibracao', nome: 'Calibração e Aprovação', nomeEn: 'Calibration and Approval', fixa: true, fim: prazo(18) },
+      { id: 'oficial', nome: 'Goal Card oficial', nomeEn: 'Official Goal Card', fixa: true, fim: prazo(23) },
     ],
   };
 }
