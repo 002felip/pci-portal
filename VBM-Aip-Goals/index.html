@@ -3384,12 +3384,12 @@ window.VBMSetup = (function () {
 
     // Jornada do ciclo na visão da BU (mesmo modelo do Painel): cards da BU por etapa
     var fr = function (v) { return esp ? v / esp : 0; }, qn = t.qtd || {};
-    // Fases: 1 cascata do nível acima (meta 0 e metas desdobradas); 2 outras metas cadastradas (submetidas); 3 outras metas aprovadas no nível 1; 4 outras metas aprovadas no último nível
+    // Fases: 1 cascata do nível acima (meta 0 e metas desdobradas); 2 outras metas com ficha cadastrada (edição salva ou submetida); 3 outras metas aprovadas no nível 1; 4 outras metas aprovadas no último nível
     var mt = d.metas || [], casc = mt.filter(function (x) { return x.consolidado || (x.meta && x.meta.cascata); }), outras = mt.filter(function (x) { return !(x.consolidado || (x.meta && x.meta.cascata)); });
     var contar = function (fn) { return outras.filter(fn).length; };
     $('m3Aneis').innerHTML = jornadaHtml(c, t.metas || 0, { fases: [
       { n: casc.length, t: Math.max(casc.length, 1) },
-      { n: contar(function (x) { return x.estado !== 'rascunho'; }), t: outras.length },
+      { n: contar(function (x) { return x.estado !== 'rascunho' || !x.semAlteracao; }), t: outras.length }, // ficha cadastrada: rascunho com edição salva ou já submetida
       { n: contar(function (x) { return x.estado === 'aprovado' || (x.estado === 'em_aprovacao' && x.nivelAprov && x.nivelAprov.no > 1); }), t: outras.length },
       { n: contar(function (x) { return x.estado === 'aprovado'; }), t: outras.length }] });
 
