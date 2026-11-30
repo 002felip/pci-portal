@@ -916,7 +916,7 @@ body.is-largo .secao { background: color-mix(in srgb, var(--panel) 45%, var(--ca
 .dd-card[aria-pressed="true"] { border-color: var(--ink-strong); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink-strong) 18%, transparent), var(--card-shadow); }
 /* Borda na cor da legenda de validações (rascunho, em aprovação, em revisão, aprovado) */
 .dd-card.is-resultado { padding-bottom: 1rem; }
-.dd-alerta-linha { display: flex; justify-content: flex-end; margin: 0.25rem 0 0.5rem; }
+.dd-alerta-linha { display: flex; justify-content: flex-end; margin: 0.5rem 0 0.4rem; }
 .dd-alerta-linha:has(#ddAlerta[hidden]) { display: none; }
 .dd-card.dd-card-st-rascunho, .dd-card.dd-card-st-rascunho[aria-pressed="true"] { border-color: var(--status-draft); box-shadow: inset 0 0 0 1px var(--status-draft), var(--card-shadow); }
 .dd-card.dd-card-st-em_aprovacao, .dd-card.dd-card-st-em_aprovacao[aria-pressed="true"] { border-color: var(--status-pending); box-shadow: inset 0 0 0 1px var(--status-pending), var(--card-shadow); }
@@ -2221,13 +2221,13 @@ body.is-largo .page:has(#vistaAprov:not([hidden])) { padding-inline: clamp(0.75r
 
 
     <!-- Nível 2: o COO desdobra para cada BU 40% do resultado do seu scorecard + 60% de metas específicas -->
+    <p class="dd-alerta-linha"><span class="pill-wait" id="ddAlerta" hidden role="status"><svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg><span id="ddAlertaTxt"></span></span></p>
     <section class="secao" id="ddCorpo" aria-labelledby="ddTitMatriz">
       <div class="secao-head">
         <p class="dd-nivel dd-nivel-2"><b>COO</b><svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg><b>Business Units</b></p>
         <h3 class="sr-only" id="ddTitMatriz" data-i18n="dd.matriz">Desdobramento para as Business Units</h3>
         <ul class="legend p2-legenda" id="ddLegenda"></ul>
       </div>
-      <p class="dd-alerta-linha"><span class="pill-wait" id="ddAlerta" hidden role="status"><svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg><span id="ddAlertaTxt"></span></span></p>
       <div class="p2-tabela-wrap">
         <table class="p2-tabela dd-tabela">
           <caption class="sr-only" data-i18n="dd.caption">Peso de cada meta por Business Unit e situação do Goal Card</caption>

@@ -270,7 +270,8 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
     const metasBu = bu.map((m) => ({ numero: m.NO_META, titulo: m.NM_TITULO, tipo: m.TP_META.toLowerCase(), nova: false,
       origem: m.NIVEL_ORIGEM === 'COO' ? codigoOrigem(c.NO_ANO, m.NO_ORIGEM) : null,
       pesos: Object.fromEntries(pesos.filter((p) => p.ID_META === m.ID_META && sigla.has(p.ID_SITE)).map((p) => [sigla.get(p.ID_SITE), Number(p.VL_PESO)])) }));
-    const scorecardCoo = [{ id: codigoOrigem(c.NO_ANO, 1), titulo: "CEO's Scorecard Result", peso: c.QTDE_PONTOS_HERDADOS_COO, resultado: true, compartilhada: [], metasBu: [] }]
+    // Código próprio do resultado do CEO (meta 0): o da meta 1 do COO é outro, e ids iguais selecionavam os dois cards juntos
+    const scorecardCoo = [{ id: codigoOrigem(c.NO_ANO, 0), titulo: "CEO's Scorecard Result", peso: c.QTDE_PONTOS_HERDADOS_COO, resultado: true, compartilhada: [], metasBu: [] }]
       .concat(ativas.filter((m) => m.CD_NIVEL === 'COO' && m.NO_META > 0).map((m) => ({ id: codigoOrigem(c.NO_ANO, m.NO_META), titulo: m.NM_TITULO, peso: Number(m.VL_PESO) || 0, compartilhada: [],
         metasBu: bu.filter((b) => b.ID_META_ORIGEM === m.ID_META).map((b) => b.NO_META) })));
     return { ciclo: cc.ciclo, parametros: { pesoTotal: PESO_TOTAL, pesoResultadoCoo: c.QTDE_PONTOS_HERDADOS_BU }, scorecardCoo, metasBu };
