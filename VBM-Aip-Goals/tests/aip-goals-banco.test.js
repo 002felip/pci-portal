@@ -8,9 +8,11 @@ const { criarAipGoalsRouter, validarConfiguracao } = require('../aip-goals-api')
 const HOJE = new Date(2026, 10, 24, 10, 0, 0);
 const D = (s) => new Date(s + 'T00:00:00Z');
 const CICLO = { ID_CICLO: 7, NO_ANO: 2027, NM_CICLO: 'AIP 2027', SG_STATUS: 'S',
-  DT_INI_DESDOBRAMENTO: D('2026-11-02'), DT_FIM_DESDOBRAMENTO: D('2026-11-20'), DT_INI_PROPOSTA: D('2026-11-20'), DT_FIM_PROPOSTA: D('2026-12-18'),
-  DT_INI_CALIBRACAO: D('2026-12-18'), DT_FIM_CALIBRACAO: D('2027-01-15'), DT_INI_OFICIAL: D('2027-01-15'), DT_FIM_OFICIAL: D('2027-01-29'),
   QTDE_PONTOS_HERDADOS_COO: 75, QTDE_PONTOS_HERDADOS_BU: 40 };
+// Etapas da jornada (D-55): as 4 de origem e uma acrescentada pelo administrador
+const E = (cd, pt, en, i, f) => ({ CD_ETAPA: cd, NM_ETAPA: pt, NM_ETAPA_EN: en, DT_INICIO: D(i), DT_FIM: D(f) });
+const ETAPAS = [E('desdobramento', 'Desdobramento COO', 'COO cascade', '2026-11-02', '2026-11-20'), E('proposta', "Propostas BU's", 'BU proposals', '2026-11-20', '2026-12-18'),
+  E('calibracao', 'Calibração e Aprovação', 'Calibration and Approval', '2026-12-18', '2027-01-15'), E('oficial', 'Goal Card oficial', 'Official Goal Card', '2027-01-15', '2027-01-29')];
 const SITES = [{ ID_SITE: 11, NM_SITE: 'Salobo', NM_PAIS: 'Brasil', SG_ATIVA: 'S', NM_AREA: 'Diretoria Executiva', NM_RESPONSAVEL_AREA: 'Fernanda Lacerda', DS_EXCECAO: 'Força maior excluída.', SG_EXCECAO_VER: 'S' },
   { ID_SITE: 12, NM_SITE: 'VNL', NM_PAIS: 'Canadá', SG_ATIVA: 'S', NM_AREA: null, NM_RESPONSAVEL_AREA: null, DS_EXCECAO: null, SG_EXCECAO_VER: 'S' }];
 // Unidades organizacionais (D-40): Presidente › CEO › COO › BUs (nível 4)
@@ -59,6 +61,7 @@ function bancoSimulado(papeis = [{ TP_GRUPO: 'ADMIN', NM_SITE: null }]) {
       { ID_EVENTO: 6, DT_EVENTO: new Date('2026-11-13T12:00:00Z'), CD_MATRICULA: 'C2', TP_GRUPO: 'CONTRIBUIDOR', CD_SECAO: 'formula', DS_COMENTARIO: 'ok', ID_EVENTO_PAI: 5 }]);
     if (/FROM PM\.AIP_EVENTO_LOG e/.test(sql)) return rs([{ ID_EVENTO: 9, TP_EVENTO: 'SUBMISSAO', DT_EVENTO: new Date('2026-11-18T12:00:00Z'), CD_MATRICULA: 'C2', TP_GRUPO: 'CONTRIBUIDOR', CD_SECAO: null, DS_COMENTARIO: 'resubmeteu como v2', CD_GOAL_CARD: 'GC-SAL-01', NO_META: 1, NM_TITULO: 'BU Working Capital', NM_SITE: 'Salobo' },
       { ID_EVENTO: 1, TP_EVENTO: 'CICLO_ABERTO', DT_EVENTO: new Date('2026-11-02T12:00:00Z'), CD_MATRICULA: 'C1', TP_GRUPO: 'ADMIN', CD_SECAO: 'ciclo', DS_COMENTARIO: 'abriu', DS_DEPOIS: 'Aberto' }]);
+    if (/FROM PM\.AIP_CICLO_ETAPA WHERE ID_CICLO = @ciclo ORDER BY NO_ORDEM/.test(sql)) return rs(ETAPAS);
     // Níveis de aprovação do ciclo (D-53): um único nível, a Área reguladora das metas
     if (/SELECT na\.\*, \(SELECT COUNT/.test(sql)) return rs([{ ID_NIVEL_APROVACAO: 1, NO_NIVEL: 1, NM_AREA_APROVADORA: 'Área reguladora das metas', DS_NIVEIS_UNIDADE: null, SG_ATIVO: 'S', APROVADORES: 1, AGUARDANDO: 1, DECISOES: 0 }]);
     if (/SELECT na\.ID_NIVEL_APROVACAO, na\.NO_NIVEL, na\.NM_AREA_APROVADORA, d\.TP_DECISAO/.test(sql)) return rs([{ ID_NIVEL_APROVACAO: 1, NO_NIVEL: 1, NM_AREA_APROVADORA: 'Área reguladora das metas', TP_DECISAO: null }]);
@@ -203,18 +206,30 @@ test('banco: gravações — submeter, decidir (ajustes viram comentários), gru
   log.length = 0;
   await fonte.acaoCiclo('novo', 2030, ctx, [{ inicio: '2026-12-01', fim: '2026-12-10' }, { inicio: null, fim: '2026-12-20' }, { inicio: null, fim: '2027-01-10' }, { inicio: null, fim: '2027-01-20' }]);
   const ins = log.find((x) => /INSERT PM\.AIP_CICLO \(NO_ANO/.test(x.sql));
-  assert.deepStrictEqual([ins.p.ano[1], ins.p.nome[1], /@i0, @f0/.test(ins.sql)], [2030, 'AIP 2030', true]);
-  assert.deepStrictEqual([ins.p.i1[1], ins.p.f3[1]], ['2026-12-10', '2027-01-20']);
+  assert.deepStrictEqual([ins.p.ano[1], ins.p.nome[1]], [2030, 'AIP 2030']);
+  const dts = log.filter((x) => /UPDATE PM\.AIP_CICLO_ETAPA SET DT_INICIO/.test(x.sql)).map((x) => [x.p.no[1], x.p.ini[1], x.p.fim[1]]);
+  assert.deepStrictEqual([dts[1], dts[3]], [[2, '2026-12-10', '2026-12-20'], [4, '2027-01-10', '2027-01-20']]);
+  assert.ok(log.some((x) => /INSERT PM\.AIP_CICLO_ETAPA/.test(x.sql))); // nomes e ordem copiados do ciclo anterior
   // Sem etapas (pop-up só com o ano): janelas em branco, escolhidas depois na aba Ciclo
   log.length = 0;
   await fonte.acaoCiclo('novo', 2031, ctx);
-  assert.ok(/NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL/.test(log.find((x) => /INSERT PM\.AIP_CICLO \(NO_ANO/.test(x.sql)).sql));
+  assert.ok(log.some((x) => /INSERT PM\.AIP_CICLO_ETAPA/.test(x.sql)) && !log.some((x) => /UPDATE PM\.AIP_CICLO_ETAPA SET DT_INICIO/.test(x.sql)));
   await assert.rejects(fonte.acaoCiclo('novo', 2027, ctx), /Já existe o ciclo AIP 2027/);
-  // Banco antigo (datas ainda obrigatórias): mensagem que diz o que rodar, sem tentar gravar
-  global.AIP_DATAS_OBRIGATORIAS = 8; log.length = 0;
-  await assert.rejects(fonte.acaoCiclo('novo', 2032, ctx), (e) => e.status === 409 && /000, 001 e 002/.test(e.message));
-  assert.ok(!log.some((x) => /INSERT PM\.AIP_CICLO \(NO_ANO/.test(x.sql)));
-  global.AIP_DATAS_OBRIGATORIAS = 0;
+});
+
+test('banco: etapas da jornada (D-55) — leitura com nomes em dois idiomas e gravação com etapa acrescentada', async () => {
+  const { fonte, log } = bancoSimulado();
+  const ctx = { quem: 'C1', nome: 'Ana Ribeiro', papeis: [{ papel: 'admin' }] };
+  const base = await fonte.configuracao(HOJE);
+  assert.deepStrictEqual(base.ciclo.etapas.map((e) => [e.id, e.nome, e.nomeEn, e.fixa]).slice(0, 2), [['desdobramento', 'Desdobramento COO', 'COO cascade', true], ['proposta', "Propostas BU's", 'BU proposals', true]]);
+  // Renomeia a 1ª e acrescenta a 5ª: as 4 de origem mantêm o código, a nova ganha e5
+  log.length = 0;
+  const et = base.ciclo.etapas.map((e) => ({ id: e.id, nome: e.nome, nomeEn: e.nomeEn, inicio: e.inicio, fim: e.fim }));
+  et[0].nome = 'Cascata COO'; et[0].nomeEn = 'COO cascading';
+  et.push({ id: 'e5', nome: 'Revisão final', nomeEn: 'Final review', inicio: null, fim: '2027-02-12' });
+  await fonte.salvarConfiguracao('ciclo', { ano: 2027, nome: 'AIP 2027', etapas: et }, ctx, base);
+  const gr = log.filter((x) => /AIP_CICLO_ETAPA/.test(x.sql) && x.p.no && x.p.nome).map((x) => [x.p.no[1], x.p.cd[1], x.p.nome[1], x.p.en[1], x.p.ini[1]]);
+  assert.deepStrictEqual([gr[0], gr[4]], [[1, 'desdobramento', 'Cascata COO', 'COO cascading', '2026-11-02'], [5, 'e5', 'Revisão final', 'Final review', '2027-01-29']]);
 });
 
 test('router com a fonte do banco: sem identidade 401; sem ciclo 409; respostas sem exemplo', async () => {

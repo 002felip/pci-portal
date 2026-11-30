@@ -27,7 +27,7 @@ c['layout'] = {'largura_tabela': 330, 'colunas': [20, 490, 960, 1430]}
 c['formato'] = {'moeda': '', 'decimal': ',', 'fuso_horas': -3, 'prefixos_moeda': [], 'prefixos_percentual': []}
 
 colunas = [
-    ('cic', ['AIP_CICLO', 'AIP_PAPEL', 'UNIDADE_ORGANIZACIONAL']),
+    ('cic', ['AIP_CICLO', 'AIP_CICLO_ETAPA', 'AIP_PAPEL', 'UNIDADE_ORGANIZACIONAL']),
     ('des', ['AIP_CICLO_SITE', 'AIP_META', 'AIP_META_PESO', 'AIP_NIVEL_APROVACAO']),
     ('gc', ['AIP_GOAL_CARD', 'AIP_GOAL_CARD_VERSAO', 'AIP_DECISAO_NIVEL']),
     ('aud', ['AIP_EVENTO_LOG', 'AIP_NOTIFICACAO']),
@@ -45,7 +45,7 @@ c['ordem'] = ordem
 
 T = {
  'AIP_CICLO': {
-  'proposito': 'Um ciclo anual do AIP (ex.: AIP 2027), com as datas das 4 etapas da jornada. Só um ciclo pode estar aberto; os fechados ficam para consulta e podem ser reabertos se não houver outro aberto.',
+  'proposito': 'Um ciclo anual do AIP (ex.: AIP 2027); as etapas da jornada, com nomes e datas, ficam na AIP_CICLO_ETAPA. Só um ciclo pode estar aberto; os fechados ficam para consulta e podem ser reabertos se não houver outro aberto.',
   'campos': {
    'ID_CICLO': 'Número interno do ciclo.',
    'NO_ANO': 'Ano do ciclo, de 2020 a 2100; não se repete.',
@@ -56,17 +56,9 @@ T = {
    'CD_MATRICULA_CRIACAO': 'Matrícula (MDM) de quem abriu o ciclo.',
    'DT_FECHAMENTO': 'Quando foi fechado. Preenchido só se FECHADO.',
    'CD_MATRICULA_FECHAMENTO': 'Matrícula de quem fechou. Preenchida só se FECHADO.',
-   'DT_INI_DESDOBRAMENTO': 'Início da etapa 1, Desdobramento COO (início da jornada).',
-   'DT_FIM_DESDOBRAMENTO': 'Fim do Desdobramento COO.',
-   'DT_INI_PROPOSTA': 'Início das Propostas BU\'s; vem preenchido com o fim do Desdobramento e pode ser alterado.',
-   'DT_FIM_PROPOSTA': 'Fim das Propostas BU\'s.',
-   'DT_INI_CALIBRACAO': 'Início da Calibração e Aprovação; padrão: fim das Propostas.',
-   'DT_FIM_CALIBRACAO': 'Fim da Calibração e Aprovação.',
-   'DT_INI_OFICIAL': 'Início do Goal Card oficial; padrão: fim da Calibração.',
-   'DT_FIM_OFICIAL': 'Fim da jornada: Goal Cards oficiais publicados.',
    'QTDE_PONTOS_HERDADOS_COO': 'Pontos que o COO VBM recebe do resultado do CEO (ex.: 75 de 100); o restante vai para as metas do COO. Editado em Metas e pesos.',
    'QTDE_PONTOS_HERDADOS_BU': 'Pontos que cada BU recebe do resultado do COO (ex.: 40 de 100); o restante vai para as metas da BU. Editado em Metas e pesos.'},
-  'regras': ['Só um ciclo com SG_STATUS = S por vez (índice único parcial).', 'Ano entre 2020 e 2100 e único.', 'SG_STATUS: S ou N.', 'Data e matrícula de fechamento preenchidas se, e só se, o ciclo estiver FECHADO.', 'Cada etapa termina depois de começar, e os inícios seguem a ordem das etapas (a calibração no exemplo começa 2 dias depois do fim das propostas).', 'Pontos herdados de 0 a 99; cada unidade fecha 100 pts (herdado + metas).', 'Janelas editáveis só com o ciclo aberto (a tela desativa as de ciclo fechado).'],
+  'regras': ['Só um ciclo com SG_STATUS = S por vez (índice único parcial).', 'Ano entre 2020 e 2100 e único.', 'SG_STATUS: S ou N.', 'Data e matrícula de fechamento preenchidas se, e só se, o ciclo estiver FECHADO.', 'Pontos herdados de 0 a 99; cada unidade fecha 100 pts (herdado + metas).', 'Janelas editáveis só com o ciclo aberto (a tela desativa as de ciclo fechado).'],
   'condicional': {'DT_FECHAMENTO': 'se fechado (N)', 'CD_MATRICULA_FECHAMENTO': 'se fechado (N)'},
   'exemplos': ['1 · AIP 2026, fechado', '2 · AIP 2027, aberto, criado do 2026']},
  'AIP_PAPEL': {
@@ -137,6 +129,20 @@ T = {
   'regras': ['Número de versão único por card.', 'TP_MOTIVO: SUBMISSAO, RESUBMISSAO, REABERTURA.', 'Os campos da versão não mudam depois da submissão; a decisão é gravada uma única vez (decisão idempotente).', 'TP_DECISAO: APROVADO, DEVOLVIDO; data, quem decidiu e revisão das seções vêm juntos.', 'Comentário obrigatório se DEVOLVIDO.'],
   'condicional': {'TP_DECISAO': 'depois da decisão', 'DS_COMENTARIO_DECISAO': 'se devolvido', 'DS_REVISAO_SECOES': 'depois da decisão', 'DT_DECISAO': 'depois da decisão', 'CD_MATRICULA_DECISAO': 'depois da decisão'},
   'exemplos': ['1 · v1 do GC-ONT-04, devolvida', '2 · v1 do GC-ONP-04, aprovada']},
+ 'AIP_CICLO_ETAPA': {
+  'proposito': 'As etapas da jornada do ciclo, em ordem, com nome em português e em inglês e as datas de início e fim. As 4 de origem (Desdobramento COO, Propostas BU\'s, Calibração e Aprovação, Goal Card oficial) têm código fixo e só mudam de nome; o administrador acrescenta mais, no fim, até 8 etapas (D-55). A etapa de hoje é a última cujo início já passou.',
+  'campos': {
+   'ID_CICLO_ETAPA': 'Número interno da etapa.',
+   'ID_CICLO': 'Ciclo da etapa.',
+   'NO_ORDEM': 'Posição na jornada: 1, 2, 3… (de 1 a 8, única no ciclo). Só a última etapa acrescentada pode ser retirada.',
+   'CD_ETAPA': 'Código: desdobramento, proposta, calibracao e oficial (de origem, fixos) ou e5, e6… (acrescentadas). Não muda quando o nome muda.',
+   'NM_ETAPA': 'Nome da etapa em português, mostrado nas telas.',
+   'NM_ETAPA_EN': 'Nome da etapa em inglês.',
+   'DT_INICIO': 'Início da etapa; vem preenchido com o fim da anterior e pode ser alterado. Vazio no ciclo recém-aberto (D-35).',
+   'DT_FIM': 'Fim da etapa; depois do início.'},
+  'regras': ['Uma posição e um código por etapa em cada ciclo (UQ).', 'NO_ORDEM entre 1 e 8.', 'O fim vem depois do início; os inícios seguem a ordem das etapas.', 'Datas editáveis só com o ciclo aberto (D-35); um novo ciclo copia as etapas do anterior, com as datas em branco.'],
+  'condicional': {'DT_INICIO': 'ciclo recém-aberto: em branco', 'DT_FIM': 'ciclo recém-aberto: em branco'},
+  'exemplos': ['1 · 2026, Desdobramento COO', '2 · 2026, Propostas BU\'s', '3 · 2026, Calibração e Aprovação']},
  'AIP_NIVEL_APROVACAO': {
   'proposito': 'Os níveis de aprovação do ciclo, na ordem do fluxo (ex.: 1 Área reguladora das metas, 2 Diretor das Business Units, 3 Diretor COO). O card submetido vai ao nível 1 e, a cada aprovação, segue ao próximo nível que vale para o tipo da sua unidade; só o último nível torna a versão oficial. Cadastrados pelo administrador antes de o ciclo começar; um novo ciclo copia os do anterior.',
   'campos': {
@@ -192,7 +198,7 @@ rot = {
  ('AIP_META_PESO', 'ID_META'): 'peso da', ('AIP_META_PESO', 'ID_SITE'): 'na BU',
  ('AIP_GOAL_CARD', 'ID_META'): 'card da', ('AIP_GOAL_CARD', 'ID_SITE'): 'da BU',
  ('AIP_GOAL_CARD_VERSAO', 'ID_GOAL_CARD'): 'versão de',
- ('AIP_NIVEL_APROVACAO', 'ID_CICLO'): 'nível do', ('AIP_PAPEL', 'ID_NIVEL_APROVACAO'): 'aprova no nível', ('AIP_GOAL_CARD', 'ID_NIVEL_APROVACAO'): 'aguarda o nível',
+ ('AIP_NIVEL_APROVACAO', 'ID_CICLO'): 'nível do', ('AIP_CICLO_ETAPA', 'ID_CICLO'): 'etapa do', ('AIP_PAPEL', 'ID_NIVEL_APROVACAO'): 'aprova no nível', ('AIP_GOAL_CARD', 'ID_NIVEL_APROVACAO'): 'aguarda o nível',
  ('AIP_DECISAO_NIVEL', 'ID_VERSAO'): 'decide a versão', ('AIP_DECISAO_NIVEL', 'ID_NIVEL_APROVACAO'): 'decidida pelo nível',
 
  ('AIP_EVENTO_LOG', 'ID_EVENTO_PAI'): 'responde a', ('AIP_EVENTO_LOG', 'ID_CICLO'): 'registrado em',
@@ -214,9 +220,9 @@ c['secoes_extras'] = [{'id': 'como-pontos', 'html': (
  '<tr class="hl"><td>Ontario</td><td>40</td><td>60</td><td>100</td></tr></tbody></table></div></section>')}]
 c['secoes_extras'].append({'id': 'enxuto', 'html': (
  '<section class="explica" id="enxuto"><h2>O que foi simplificado nesta revisão</h2>'
- '<p>De 16 para 11 tabelas do AIP (mais a UNIDADE_ORGANIZACIONAL), sem perder nenhuma regra das telas:</p>'
+ '<p>De 16 para 12 tabelas do AIP (mais a UNIDADE_ORGANIZACIONAL), sem perder nenhuma regra das telas:</p>'
  '<ul class="fn">'
- '<li><code>AIP_CICLO_JANELA</code><span>As 4 etapas são fixas: viraram colunas de data do AIP_CICLO.</span></li>'
+ '<li><code>AIP_CICLO_JANELA</code><span>Virou a AIP_CICLO_ETAPA, com nome em português e inglês e a possibilidade de acrescentar etapas (D-55).</span></li>'
  '<li><code>AIP_UNIDADE</code><span>Não existe: o desdobramento usa o próprio site. O que era da unidade ficou na AIP_CICLO_SITE (diretor, exceção, participa) e o peso do CEO e do COO na AIP_META.</span></li>'
  '<li><code>AIP_BU</code><span>A BU é a unidade de nível 4 da UNIDADE_ORGANIZACIONAL (ID_SITE).</span></li>'
  '<li><code>AIP_DECISAO</code> e <code>AIP_REVISAO_SECAO</code><span>Viraram colunas da AIP_GOAL_CARD_VERSAO (resultado final) e, com os níveis de aprovação por ciclo, a decisão de cada nível ficou na AIP_DECISAO_NIVEL, com a marcação das seções em DS_REVISAO_SECOES.</span></li>'

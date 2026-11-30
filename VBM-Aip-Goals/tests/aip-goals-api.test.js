@@ -414,3 +414,18 @@ test('níveis de aprovação (D-53): a fila mostra só o que é direcionado ao n
   assert.deepStrictEqual(cod(validarConfiguracao('niveis', { niveis: [{ no: 1, nome: 'A' }, { no: 3, nome: '' }] }, base)).sort(), ['ORDEM', 'OBRIGATORIO'].sort());
   assert.ok(cod(validarConfiguracao('grupos', { membros: [{ matricula: 'ABCD', grupo: 'aprovacao', nivel: 5 }] }, base)).includes('NIVEL_APROVACAO'));
 });
+
+test('etapas da jornada (D-55): 4 de origem em ordem, até 8, nome obrigatório', () => {
+  const { validarConfiguracao, validarNovoCiclo } = require('../aip-goals-api');
+  const base = { ciclo: { etapas: [] }, bus: [] };
+  const fixas = ['desdobramento', 'proposta', 'calibracao', 'oficial'].map((id, i) => ({ id, nome: 'E' + i, nomeEn: 'S' + i, inicio: i === 0 ? '2026-12-01' : null, fim: `2026-12-${String(10 + i * 5).padStart(2, '0')}` }));
+  const cod = (e) => e.map((x) => x.codigo);
+  const hoje = new Date('2026-11-30T12:00:00Z');
+  const ok = (et) => validarConfiguracao('ciclo', { ano: 2027, nome: 'AIP', etapas: et }, base, hoje);
+  assert.deepStrictEqual(cod(ok(fixas)).filter((c) => c === 'ETAPAS' || c === 'OBRIGATORIO'), []);
+  assert.deepStrictEqual(cod(ok(fixas.concat({ id: 'e5', nome: 'Revisão', nomeEn: 'Review', inicio: null, fim: '2027-01-10' }))).filter((c) => c === 'ETAPAS' || c === 'OBRIGATORIO'), []);
+  assert.ok(cod(ok(fixas.slice(0, 3))).includes('ETAPAS')); // as de origem não saem
+  assert.ok(cod(ok(fixas.concat(Array.from({ length: 5 }, (_, i) => ({ id: 'e' + (i + 5), nome: 'X', inicio: null, fim: '2027-01-10' }))))).includes('ETAPAS')); // máximo 8
+  assert.ok(cod(ok(fixas.map((e, i) => (i === 1 ? { ...e, nome: ' ' } : e)))).includes('OBRIGATORIO'));
+  assert.ok(!cod(validarNovoCiclo(2027, null, hoje)).includes('ETAPAS'));
+});

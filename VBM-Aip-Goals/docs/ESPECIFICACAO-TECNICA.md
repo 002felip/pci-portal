@@ -249,7 +249,8 @@ DDL testado em PostgreSQL e DER navegável em `database/der/` (`der.html`, `mode
 
 | Tabela | Conteúdo |
 | --- | --- |
-| AIP_CICLO | Ano (único), nome, `SG_STATUS` S/N (S = aberto, N = fechado; **só um S**, índice único parcial), ciclo de origem, quem e quando abriu e fechou, datas das 4 etapas da jornada (início e fim de cada etapa; início padrão = fim da anterior), pontos herdados pelo COO e por cada BU (100 pts por unidade) |
+| AIP_CICLO | Ano (único), nome, `SG_STATUS` S/N (S = aberto, N = fechado; **só um S**, índice único parcial), ciclo de origem, quem e quando abriu e fechou, etapas da jornada na AIP_CICLO_ETAPA, pontos herdados pelo COO e por cada BU (100 pts por unidade) |
+| AIP_CICLO_ETAPA | Etapas da jornada do ciclo (D-55): posição (1 a 8), código (as 4 de origem, fixas, ou e5, e6… acrescentadas), nome em português e em inglês, início e fim (início padrão = fim da anterior; em branco no ciclo recém-aberto) |
 | PM.UNIDADE_ORGANIZACIONAL | Estrutura das unidades (D-40): Presidente (1) › CEO (2) › COO (3) › BU (4); nome, nível, pai, área e responsável padrão, escopo de atuação (agrupa as BUs), quem e quando alterou. `ID_SITE` das tabelas do AIP = ID da unidade de nível 4 |
 | AIP_PAPEL | Ciclo, matrícula (dados da pessoa no MDM), grupo (ponto focal, aprovação, consulta, admin), BU (ID_SITE: obrigatória no ponto focal, opcional na aprovação, limitando-a àquela BU), nível de aprovação (ID_NIVEL_APROVACAO, só na aprovação), ativo, data da última atualização |
 | AIP_CICLO_SITE | Unidade no ciclo (BU e, quando o nível tem metas, CEO, COO e N5+, D-44): participa ou não (`SG_ATIVA`), área e responsável do ciclo (`NM_AREA`, `NM_RESPONSAVEL_AREA`, texto) e exceção: texto (`DS_EXCECAO`) e se aparece (`SG_EXCECAO_VER`). Alimenta as telas Unidades organizacionais e Exceções |

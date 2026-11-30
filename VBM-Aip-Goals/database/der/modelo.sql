@@ -22,21 +22,10 @@ create table aip_ciclo (
   cd_matricula_criacao varchar(20) not null,
   dt_fechamento timestamp(0),
   cd_matricula_fechamento varchar(20),
-  -- Jornada do ciclo: 4 etapas fixas; em branco no ciclo recém-aberto (D-35); o início de cada etapa vem preenchido com o fim da anterior e pode ser alterado
-  dt_ini_desdobramento date,
-  dt_fim_desdobramento date,
-  dt_ini_proposta date,
-  dt_fim_proposta date,
-  dt_ini_calibracao date,
-  dt_fim_calibracao date,
-  dt_ini_oficial date,
-  dt_fim_oficial date,
   -- Desdobramento CEO → COO → BU: cada site (e o CEO e o COO) fecha 100 pts; parte vem do resultado do nível acima
   qtde_pontos_herdados_coo smallint not null,
   qtde_pontos_herdados_bu smallint not null,
   constraint uq_aip_ciclo_ano unique (no_ano),
-  constraint ck_aip_ciclo_jornada check (dt_ini_desdobramento < dt_fim_desdobramento and dt_ini_proposta < dt_fim_proposta and dt_ini_calibracao < dt_fim_calibracao and dt_ini_oficial < dt_fim_oficial
-    and dt_ini_desdobramento <= dt_ini_proposta and dt_ini_proposta <= dt_ini_calibracao and dt_ini_calibracao <= dt_ini_oficial),
   constraint ck_aip_ciclo_herdados check (qtde_pontos_herdados_coo between 0 and 99 and qtde_pontos_herdados_bu between 0 and 99),
   constraint ck_aip_ciclo_ano check (no_ano between 2020 and 2100),
   constraint ck_aip_ciclo_status check (sg_status in ('S', 'N')),
@@ -44,6 +33,23 @@ create table aip_ciclo (
 );
 -- Só um ciclo aberto por vez
 create unique index uq_aip_ciclo_um_aberto on aip_ciclo (sg_status) where sg_status = 'S';
+
+-- ═══ ETAPAS DA JORNADA ═══
+-- As 4 etapas de origem têm código fixo e só mudam de nome; o administrador pode acrescentar mais, até 8 (D-55). Datas em branco no ciclo recém-aberto (D-35)
+create table aip_ciclo_etapa (
+  id_ciclo_etapa integer generated always as identity constraint pk_aip_ciclo_etapa primary key,
+  id_ciclo integer not null constraint fk_aip_ciclo_etapa_aip_ciclo references aip_ciclo (id_ciclo),
+  no_ordem smallint not null,
+  cd_etapa varchar(20) not null,
+  nm_etapa varchar(100) not null,
+  nm_etapa_en varchar(100) not null,
+  dt_inicio date,
+  dt_fim date,
+  constraint uq_aip_ciclo_etapa_ordem unique (id_ciclo, no_ordem),
+  constraint uq_aip_ciclo_etapa_cd unique (id_ciclo, cd_etapa),
+  constraint ck_aip_ciclo_etapa_ordem check (no_ordem between 1 and 8),
+  constraint ck_aip_ciclo_etapa_datas check (dt_inicio is null or dt_fim is null or dt_inicio < dt_fim)
+);
 
 
 -- ═══ DESDOBRAMENTO ═══
@@ -231,6 +237,7 @@ create index ix_aip_ciclo_site_fk_sites on aip_ciclo_site (id_site);
 create index ix_aip_meta_fk_aip_meta on aip_meta (id_meta_origem);
 create index ix_aip_meta_peso_fk_sites on aip_meta_peso (id_site);
 create index ix_aip_papel_fk_aip_ciclo on aip_papel (id_ciclo);
+create index ix_aip_ciclo_etapa_fk_aip_ciclo on aip_ciclo_etapa (id_ciclo);
 create index ix_aip_papel_fk_sites on aip_papel (id_site);
 create index ix_aip_papel_fk_aip_nivel_aprovacao on aip_papel (id_nivel_aprovacao);
 create index ix_aip_goal_card_fk_aip_nivel_aprovacao on aip_goal_card (id_nivel_aprovacao);

@@ -267,12 +267,14 @@ function somaPesosPorNivel(metasNivel, niveis, unidades, bus, org) {
 }
 // Novo ciclo: ano maior que o ano atual. As janelas nascem em branco e são preenchidas na aba Ciclo; se vierem
 // etapas, valem as mesmas regras de lá (no ano atual ou no seguinte e em ordem). Devolve a lista de erros (vazia = pode criar).
+const ETAPAS_FIXAS = ['desdobramento', 'proposta', 'calibracao', 'oficial']; // etapas de origem (D-55): só mudam de nome
+const MAX_ETAPAS = 8;
 function validarNovoCiclo(ano, etapas, hoje) {
   const erros = [], atual = hoje.getFullYear();
   if (!Number.isInteger(ano) || ano <= atual || ano > 2100) erros.push({ campo: 'ano', codigo: 'ANO' });
   if (etapas == null) return erros;
   const et = Array.isArray(etapas) ? etapas : [];
-  if (et.length !== 4) return erros.concat({ campo: 'etapas', codigo: 'ETAPAS' });
+  if (et.length < 4 || et.length > MAX_ETAPAS) return erros.concat({ campo: 'etapas', codigo: 'ETAPAS' });
   const noPeriodo = (v) => dataValida(v) && [atual, atual + 1].includes(Number(String(v).slice(0, 4)));
   let ant = null;
   et.forEach((e, i) => {
@@ -294,7 +296,13 @@ function validarConfiguracao(aba, dados, base, hoje = new Date()) {
     if (!Number.isInteger(ano) || ano < 2020 || ano > 2100) erros.push({ campo: 'ano', codigo: 'ANO' });
     if (!String(d.nome || '').trim()) erros.push({ campo: 'nome', codigo: 'OBRIGATORIO' });
     const et = Array.isArray(d.etapas) ? d.etapas : [];
-    if (et.length !== 4) erros.push({ campo: 'etapas', codigo: 'ETAPAS' });
+    // Etapas (D-55): as 4 de origem, na ordem, e até 8 no total; cada uma com nome em português (e inglês, opcional)
+    if (et.length < 4 || et.length > MAX_ETAPAS) erros.push({ campo: 'etapas', codigo: 'ETAPAS' });
+    else if (!ETAPAS_FIXAS.every((id, i) => et[i] && et[i].id === id)) erros.push({ campo: 'etapas', codigo: 'ETAPAS' });
+    et.forEach((e, i) => {
+      if (!String(e.nome || '').trim()) erros.push({ campo: `etapas.${i}.nome`, codigo: 'OBRIGATORIO' });
+      else if (String(e.nome).length > 100 || String(e.nomeEn || '').length > 100) erros.push({ campo: `etapas.${i}.nome`, codigo: 'TAMANHO' });
+    });
     // Cada etapa tem início (padrão: fim da etapa anterior) e fim depois do início; os inícios seguem a ordem das etapas
     let iniAnt = null;
     et.forEach((e, i) => {

@@ -1,8 +1,19 @@
 -- Dados de exemplo do DER (fictícios): uma história só, gravada num banco de TESTE para passar por todas as regras.
 -- AIP 2026 fechado; AIP 2027 aberto, criado a partir dele. Ontario recebeu a meta 04 de volta para ajuste; Onça Puma já tem a 04 aprovada.
-insert into aip_ciclo (no_ano, nm_ciclo, sg_status, id_ciclo_origem, dt_criacao, cd_matricula_criacao, dt_fechamento, cd_matricula_fechamento, dt_ini_desdobramento, dt_fim_desdobramento, dt_ini_proposta, dt_fim_proposta, dt_ini_calibracao, dt_fim_calibracao, dt_ini_oficial, dt_fim_oficial, qtde_pontos_herdados_coo, qtde_pontos_herdados_bu) values
- (2026, 'AIP 2026', 'N', null, '2025-09-15 09:00-03', 'C410644', '2026-01-30 18:00-03', 'C410644', '2025-10-01', '2025-10-30', '2025-10-30', '2025-12-02', '2025-12-02', '2025-12-16', '2025-12-16', '2025-12-23', 75, 40),
- (2027, 'AIP 2027', 'S', 1, '2026-09-20 10:30-03', 'C410644', null, null, '2026-10-01', '2026-10-29', '2026-10-29', '2026-12-01', '2026-12-03', '2026-12-15', '2026-12-15', '2026-12-22', 75, 40);
+insert into aip_ciclo (no_ano, nm_ciclo, sg_status, id_ciclo_origem, dt_criacao, cd_matricula_criacao, dt_fechamento, cd_matricula_fechamento, qtde_pontos_herdados_coo, qtde_pontos_herdados_bu) values
+ (2026, 'AIP 2026', 'N', null, '2025-09-15 09:00-03', 'C410644', '2026-01-30 18:00-03', 'C410644', 75, 40),
+ (2027, 'AIP 2027', 'S', 1, '2026-09-20 10:30-03', 'C410644', null, null, 75, 40);
+
+insert into aip_ciclo_etapa (id_ciclo, no_ordem, cd_etapa, nm_etapa, nm_etapa_en, dt_inicio, dt_fim) values
+ (1, 1, 'desdobramento', 'Desdobramento COO', 'COO cascade', '2025-10-01', '2025-10-30'),
+ (1, 2, 'proposta', 'Propostas BU''s', 'BU proposals', '2025-10-30', '2025-12-02'),
+ (1, 3, 'calibracao', 'Calibração e Aprovação', 'Calibration and Approval', '2025-12-02', '2025-12-16'),
+ (1, 4, 'oficial', 'Goal Card oficial', 'Official Goal Card', '2025-12-16', '2025-12-23'),
+ (2, 1, 'desdobramento', 'Desdobramento COO', 'COO cascade', '2026-10-01', '2026-10-29'),
+ (2, 2, 'proposta', 'Propostas BU''s', 'BU proposals', '2026-10-29', '2026-12-01'),
+ (2, 3, 'calibracao', 'Calibração e Aprovação', 'Calibration and Approval', '2026-12-03', '2026-12-15'),
+ (2, 4, 'oficial', 'Goal Card oficial', 'Official Goal Card', '2026-12-15', '2026-12-22'),
+ (2, 5, 'e5', 'Revisão final', 'Final review', '2026-12-22', '2027-01-12');
 
 insert into unidade_organizacional (nm_unidade_organizacional, no_nivel_hierarquia, id_unidade_pai, nm_area, nm_responsavel_area, nm_escopo_atuacao, cd_matricula) values
  ('Presidente', 1, null, null, null, 'Corporativo', 'C410644'),

@@ -7,15 +7,16 @@ passa para `BDIBPBMSA_PRD`. A aplicação não tem mais dados de exemplo: os de 
 | Script | O que faz | Quando rodar |
 |---|---|---|
 | `000_pm_reset_dev.sql` | Apaga todas as tabelas do AIP no schema `PM` (com o gatilho do log). Só roda em banco `_DEV` | Para recomeçar do zero no DEV (usado na troca para `PM.UNIDADE_ORGANIZACIONAL`, D-40) |
-| `001_pm_criar_tabelas.sql` | Cria o schema `PM`, a `PM.UNIDADE_ORGANIZACIONAL`, as 11 tabelas do AIP, as restrições, os índices, o gatilho que torna o log imutável e as FKs de `ID_SITE` para as unidades | Uma vez por banco. Pode repetir: só cria o que falta |
+| `001_pm_criar_tabelas.sql` | Cria o schema `PM`, a `PM.UNIDADE_ORGANIZACIONAL`, as 12 tabelas do AIP, as restrições, os índices, o gatilho que torna o log imutável e as FKs de `ID_SITE` para as unidades | Uma vez por banco. Pode repetir: só cria o que falta |
 | `002_pm_carga_inicial.sql` | Cria Presidente › CEO › COO, o 1º ciclo aberto (janelas em branco), a meta nº 0 da BU (resultado do COO) e os administradores 81059384 e 01181222 | Uma vez, depois do 001 |
 | `007_pm_niveis_desdobramento.sql` | Deixa as metas aceitarem os níveis N5 a N9 (abaixo da BU) e o peso por unidade nesses níveis (D-43). Só troca duas regras, sem apagar dados | Uma vez nos bancos que já têm o 001 (DEV, depois PRD). Num banco novo, o 001 já vem assim |
 | `008_pm_niveis_aprovacao.sql` | Níveis de aprovação por ciclo (D-53): cria `AIP_NIVEL_APROVACAO` e `AIP_DECISAO_NIVEL`, o nível nos papéis de aprovação e nos cards, cria o nível 1 em cada ciclo, leva os aprovadores e os cards em aprovação para o nível 1 e copia as decisões já tomadas. Idempotente | Uma vez nos bancos que já têm o 001 (DEV, depois PRD). Num banco novo, o 001 e o 002 já trazem tudo |
+| `009_pm_etapas_ciclo.sql` | Etapas da jornada por ciclo (D-55): cria `AIP_CICLO_ETAPA`, leva para ela as 4 etapas e as datas que estavam nas colunas `DT_INI_*`/`DT_FIM_*` da `AIP_CICLO` e retira essas colunas e a regra `CK_AIP_CICLO_JORNADA`. Idempotente | Uma vez nos bancos que já têm o 001 (DEV, depois PRD), **antes de usar a versão nova da aplicação**. Num banco novo, o 001 e o 002 já trazem tudo |
 
 ## Ordem de ligação (passo a passo)
 
 ### 1. Banco (SSMS ou Azure Data Studio, no `BDIBPBMSA_DEV`)
-1. No DEV, para recomeçar do zero, rode antes `000_pm_reset_dev.sql`. Depois rode `001_pm_criar_tabelas.sql` inteiro: no fim, a consulta de conferência lista 12 tabelas (11 do AIP + `UNIDADE_ORGANIZACIONAL`).
+1. No DEV, para recomeçar do zero, rode antes `000_pm_reset_dev.sql`. Depois rode `001_pm_criar_tabelas.sql` inteiro: no fim, a consulta de conferência lista 13 tabelas (12 do AIP + `UNIDADE_ORGANIZACIONAL`).
    - O MDM do Kaizen (`CI.KZN_MDM_HIERARQUIA`) precisa estar no mesmo banco: no DEV já está.
    - Se quem rodou o script **não** for o login do app (`AZURE_SQL_USER`), descomente o `GRANT ... ON SCHEMA::PM` do fim do script.
 2. Rode `002_pm_carga_inicial.sql` (Presidente › CEO › COO, ciclo AIP 2027 e os administradores 81059384 e 01181222) e publique o app logo em seguida.
@@ -68,12 +69,12 @@ Diferenças em relação ao DER (`der/modelo.sql`, PostgreSQL):
 
 ## Modelo (versão de 19/11/2026)
 
-DER navegável em `der/der.html`; DDL de referência em `der/modelo.sql`. São 11 tabelas do AIP mais a `UNIDADE_ORGANIZACIONAL` (a `IBP.SITES` não é mais usada pelo AIP), que já
+DER navegável em `der/der.html`; DDL de referência em `der/modelo.sql`. São 12 tabelas do AIP mais a `UNIDADE_ORGANIZACIONAL` (a `IBP.SITES` não é mais usada pelo AIP), que já
 existe e é a BU.
 
 | Grupo | Tabelas |
 |---|---|
-| Ciclo e pessoas | `AIP_CICLO` (um aberto por vez; datas das 4 etapas; pontos herdados pelo COO e pelas BUs), `AIP_PAPEL` (matrícula, grupo e, para ponto focal, o site) |
+| Ciclo e pessoas | `AIP_CICLO` (um aberto por vez; pontos herdados pelo COO e pelas BUs), `AIP_CICLO_ETAPA` (etapas da jornada: ordem, nomes em português e inglês, datas), `AIP_PAPEL` (matrícula, grupo e, para ponto focal, o site) |
 | Desdobramento | `AIP_CICLO_SITE` (site no ciclo: participa, diretor e exceção), `AIP_META` (CEO, COO e BU; peso do CEO e do COO), `AIP_META_PESO` (peso da BU por site) |
 | Goal Card | `AIP_GOAL_CARD` (estado e rascunho), `AIP_GOAL_CARD_VERSAO` (seções congeladas e decisão) |
 | Log e avisos | `AIP_EVENTO_LOG` (imutável, por gatilho), `AIP_NOTIFICACAO` (ainda sem envio) |
