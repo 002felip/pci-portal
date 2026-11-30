@@ -4646,7 +4646,8 @@ window.VBMSetup = (function () {
   function cfRankUn(nome, escopo) {
     var n = String(nome || '').toLowerCase(), e = String(escopo || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
     if (/p&ci|p & ci/.test(n)) return 50; if (/corporate affairs/.test(n)) return 60;
-    return ({ brasil: 1, canada: 2, 'reino unido': 3, uk: 3, asia: 4, corporativo: 5, corporate: 5 }[e] || 4) * 10;
+    var sub = ['salobo', 'sossego', 'onca puma', 'ontario', 'vnl'].map(function (k) { return n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').indexOf(k) === 0; }).indexOf(true) + 1; // Brasil: Salobo, Sossego, Onça Puma; Canadá: Ontario, VNL
+    return ({ brasil: 1, canada: 2, 'reino unido': 3, uk: 3, asia: 4, corporativo: 5, corporate: 5 }[e] || 4) * 10 + (sub ? (sub > 3 ? sub - 3 : sub) : 5);
   }
   function cfEscopoNome(x) { var k = 'cf.esc.' + x, t = S.t(k); return t && t !== k ? t : x; }
   function cfUnMdmRotulo(nivel) {
