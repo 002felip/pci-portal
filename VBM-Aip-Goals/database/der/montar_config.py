@@ -7,13 +7,13 @@ c = json.load(open('config.json'))
 alt = {t['name']: 40 + 19 * len(t['cols']) for t in s['tables']}
 
 c['titulo'] = 'DER do AIP Goals'
-c['subtitulo'] = 'VBM AIP Goals · modelo proposto (fase 1) · Azure SQL, convenções do Schema IBP · 19/11/2026'
+c['subtitulo'] = 'VBM AIP Goals · modelo proposto (fase 1) · Azure SQL, convenções do Schema IBP · 19/11/2026 · níveis de aprovação por ciclo (30/11/2026)'
 c['descricao_svg'] = 'Diagrama do banco do AIP Goals: o ciclo e os grupos à esquerda, o desdobramento de metas e pesos no centro, o Goal Card com versões e decisões e, à direita, comentários, log e notificações.'
 c['legenda_figura'] = ('O <b>AIP_GOAL_CARD</b> é o centro: uma meta do desdobramento numa unidade (BU), com versões, decisão do grupo de aprovação e comentários. '
     'O <b>AIP_CICLO</b> organiza tudo, com as datas da jornada: só um ciclo fica aberto por vez. Pessoas vêm do MDM pela matrícula (CD_MATRICULA). '
     'Passe o mouse numa linha para ver o nome da regra. <b>Clique numa tabela para ver aqui o detalhe dela: cada campo explicado, com exemplo, ligações e regras.</b>')
 c['texto_exemplos'] = ('Linhas fictícias, gravadas num banco de teste e aprovadas por todas as regras (exemplos.sql). Campos SG_ usam S/N, como no esquema IBP. Os IDs batem entre as tabelas: '
-    'o AIP 2027 (ciclo 2) foi criado a partir do AIP 2026; o Goal Card GC-ONT-04 teve a v1 devolvida para ajuste na unidade e na régua (o comentário e a resposta estão no log), e o GC-ONP-04 foi aprovado. '
+    'o AIP 2027 (ciclo 2) foi criado a partir do AIP 2026; o Goal Card GC-ONT-04 teve a v1 devolvida no nível 1 para ajuste na unidade e na régua (o comentário e a resposta estão no log), e o GC-ONP-04 foi aprovado nos níveis 1 e 2. '
     'As matrículas são fictícias. Clique numa tabela do diagrama para destacar o exemplo dela.')
 c['grupos'] = {
     'cic': {'nome': 'CICLO', 'claro': '#dfe8e2', 'escuro': '#233229'},
@@ -23,14 +23,14 @@ c['grupos'] = {
     'ibp': {'nome': 'IBP', 'claro': '#e6e6e6', 'escuro': '#2b2b2b'},
 }
 c['grupo_destaque'] = 'gc'
-c['layout'] = {'largura_tabela': 330, 'colunas': [20, 440, 860, 1280]}
+c['layout'] = {'largura_tabela': 330, 'colunas': [20, 490, 960, 1430]}
 c['formato'] = {'moeda': '', 'decimal': ',', 'fuso_horas': -3, 'prefixos_moeda': [], 'prefixos_percentual': []}
 
 colunas = [
     ('cic', ['AIP_CICLO', 'AIP_PAPEL', 'UNIDADE_ORGANIZACIONAL']),
-    ('des', ['AIP_CICLO_SITE', 'AIP_META', 'AIP_META_PESO']),
-    ('gc', ['AIP_GOAL_CARD', 'AIP_GOAL_CARD_VERSAO', 'AIP_NOTIFICACAO']),
-    ('aud', ['AIP_EVENTO_LOG']),
+    ('des', ['AIP_CICLO_SITE', 'AIP_META', 'AIP_META_PESO', 'AIP_NIVEL_APROVACAO']),
+    ('gc', ['AIP_GOAL_CARD', 'AIP_GOAL_CARD_VERSAO', 'AIP_DECISAO_NIVEL']),
+    ('aud', ['AIP_EVENTO_LOG', 'AIP_NOTIFICACAO']),
 ]
 grupo_de = {'UNIDADE_ORGANIZACIONAL': 'cic', 'AIP_NOTIFICACAO': 'aud'}
 ordem = []
@@ -70,13 +70,14 @@ T = {
   'condicional': {'DT_FECHAMENTO': 'se fechado (N)', 'CD_MATRICULA_FECHAMENTO': 'se fechado (N)'},
   'exemplos': ['1 · AIP 2026, fechado', '2 · AIP 2027, aberto, criado do 2026']},
  'AIP_PAPEL': {
-  'proposito': 'Quem tem papel no ciclo: pontos focais (por BU), aprovadores e administradores. Quem não está aqui só lê (qualquer usuário do Portal). Os dados da pessoa vêm do MDM.',
+  'proposito': 'Quem tem papel no ciclo: pontos focais (por BU), aprovadores (por nível de aprovação) e administradores. Quem não está aqui só lê (qualquer usuário do Portal). Os dados da pessoa vêm do MDM.',
   'campos': {
    'ID_PAPEL': 'Número interno da participação.',
    'ID_CICLO': 'Ciclo em que o papel vale.',
    'CD_MATRICULA': 'Matrícula da pessoa; nome, e-mail, cargo, estado e cidade são lidos do MDM.',
-   'TP_GRUPO': 'CONTRIBUIDOR (na tela, Ponto focal: edita os cards da sua BU), APROVACAO (edita e aprova todos os cards, sem telas administrativas) ou ADMIN (todas as telas).',
-   'ID_SITE': 'BU (site do IBP) que o ponto focal pode editar; uma linha por BU. Vazio para aprovação e administração.',
+   'TP_GRUPO': 'CONTRIBUIDOR (na tela, Ponto focal: edita os cards da sua BU), APROVACAO (edita e decide os cards que aguardam o nível dela, sem telas administrativas) ou ADMIN (todas as telas).',
+   'ID_SITE': 'BU que o ponto focal pode editar (uma linha por BU). Na aprovação, opcional: vazio = o aprovador decide aquele nível em todas as BUs; preenchido = só naquela BU. Vazio na administração.',
+   'ID_NIVEL_APROVACAO': 'Só na aprovação: o nível do ciclo em que a pessoa aprova (a mesma pessoa pode estar em vários níveis, uma linha por nível).',
    'SG_ATIVO': 'N = a pessoa perde o acesso sem apagar o histórico.',
    'DT_ATUALIZACAO': 'Última mudança nesta participação (inclusão pelo popup Adicionar usuário, troca de grupo ou desativação). Quem fez fica no Action Log.'},
   'regras': ['TP_GRUPO: CONTRIBUIDOR, APROVACAO, ADMIN.', 'Leitura não precisa de papel: qualquer usuário do Portal lê.', 'BU obrigatória para ponto focal; vazia para aprovação e administrador.', 'Uma pessoa não se repete no mesmo grupo e BU do ciclo.'],
@@ -115,7 +116,7 @@ T = {
   'regras': ['Um peso por meta e site; maior que zero.', 'Para cada site: pontos herdados + soma dos pesos = 100 (validado na API antes de gravar).'],
   'exemplos': ['Meta 04 vale 10 em Onça Puma', 'Meta 04 vale 10 em Ontario', 'Meta 05 vale 5 em Ontario']},
  'AIP_GOAL_CARD': {
-  'proposito': 'O Goal Card de uma meta da BU num site (ex.: GC-ONT-04): estado atual, versão oficial e o rascunho em edição.',
+  'proposito': 'O Goal Card de uma meta da BU num site (ex.: GC-ONT-04): estado atual, nível de aprovação em que aguarda, versão oficial e o rascunho em edição.',
   'campos': {
    'ID_GOAL_CARD': 'Número interno do card.',
    'CD_GOAL_CARD': 'Código mostrado nas telas: GC-<BU>-<meta>.',
@@ -123,18 +124,42 @@ T = {
    'ID_SITE': 'Site (BU) dono do card.',
    'TP_ESTADO': 'RASCUNHO, EM_APROVACAO, EM_REVISAO (devolvido para ajuste) ou APROVADO. Não existe Negado no modelo.',
    'NO_VERSAO_OFICIAL': 'Versão aprovada que vale como oficial. Preenchida só se APROVADO.',
+   'ID_NIVEL_APROVACAO': 'Nível de aprovação em que o card aguarda (EM_APROVACAO) ou em que parou ao ser devolvido (EM_REVISAO): ao ressubmeter, volta a esse nível. Vazio em rascunho e aprovado.',
    'DS_RASCUNHO': 'O que o ponto focal já digitou e salvou, mas ainda não submeteu: guarda os campos do card em JSON. Ex.: {"objective": "Cumprir o orçamento de produção", "unit": "%", "ruler": {"min": 95, "meta": 100, "exc": 105}} (faltam fórmula, evidência e exceções da BU). Ao submeter, o conteúdo vira a versão vN e o rascunho é limpo. Vazio = nada pendente (card aprovado ou recém-criado).',
    'CD_MATRICULA': 'Matrícula de quem fez a última mudança no card.',
    'DT_ATUALIZACAO': 'Quando foi a última mudança (coluna "Última atualização").'},
-  'regras': ['Código único; um card por meta e site.', 'TP_ESTADO: RASCUNHO, EM_APROVACAO, EM_REVISAO, APROVADO.', 'Versão oficial preenchida se, e só se, APROVADO.'],
+  'regras': ['Código único; um card por meta e site.', 'Em aprovação ou devolvido, o card guarda o nível em que aguarda ou parou.', 'TP_ESTADO: RASCUNHO, EM_APROVACAO, EM_REVISAO, APROVADO.', 'Versão oficial preenchida se, e só se, APROVADO.'],
   'condicional': {'NO_VERSAO_OFICIAL': 'se APROVADO'},
   'exemplos': ['1 · GC-ONT-04, devolvido para ajuste', '2 · GC-ONP-04, aprovado (v1 oficial)', '3 · GC-ONT-05, rascunho com 2 campos preenchidos']},
  'AIP_GOAL_CARD_VERSAO': {
-  'proposito': 'Cada submissão gera uma versão (v1, v2…) com a foto de todos os campos, e recebe a decisão do grupo de aprovação (nível único) com a marcação de cada seção. É o que as telas Versões e Aprovações usam.',
+  'proposito': 'Cada submissão gera uma versão (v1, v2…) com a foto de todos os campos e o resultado final: aprovada (no último nível) ou devolvida (em qualquer nível). A decisão de cada nível fica na AIP_DECISAO_NIVEL. É o que as telas Versões e Aprovações usam.',
   'campos': {'ID_VERSAO': 'Número interno da versão.', 'ID_GOAL_CARD': 'Card da versão.', 'NO_VERSAO': 'Número da versão no card (1, 2…).', 'TP_MOTIVO': 'SUBMISSAO, RESUBMISSAO ou REABERTURA.', 'DS_CAMPOS': 'Foto dos campos do card no momento da submissão.', 'DT_VERSAO': 'Quando foi submetida.', 'CD_MATRICULA_AUTOR': 'Quem submeteu.', 'TP_DECISAO': 'APROVADO ou DEVOLVIDO. Vazio = aguardando decisão.', 'DS_COMENTARIO_DECISAO': 'Justificativa da decisão; obrigatória para devolver (mínimo de caracteres controlado na aplicação).', 'DS_REVISAO_SECOES': 'Marcação de cada seção na decisão: OK ou AJUSTAR (ex.: {"UNIT": "AJUSTAR"}). Devolver exige ao menos uma AJUSTAR.', 'DT_DECISAO': 'Quando foi decidida.', 'CD_MATRICULA_DECISAO': 'Membro do grupo que decidiu (não pode ser quem editou ou submeteu, RN-12).'},
   'regras': ['Número de versão único por card.', 'TP_MOTIVO: SUBMISSAO, RESUBMISSAO, REABERTURA.', 'Os campos da versão não mudam depois da submissão; a decisão é gravada uma única vez (decisão idempotente).', 'TP_DECISAO: APROVADO, DEVOLVIDO; data, quem decidiu e revisão das seções vêm juntos.', 'Comentário obrigatório se DEVOLVIDO.'],
   'condicional': {'TP_DECISAO': 'depois da decisão', 'DS_COMENTARIO_DECISAO': 'se devolvido', 'DS_REVISAO_SECOES': 'depois da decisão', 'DT_DECISAO': 'depois da decisão', 'CD_MATRICULA_DECISAO': 'depois da decisão'},
   'exemplos': ['1 · v1 do GC-ONT-04, devolvida', '2 · v1 do GC-ONP-04, aprovada']},
+ 'AIP_NIVEL_APROVACAO': {
+  'proposito': 'Os níveis de aprovação do ciclo, na ordem do fluxo (ex.: 1 Área reguladora das metas, 2 Diretor das Business Units, 3 Diretor COO). O card submetido vai ao nível 1 e, a cada aprovação, segue ao próximo nível que vale para o tipo da sua unidade; só o último nível torna a versão oficial. Cadastrados pelo administrador antes de o ciclo começar; um novo ciclo copia os do anterior.',
+  'campos': {
+   'ID_NIVEL_APROVACAO': 'Número interno do nível.',
+   'ID_CICLO': 'Ciclo em que o nível vale.',
+   'NO_NIVEL': 'Código do nível, que segue em todo o fluxo: 1, 2, 3… sem buracos e único no ciclo. Só o último nível pode ser retirado, e só se não tiver decisões nem cards esperando.',
+   'NM_AREA_APROVADORA': 'Nome da área responsável pela aprovação (ex.: Diretor COO). Mostrado na linha do tempo do card e nas Aprovações.',
+   'DS_NIVEIS_UNIDADE': 'Tipos de unidade (nível da hierarquia) que passam por este nível, separados por vírgula: 4 = só BUs; 2,3 = CEO e COO. Vazio = todos.',
+   'SG_ATIVO': 'N = o nível sai do fluxo sem apagar o histórico das decisões.',
+   'CD_MATRICULA': 'Matrícula de quem cadastrou ou alterou o nível.',
+   'DT_ATUALIZACAO': 'Quando o nível foi alterado pela última vez.'},
+  'regras': ['Um código de nível por ciclo (UQ).', 'NO_NIVEL entre 1 e 20.', 'SG_ATIVO: S ou N.', 'Card já aprovado não refaz nível criado depois.'],
+  'exemplos': ['1 · Área reguladora das metas (todas as unidades)', '2 · Diretor das Business Units (só BUs)', '3 · Diretor COO (só BUs)']},
+ 'AIP_DECISAO_NIVEL': {
+  'proposito': 'A decisão de cada nível de aprovação sobre uma versão do card: aprovado (o card segue ao próximo nível) ou devolvido (volta ao ponto focal e, ressubmetido, retorna a este nível), com a marcação das seções e o comentário.',
+  'campos': {
+   'ID_VERSAO': 'Versão do card decidida.', 'ID_NIVEL_APROVACAO': 'Nível que decidiu.',
+   'TP_DECISAO': 'APROVADO ou DEVOLVIDO.',
+   'DS_COMENTARIO_DECISAO': 'Justificativa da decisão. Obrigatória se devolvido.',
+   'DS_REVISAO_SECOES': 'Marcação de cada seção (OK ou AJUSTAR) e o motivo dos ajustes, em JSON.',
+   'CD_MATRICULA_DECISAO': 'Matrícula de quem decidiu.', 'DT_DECISAO': 'Quando decidiu.'},
+  'regras': ['Uma decisão por versão e nível (PK composta).', 'TP_DECISAO: APROVADO ou DEVOLVIDO.', 'Comentário obrigatório se devolvido.'],
+  'exemplos': ['1 · v1 do GC-ONT-04 devolvida no nível 1', '2 · v1 do GC-ONP-04 aprovada no nível 1', '3 · v1 do GC-ONP-04 aprovada no nível 2']},
  'AIP_EVENTO_LOG': {
   'proposito': 'A linha do tempo única e imutável do ciclo (Action Log): submissões, decisões, comentários do Goal Card (com respostas), mudanças de configuração e abertura/fechamento de ciclo, com antes e depois.',
   'campos': {
@@ -167,6 +192,8 @@ rot = {
  ('AIP_META_PESO', 'ID_META'): 'peso da', ('AIP_META_PESO', 'ID_SITE'): 'na BU',
  ('AIP_GOAL_CARD', 'ID_META'): 'card da', ('AIP_GOAL_CARD', 'ID_SITE'): 'da BU',
  ('AIP_GOAL_CARD_VERSAO', 'ID_GOAL_CARD'): 'versão de',
+ ('AIP_NIVEL_APROVACAO', 'ID_CICLO'): 'nível do', ('AIP_PAPEL', 'ID_NIVEL_APROVACAO'): 'aprova no nível', ('AIP_GOAL_CARD', 'ID_NIVEL_APROVACAO'): 'aguarda o nível',
+ ('AIP_DECISAO_NIVEL', 'ID_VERSAO'): 'decide a versão', ('AIP_DECISAO_NIVEL', 'ID_NIVEL_APROVACAO'): 'decidida pelo nível',
 
  ('AIP_EVENTO_LOG', 'ID_EVENTO_PAI'): 'responde a', ('AIP_EVENTO_LOG', 'ID_CICLO'): 'registrado em',
  ('AIP_EVENTO_LOG', 'ID_GOAL_CARD'): 'sobre', ('AIP_NOTIFICACAO', 'ID_EVENTO'): 'avisa sobre',
@@ -187,12 +214,12 @@ c['secoes_extras'] = [{'id': 'como-pontos', 'html': (
  '<tr class="hl"><td>Ontario</td><td>40</td><td>60</td><td>100</td></tr></tbody></table></div></section>')}]
 c['secoes_extras'].append({'id': 'enxuto', 'html': (
  '<section class="explica" id="enxuto"><h2>O que foi simplificado nesta revisão</h2>'
- '<p>De 16 para 9 tabelas do AIP (mais a UNIDADE_ORGANIZACIONAL), sem perder nenhuma regra das telas:</p>'
+ '<p>De 16 para 11 tabelas do AIP (mais a UNIDADE_ORGANIZACIONAL), sem perder nenhuma regra das telas:</p>'
  '<ul class="fn">'
  '<li><code>AIP_CICLO_JANELA</code><span>As 4 etapas são fixas: viraram colunas de data do AIP_CICLO.</span></li>'
  '<li><code>AIP_UNIDADE</code><span>Não existe: o desdobramento usa o próprio site. O que era da unidade ficou na AIP_CICLO_SITE (diretor, exceção, participa) e o peso do CEO e do COO na AIP_META.</span></li>'
  '<li><code>AIP_BU</code><span>A BU é a unidade de nível 4 da UNIDADE_ORGANIZACIONAL (ID_SITE).</span></li>'
- '<li><code>AIP_DECISAO</code> e <code>AIP_REVISAO_SECAO</code><span>Uma decisão por versão: viraram colunas da AIP_GOAL_CARD_VERSAO, com a marcação das seções em DS_REVISAO_SECOES.</span></li>'
+ '<li><code>AIP_DECISAO</code> e <code>AIP_REVISAO_SECAO</code><span>Viraram colunas da AIP_GOAL_CARD_VERSAO (resultado final) e, com os níveis de aprovação por ciclo, a decisão de cada nível ficou na AIP_DECISAO_NIVEL, com a marcação das seções em DS_REVISAO_SECOES.</span></li>'
  '<li><code>AIP_COMENTARIO</code><span>Cada comentário já era um evento do Action Log: agora é só o evento COMENTARIO, com resposta em ID_EVENTO_PAI.</span></li>'
  '<li><code>AIP_NIVEL</code><span>Com CEO, COO e BU fixos (100 pts), os pontos herdados viraram colunas do AIP_CICLO e o nível virou o código CD_NIVEL na meta e na unidade. A aba Parâmetros foi descontinuada.</span></li>'
  '<li><code>GG e GA</code><span>Fora no primeiro momento: o desdobramento vai até a BU,.</span></li>'

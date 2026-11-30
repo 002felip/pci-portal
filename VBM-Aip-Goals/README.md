@@ -80,6 +80,6 @@ e, opcionais, `AIPGOALS_FUSO` (padrão `America/Sao_Paulo`). Detalhe em
 
 - **Banco:** tabelas no schema `PM` (`database/001_pm_criar_tabelas.sql`) e carga inicial (`002`); ordem de ligação
   das telas em `database/README.md`. Começa no `BDIBPBMSA_DEV`.
-- **Aprovação em nível único (D-09)** pelo grupo de aprovação, com os grupos pontos focais, aprovadores e consulta (D-10). O protótipo ainda mostra dois níveis e os papéis antigos; o ajuste entra na próxima entrega.
+- **Aprovação por níveis cadastrados por ciclo (D-53; antes, nível único, D-09)**, com os grupos pontos focais, aprovadores e consulta (D-10). O protótipo ainda mostra dois níveis e os papéis antigos; o ajuste entra na próxima entrega.
 - **Leitura aberta e regras ajustadas (D-11, D-12, D-16):** todos veem todas as BUs; editam os pontos focais da BU e o administrador; sem alerta de pendência parada; soma dos pesos validada na gravação; card Aprovado reabre só na janela inicial do ciclo.
 - Card do AIP Goals na página inicial do Portal.

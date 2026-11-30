@@ -393,3 +393,24 @@ test('Linha do tempo do Goal Card: a bolinha de Rascunho só fica marcada quando
   assert.strictEqual(linhaDoCard({ estado: 'rascunho', semAlteracao: false })[0].feito, true);
   assert.strictEqual(linhaDoCard({ estado: 'em_aprovacao' })[0].feito, true);
 });
+
+test('níveis de aprovação (D-53): a fila mostra só o que é direcionado ao nível do aprovador; admin vê tudo', () => {
+  const { direcionadoA, filaAprovacao, linhaDoCard, validarConfiguracao } = require('../aip-goals-api');
+  const card = (nivelId, sigla = 'Salobo') => ({ card: 'GC-' + nivelId, estado: 'em_aprovacao', bu: { sigla, pais: 'Brasil' }, meta: {}, versao: 1, desde: new Date('2027-01-04T12:00:00Z'), nivelAprov: { id: nivelId, no: nivelId, nome: 'N' + nivelId } });
+  const n1 = { papel: 'aprovador', nivel: 1, unidade: null }, n2 = { papel: 'aprovador', nivel: 2, unidade: 'Sossego' };
+  assert.ok(direcionadoA(card(1), [n1]));
+  assert.ok(!direcionadoA(card(2), [n1]), 'nível 1 não decide card parado no nível 2');
+  assert.ok(!direcionadoA(card(2, 'Salobo'), [n2]), 'aprovador limitado a uma BU não decide outra');
+  assert.ok(direcionadoA(card(2, 'Sossego'), [n2]));
+  assert.ok(direcionadoA(card(2), [{ papel: 'admin' }]));
+  const f = filaAprovacao([card(1), card(2)], {}, new Date('2027-01-10T12:00:00Z'), () => true, (c) => direcionadoA(c, [n1]));
+  assert.deepStrictEqual(f.itens.map((i) => i.card), ['GC-1']);
+  // Linha do tempo: um passo por nível do ciclo, o atual marcado
+  const l = linhaDoCard({ estado: 'em_aprovacao', versao: 1, nivelAprov: { id: 2 }, niveisAprov: [{ id: 1, no: 1, nome: 'A', decisao: 'aprovado' }, { id: 2, no: 2, nome: 'B' }] });
+  assert.deepStrictEqual(l.filter((e) => e.id === 'nivel').map((e) => [e.nivel, e.feito, !!e.atual]), [[1, true, false], [2, false, true]]);
+  // Validação: níveis em sequência, nome obrigatório, aprovador só em nível existente
+  const base = { bus: [], niveisAprov: [{ no: 1 }] };
+  const cod = (e) => e.map((x) => x.codigo);
+  assert.deepStrictEqual(cod(validarConfiguracao('niveis', { niveis: [{ no: 1, nome: 'A' }, { no: 3, nome: '' }] }, base)).sort(), ['ORDEM', 'OBRIGATORIO'].sort());
+  assert.ok(cod(validarConfiguracao('grupos', { membros: [{ matricula: 'ABCD', grupo: 'aprovacao', nivel: 5 }] }, base)).includes('NIVEL_APROVACAO'));
+});

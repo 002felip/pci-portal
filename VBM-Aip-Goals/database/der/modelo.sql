@@ -103,6 +103,22 @@ create table aip_meta_peso (
   constraint ck_aip_peso check (vl_peso > 0)
 );
 
+-- ═══ NÍVEIS DE APROVAÇÃO POR CICLO ═══
+-- O card passa por eles em ordem (1, 2, 3…); a decisão de cada nível fica em aip_decisao_nivel
+create table aip_nivel_aprovacao (
+  id_nivel_aprovacao integer generated always as identity constraint pk_aip_nivel_aprovacao primary key,
+  id_ciclo integer not null constraint fk_aip_nivel_aprovacao_aip_ciclo references aip_ciclo (id_ciclo),
+  no_nivel smallint not null,
+  nm_area_aprovadora varchar(100) not null,
+  ds_niveis_unidade varchar(20),
+  sg_ativo char(1) not null default 'S',
+  cd_matricula varchar(20) not null,
+  dt_atualizacao timestamp(0) not null default localtimestamp(0),
+  constraint uq_aip_nivel_aprovacao unique (id_ciclo, no_nivel),
+  constraint ck_aip_nivel_aprovacao_no check (no_nivel between 1 and 20),
+  constraint ck_aip_nivel_aprovacao_ativo check (sg_ativo in ('S', 'N'))
+);
+
 -- ═══ PESSOAS ═══
 create table aip_papel (
   id_papel integer generated always as identity constraint pk_aip_papel primary key,
@@ -110,13 +126,16 @@ create table aip_papel (
   cd_matricula varchar(20) not null,
   tp_grupo varchar(20) not null,
   id_site integer constraint fk_aip_papel_unidade references unidade_organizacional (id_unidade_organizacional),
+  id_nivel_aprovacao integer constraint fk_aip_papel_aip_nivel_aprovacao references aip_nivel_aprovacao (id_nivel_aprovacao),
   sg_ativo char(1) not null default 'S' constraint ck_aip_papel_sg_ativo check (sg_ativo in ('S', 'N')),
   dt_atualizacao timestamp(0) not null default localtimestamp(0),
   constraint ck_aip_papel_grupo check (tp_grupo in ('CONTRIBUIDOR', 'APROVACAO', 'ADMIN')),
-  constraint ck_aip_papel_bu check ((tp_grupo = 'CONTRIBUIDOR') = (id_site is not null))
+  constraint ck_aip_papel_bu check (tp_grupo <> 'ADMIN' or id_site is null),
+  constraint ck_aip_papel_site check (tp_grupo <> 'CONTRIBUIDOR' or id_site is not null),
+  constraint ck_aip_papel_nivel check ((tp_grupo = 'APROVACAO') = (id_nivel_aprovacao is not null))
 );
-create unique index uq_aip_papel_sem_bu on aip_papel (id_ciclo, cd_matricula, tp_grupo) where id_site is null;
-create unique index uq_aip_papel_bu on aip_papel (id_ciclo, cd_matricula, tp_grupo, id_site) where id_site is not null;
+create unique index uq_aip_papel_sem_bu on aip_papel (id_ciclo, cd_matricula, tp_grupo, id_nivel_aprovacao) where id_site is null;
+create unique index uq_aip_papel_bu on aip_papel (id_ciclo, cd_matricula, tp_grupo, id_nivel_aprovacao, id_site) where id_site is not null;
 
 -- ═══ GOAL CARD ═══
 create table aip_goal_card (
@@ -126,6 +145,7 @@ create table aip_goal_card (
   id_site integer not null constraint fk_aip_goal_card_unidade references unidade_organizacional (id_unidade_organizacional),
   tp_estado varchar(20) not null default 'RASCUNHO',
   no_versao_oficial smallint,
+  id_nivel_aprovacao integer constraint fk_aip_goal_card_aip_nivel_aprovacao references aip_nivel_aprovacao (id_nivel_aprovacao),
   ds_rascunho text,
   cd_matricula varchar(20) not null,
   dt_atualizacao timestamp(0) not null default localtimestamp(0),
@@ -143,7 +163,7 @@ create table aip_goal_card_versao (
   ds_campos text not null,
   dt_versao timestamp(0) not null default localtimestamp(0),
   cd_matricula_autor varchar(20) not null,
-  -- Decisão do grupo de aprovação sobre esta versão (nível único): gravada uma única vez
+  -- Resultado final da versão (aprovada no último nível ou devolvida em algum nível): gravado uma única vez; cada nível decide em aip_decisao_nivel
   tp_decisao varchar(20),
   ds_comentario_decisao varchar(4000),
   ds_revisao_secoes text,
@@ -155,6 +175,20 @@ create table aip_goal_card_versao (
   constraint ck_aip_versao_decidida check ((tp_decisao is null) = (dt_decisao is null) and (tp_decisao is null) = (cd_matricula_decisao is null)),
   constraint ck_aip_versao_comentario check (tp_decisao is null or tp_decisao = 'APROVADO' or ds_comentario_decisao is not null), -- devolver exige comentário
   constraint ck_aip_versao_revisao check ((tp_decisao is null) = (ds_revisao_secoes is null))
+);
+
+-- Decisão de cada nível de aprovação sobre uma versão
+create table aip_decisao_nivel (
+  id_versao integer not null constraint fk_aip_decisao_nivel_aip_goal_card_versao references aip_goal_card_versao (id_versao),
+  id_nivel_aprovacao integer not null constraint fk_aip_decisao_nivel_aip_nivel_aprovacao references aip_nivel_aprovacao (id_nivel_aprovacao),
+  tp_decisao varchar(20) not null,
+  ds_comentario_decisao varchar(4000),
+  ds_revisao_secoes text,
+  cd_matricula_decisao varchar(20) not null,
+  dt_decisao timestamp(0) not null default localtimestamp(0),
+  constraint pk_aip_decisao_nivel primary key (id_versao, id_nivel_aprovacao),
+  constraint ck_aip_decisao_nivel_tipo check (tp_decisao in ('APROVADO', 'DEVOLVIDO')),
+  constraint ck_aip_decisao_nivel_comentario check (tp_decisao = 'APROVADO' or ds_comentario_decisao is not null)
 );
 
 -- ═══ LOG, COMENTÁRIOS E AVISOS ═══
@@ -198,6 +232,10 @@ create index ix_aip_meta_fk_aip_meta on aip_meta (id_meta_origem);
 create index ix_aip_meta_peso_fk_sites on aip_meta_peso (id_site);
 create index ix_aip_papel_fk_aip_ciclo on aip_papel (id_ciclo);
 create index ix_aip_papel_fk_sites on aip_papel (id_site);
+create index ix_aip_papel_fk_aip_nivel_aprovacao on aip_papel (id_nivel_aprovacao);
+create index ix_aip_goal_card_fk_aip_nivel_aprovacao on aip_goal_card (id_nivel_aprovacao);
+create index ix_aip_nivel_aprovacao_fk_aip_ciclo on aip_nivel_aprovacao (id_ciclo);
+create index ix_aip_decisao_nivel_fk_aip_nivel_aprovacao on aip_decisao_nivel (id_nivel_aprovacao);
 create index ix_aip_goal_card_fk_sites on aip_goal_card (id_site);
 create index ix_aip_evento_log_fk_aip_ciclo on aip_evento_log (id_ciclo);
 create index ix_aip_evento_log_fk_aip_goal_card on aip_evento_log (id_goal_card);
