@@ -229,6 +229,8 @@ test('banco: etapas da jornada (D-55) — leitura com nomes em dois idiomas e gr
   const ctx = { quem: 'C1', nome: 'Ana Ribeiro', papeis: [{ papel: 'admin' }] };
   const base = await fonte.configuracao(HOJE);
   assert.deepStrictEqual(base.ciclo.etapas.map((e) => [e.id, e.nome, e.nomeEn, e.fixa]).slice(0, 2), [['desdobramento', 'Desdobramento COO', 'COO cascade', true], ['proposta', "Propostas BU's", 'BU proposals', true]]);
+  // Unidades da estrutura levam os mesmos números das BUs (D-64): cards submetidos e se estão no ciclo
+  assert.ok(base.org.length && base.org.every((u) => typeof u.cardsSubmetidos === 'number' && typeof u.noCiclo === 'boolean'));
   // Renomeia a 1ª e acrescenta a 5ª: as 4 de origem mantêm o código, a nova ganha e5
   log.length = 0;
   const et = base.ciclo.etapas.map((e) => ({ id: e.id, nome: e.nome, nomeEn: e.nomeEn, inicio: e.inicio, fim: e.fim }));

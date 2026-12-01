@@ -374,6 +374,10 @@ function configuracaoExemplo(hoje = new Date()) {
     // Ciclos registrados (exemplo): só um pode estar aberto
     ciclos: [{ ano: ciclo.ano, nome: ciclo.nome, aberto: true }, { ano: ciclo.ano - 1, nome: `AIP ${ciclo.ano - 1}`, aberto: false }, { ano: ciclo.ano - 2, nome: `AIP ${ciclo.ano - 2}`, aberto: false }],
     bus: ciclo.bus.map((b) => ({ ...b, ativa: true, diretor: DIRETORES[b.sigla] || '', cardsSubmetidos: submetidos[b.sigla] || 0 })),
+    // Estrutura (exemplo): o Presidente não tem Goal Card; CEO e COO estão no ciclo (D-64)
+    org: [{ id: 1, nome: 'Presidente', nivel: 1, pai: null, escopo: 'Corporativo', area: 'Presidente', responsavel: 'Gustavo Pimenta', cardsSubmetidos: 0, noCiclo: false },
+      { id: 2, nome: 'CEO VBM', nivel: 2, pai: 1, escopo: 'Corporativo', area: 'CEO, Base Metals', responsavel: 'Shaun Usmar', cardsSubmetidos: 0, noCiclo: true },
+      { id: 3, nome: 'COO VBM', nivel: 3, pai: 2, escopo: 'Corporativo', area: 'Chief Operating Officer - BM', responsavel: 'Alfredo Pontes', cardsSubmetidos: 1, noCiclo: true }],
     niveisAprov: [{ id: 1, no: 1, nome: 'Área reguladora das metas', unidades: null, ativo: true, aprovadores: 5, aguardando: 0, decisoes: 0 }],
     membros,
     diretorio: pessoas,

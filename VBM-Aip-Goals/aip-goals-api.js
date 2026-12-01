@@ -348,7 +348,8 @@ function validarConfiguracao(aba, dados, base, hoje = new Date()) {
     if (!lista.some((n) => n.ativo !== false)) erros.push({ campo: 'niveis', codigo: 'SEM_NIVEL', aviso: true }); // sem nível ativo, ninguém submete
   }
   if (aba === 'grupos') {
-    const siglas = base.bus.map((b) => b.sigla).concat((d.bus || []).map((b) => b.sigla));
+    // Ponto focal também em CEO, COO e níveis abaixo da BU (D-64): os nomes da estrutura valem, menos o Presidente
+    const siglas = base.bus.map((b) => b.sigla).concat((d.bus || []).map((b) => b.sigla), (base.org || []).filter((u) => Number(u.nivel) >= 2).map((u) => u.nome));
     (d.membros || []).forEach((m, i) => {
       if (!/^[A-Za-z0-9]{4,12}$/.test(String(m.matricula || ''))) erros.push({ campo: `membros.${i}.matricula`, codigo: 'MATRICULA' });
       if (!GRUPOS.includes(m.grupo)) erros.push({ campo: `membros.${i}.grupo`, codigo: 'GRUPO' });

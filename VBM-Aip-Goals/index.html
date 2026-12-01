@@ -4437,12 +4437,25 @@ window.VBMSetup = (function () {
     var org = cf.edit.bus.org.slice().sort(function (a, b) { return a.nivel - b.nivel; });
     var temFilha = function (u) { return cfTodasUn().some(function (x) { return x.pai != null && String(x.pai) === cfChaveUn(u); }); };
     var traco = '<td class="m3-centro"><span class="cf-mudo">—</span></td>';
+    // CEO, COO e níveis abaixo da BU (D-64): mesmas colunas das BUs; o Presidente não tem Goal Card (traços)
+    var colunasOrg = function (u) {
+      if (Number(u.nivel) < 2 || !cfNivel(u.nivel === 2 ? 'ceo' : u.nivel === 3 ? 'coo' : 'n' + u.nivel)) return traco + traco + traco + traco + traco;
+      var idN = u.nivel === 2 ? 'ceo' : u.nivel === 3 ? 'coo' : 'n' + u.nivel, key = u.nivel === 2 ? 'CEO' : u.nivel === 3 ? 'COO' : u.nome;
+      var nC = mem.filter(function (m) { return m.grupo === 'contribuidor' && m.bu === u.nome; }).length;
+      var nM = (cf.edit.metas.metasNivel[idN] || []).filter(function (m) { return Number(m.pesos[key]) > 0; }).length;
+      var sm = cfSomas(idN).filter(function (x) { return x.id === key; })[0];
+      return '<td class="m3-centro"><button type="button" class="cf-link" data-ir-grupo="contribuidor" data-bu="' + esc(u.nome) + '">' + nC + '</button></td>' +
+        '<td class="m3-centro">' + nM + '</td>' +
+        '<td class="m3-centro">' + (sm ? cfPillSoma(sm.soma, sm.total) : '<span class="cf-mudo">—</span>') + '</td>' +
+        '<td class="m3-centro">' + (u.cardsSubmetidos || 0) + '</td>' +
+        '<td class="m3-centro">' + (u.noCiclo ? '<span class="cf-chip cf-g-aprovacao">' + esc(S.t('cf.ativa')) + '</span>' : '<span class="cf-mudo">—</span>') + '</td>';
+    };
     var estrutura = org.map(function (u) {
       var k = cfChaveUn(u), fx = temFilha(u);
       return '<tr class="cf-un-org"><th scope="row" class="cf-bu"><span class="cf-un-nivel">' + esc(cfNivelNome(u.nivel)) + '</span><span class="cf-bu-nome">' + esc(u.nome) + '</span>' + (u.id == null ? '<span class="cf-nova">' + esc(S.t('cf.nova')) + '</span>' : '') + '</th>' +
         '<td>' + esc(u.escopo ? cfEscopoNome(u.escopo) : '—') + '</td>' +
         '<td>' + ((u.area || u.responsavel) ? '<span class="cf-area-resp">' + esc(u.responsavel || '—') + (u.area ? '<small>' + esc(u.area) + '</small>' : '') + '</span>' : '<span class="cf-mudo">—</span>') + '</td>' +
-        traco + traco + traco + traco + traco +
+        colunasOrg(u) +
         '<td class="m3-acao"><span class="cf-acoes-bu"><button type="button" class="dash-acao" data-un-editar="' + esc(k) + '" title="' + esc(S.t('cf.editar')) + '" aria-label="' + esc(S.t('cf.editarBu', { b: u.nome })) + '">' + ico('i-pen') + '</button>' +
         '<button type="button" class="dash-acao cf-excluir" data-un-excluir="' + esc(k) + '"' + (fx ? ' disabled' : '') + ' title="' + esc(S.t(fx ? 'cf.un.temFilha' : 'cf.excluir')) + '" aria-label="' + esc(S.t('cf.excluirBu', { b: u.nome })) + '">' + ico('i-x') + '</button></span></td></tr>';
     }).join('');
@@ -4452,6 +4465,12 @@ window.VBMSetup = (function () {
       '<th scope="col">' + esc(S.t('cf.un.unidade')) + '</th><th scope="col">' + esc(S.t('cf.un.escopo')) + '</th><th scope="col">' + esc(S.t('cf.un.areaResp')) + '</th><th scope="col" class="m3-centro">' + esc(S.t('cf.g.contribuidor')) + '</th><th scope="col" class="m3-centro">' + esc(S.t('cf.r.metas')) + '</th>' +
       '<th scope="col" class="m3-centro">' + esc(S.t('cf.pontos')) + '</th><th scope="col" class="m3-centro">' + esc(S.t('cf.cardsSub')) + '</th><th scope="col" class="m3-centro">' + esc(S.t('cf.noCicloN', { c: cf.edit.ciclo.nome })) + '</th><th scope="col"><span class="sr-only">' + esc(S.t('col.acao')) + '</span></th></tr></thead><tbody>' + estrutura + linhas + '</tbody></table></div>' +
       '<p class="cf-ajuda">' + esc(S.t('cf.busAjuda')) + '</p>' + (cf.erros.length ? '<p class="cf-erro">' + esc(cf.erros[0].msg) + '</p>' : '');
+  }
+  // Unidades com Goal Card (D-64): CEO, COO e níveis abaixo da BU que estão no ciclo, e as BUs; usadas nos pontos focais
+  function cfUnsCard() {
+    var est = (cf.edit.bus.org || []).filter(function (u) { return Number(u.nivel) >= 2 && u.noCiclo; }).sort(function (a, b) { return a.nivel - b.nivel; })
+      .map(function (u) { return { sigla: u.nome, pais: u.escopo || '' }; });
+    return est.concat(cf.edit.bus.bus);
   }
   function cfPillSoma(s, total) {
     return s === total ? '<span class="cf-soma is-ok">' + ico('i-st-aprovado') + esc(fpts(s)) + '</span>'
@@ -4484,7 +4503,7 @@ window.VBMSetup = (function () {
   }
   function cfHtmlGrupos() {
     cf.erros = cfValidar('grupos');
-    var mem = cf.edit.grupos.membros, bus = cf.edit.bus.bus;
+    var mem = cf.edit.grupos.membros, bus = cfUnsCard();
     var cont = { todos: mem.length }; CF_GRUPOS.forEach(function (g) { cont[g] = mem.filter(function (m) { return m.grupo === g; }).length; });
     var q = cf.busca.trim().toLowerCase();
     var lista = mem.map(function (m, i) { return { m: m, i: i }; }).filter(function (x) {
@@ -4903,7 +4922,7 @@ window.VBMSetup = (function () {
   // Popup de cadastro: busca no diretório (MDM) por nome ou e-mail (mín. 2 caracteres), preenche os dados e escolhe grupo e BU
   var usr = { por: 'nome', q: '', p: null, g: 'contribuidor', bu: '', nivel: 1 };
   function cfUsrRender() {
-    var bus = cf.edit.bus.bus, q = usr.q.trim().toLowerCase(), precisaBu = usr.g === 'contribuidor';
+    var bus = cfUnsCard(), q = usr.q.trim().toLowerCase(), precisaBu = usr.g === 'contribuidor';
     if (precisaBu && !usr.bu && bus.length) usr.bu = bus[0].sigla;
     // Sugestões do MDM (CI.KZN_MDM_HIERARQUIA), buscadas no servidor enquanto digita
     var sug = q.length >= 2 && !usr.p ? (usr.sug || []).filter(function (p) { return (usr.por === 'nome' ? p.nome : p.email).toLowerCase().indexOf(q) >= 0 || p.matricula.indexOf(q) === 0; }).slice(0, 8) : [];

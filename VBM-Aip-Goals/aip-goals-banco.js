@@ -449,7 +449,8 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
       bus: sitesR.recordset.filter((u) => u.NO_NIVEL_HIERARQUIA === NIVEL_BU).map(un).sort(ordemUn).map((b) => { const c2 = noCiclo.get(b.id);
         return { ...b, sigla: b.nome, pais: b.escopo, ativa: !!(c2 && c2.ativa), area: c2 ? c2.area : b.area, responsavel: c2 ? c2.responsavel : b.responsavel, cardsSubmetidos: sub.get(b.id) || 0 }; }),
       // Estrutura: as demais unidades (Presidente, CEO, COO…)
-      org: sitesR.recordset.filter((u) => u.NO_NIVEL_HIERARQUIA !== NIVEL_BU).map(un),
+      // cardsSubmetidos e noCiclo (D-64): CEO, COO e níveis abaixo da BU mostram os mesmos números das BUs; noCiclo = tem Goal Card neste ciclo
+      org: sitesR.recordset.filter((u) => u.NO_NIVEL_HIERARQUIA !== NIVEL_BU).map((u) => ({ ...un(u), cardsSubmetidos: sub.get(u.ID_UNIDADE_ORGANIZACIONAL) || 0, noCiclo: !!(noCiclo.get(u.ID_UNIDADE_ORGANIZACIONAL) && noCiclo.get(u.ID_UNIDADE_ORGANIZACIONAL).ativa) })),
       // Níveis de aprovação do ciclo (D-53): código = ordem; unidades = níveis de unidade que passam por ele (vazio = todas)
       niveisAprov: niveisR.recordset.map((n) => ({ id: n.ID_NIVEL_APROVACAO, no: n.NO_NIVEL, nome: String(n.NM_AREA_APROVADORA).trim(), unidades: n.DS_NIVEIS_UNIDADE ? String(n.DS_NIVEIS_UNIDADE).split(',').map(Number) : null,
         ativo: n.SG_ATIVO === 'S', aprovadores: n.APROVADORES, aguardando: n.AGUARDANDO, decisoes: n.DECISOES })),
