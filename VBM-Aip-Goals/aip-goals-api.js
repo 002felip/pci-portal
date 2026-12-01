@@ -213,8 +213,17 @@ function validarDecisao({ decisao, comentario, revisao, ajustes } = {}) {
 
 // T04 é a ficha dos contribuidores: edição (contribuidor da BU, Rascunho ou Em revisão) ou leitura (demais casos).
 // A decisão do grupo de aprovação acontece em outra tela (fila de aprovação, T14).
+// Correção antes da primeira análise (D-61): submetido e ainda no 1º nível do fluxo do card, sem decisão, o card volta a ser editável;
+// depois que o 1º nível aprova ou devolve, a edição fecha (nos níveis seguintes, só por devolução)
+function corrigivelNoNivel1(card) {
+  if (card.estado !== 'em_aprovacao') return false;
+  const n = card.nivelAprov;
+  if (!n) return true; // sem níveis cadastrados (fluxo de nível único): ainda sem decisão
+  const fluxo = card.niveisAprov || [];
+  return fluxo.length ? fluxo[0].id === n.id : n.no === 1;
+}
 function modoDoCard(card, papeis) {
-  return podeEditar(papeis, card.bu.sigla) && (card.estado === 'rascunho' || card.estado === 'em_revisao') ? 'edicao' : 'leitura';
+  return podeEditar(papeis, card.bu.sigla) && (card.estado === 'rascunho' || card.estado === 'em_revisao' || corrigivelNoNivel1(card)) ? 'edicao' : 'leitura';
 }
 // Quem pode decidir (fila de aprovação): grupo de aprovação, card Em aprovação, sem ter editado ou submetido o card (RN-12)
 function podeDecidir(card, papeis, nomeUsuario) {
@@ -564,6 +573,7 @@ function criarAipGoalsRouter({ dados, agora = () => new Date() } = {}) {
       const card = await lerCard(req, res, ctx.hoje); if (!card) return; // leitura aberta (AC-07)
       const modo = modoDoCard(card, ctx.papeis);
       res.json({ ...publico(card), modo, obrigatorios: camposObrigatorios(card.secoes), linha: linhaDoCard(card),
+        correcao: modo === 'edicao' && card.estado === 'em_aprovacao', // D-61: corrigir e reenviar antes da decisão do 1º nível
         permissoes: { editar: modo === 'edicao', reabrir: ehAdmin(ctx.papeis) && card.estado === 'aprovado' },
         parametros: { minComentario: LIMITE_COMENTARIO }, atualizadoEm: ctx.hoje.toISOString(), ...marca() });
     } catch (err) { falha(res, '/goal-card', err, 'Não foi possível carregar o Goal Card.'); }
@@ -590,7 +600,8 @@ function criarAipGoalsRouter({ dados, agora = () => new Date() } = {}) {
       const card = await lerCard(req, res, ctx.hoje); if (!card) return;
       // Escrita: contribuidor da BU, aprovador ou administrador (AC-04, AC-05)
       if (!podeEditar(ctx.papeis, card.bu.sigla)) return negar(res, ctx, 'Sem permissão para editar esta BU.', `tentou submeter ${card.card} sem ser ponto focal da BU`);
-      if (!['rascunho', 'em_revisao'].includes(card.estado)) return res.status(409).json({ error: 'O card não está em edição.', codigo: 'ESTADO' });
+      // Em aprovação, só antes da decisão do 1º nível (D-61)
+      if (!['rascunho', 'em_revisao'].includes(card.estado) && !corrigivelNoNivel1(card)) return res.status(409).json({ error: card.estado === 'em_aprovacao' ? 'O 1º nível de aprovação já analisou esta ficha: a correção só é possível se ela for devolvida.' : 'O card não está em edição.', codigo: 'ESTADO' });
       // Área responsável não é editável: vale a do cadastro da BU
       const secoes = { ...(req.body.secoes || {}), area: card.secoes.area };
       const longos = camposLongos(secoes);
@@ -757,4 +768,4 @@ function criarAipGoalsRouter({ dados, agora = () => new Date() } = {}) {
   return router;
 }
 
-module.exports = { direcionadoA, validarConfiguracao, LIMITES_CAMPO, camposLongos, validarNovoCiclo, filaAprovacao, IDADES, MAX_COMENTARIO, criarAipGoalsRouter, camposObrigatorios, validarDecisao, modoDoCard, podeDecidir, linhaDoCard, ehAprovador, contribuidorDe, ehAdmin, podeEditar, OBRIGATORIOS, LIMITE_COMENTARIO, agregarPainel, agregarMetas, agregarDesdobramento, diasUteisEntre, ESTADOS, validarConfiguracao, somaPesosPorNivel, unidadesAtivas, ABAS_CONFIG, GRUPOS, dataValida, filtrarEventos, TIPOS_EVENTO, SECOES_LOG, PERIODOS };
+module.exports = { corrigivelNoNivel1, direcionadoA, validarConfiguracao, LIMITES_CAMPO, camposLongos, validarNovoCiclo, filaAprovacao, IDADES, MAX_COMENTARIO, criarAipGoalsRouter, camposObrigatorios, validarDecisao, modoDoCard, podeDecidir, linhaDoCard, ehAprovador, contribuidorDe, ehAdmin, podeEditar, OBRIGATORIOS, LIMITE_COMENTARIO, agregarPainel, agregarMetas, agregarDesdobramento, diasUteisEntre, ESTADOS, validarConfiguracao, somaPesosPorNivel, unidadesAtivas, ABAS_CONFIG, GRUPOS, dataValida, filtrarEventos, TIPOS_EVENTO, SECOES_LOG, PERIODOS };

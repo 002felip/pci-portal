@@ -491,7 +491,8 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
     return transacao(async (q) => {
       const v = await q('SELECT ISNULL(MAX(NO_VERSAO), 0) AS N FROM PM.AIP_GOAL_CARD_VERSAO WHERE ID_GOAL_CARD = @id', { id: P.int(card.id) });
       const n = v.recordset[0].N + 1;
-      const motivo = card.estado === 'em_revisao' ? 'RESUBMISSAO' : n > 1 ? 'REABERTURA' : 'SUBMISSAO';
+      const corr = card.estado === 'em_aprovacao'; // correção antes da decisão do 1º nível (D-61): nova versão, o card continua no 1º nível
+      const motivo = card.estado === 'em_revisao' || corr ? 'RESUBMISSAO' : n > 1 ? 'REABERTURA' : 'SUBMISSAO';
       // Nível em que o card entra (D-53): o primeiro nível ativo que vale para a unidade; devolvido, volta ao nível que pediu a correção
       // (ou ao primeiro nível seguinte, se aquele saiu do fluxo)
       const minNo = card.estado === 'em_revisao' && card.nivelAprov ? card.nivelAprov.no : 0;
@@ -500,11 +501,13 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
       { ciclo: P.int(card.idCiclo), min: P.int(minNo), un: P.int(card.nivelUn || NIVEL_BU) });
       if (!alvo.recordset[0]) throw conflito('Não há nível de aprovação cadastrado para esta unidade neste ciclo. Peça ao administrador (Administração › Níveis de aprovação).');
       const u = await q(`UPDATE PM.AIP_GOAL_CARD SET TP_ESTADO = 'EM_APROVACAO', NO_VERSAO_OFICIAL = NULL, DS_RASCUNHO = NULL, ID_NIVEL_APROVACAO = @nivel, CD_MATRICULA = @mat, DT_ATUALIZACAO = SYSDATETIME()
-        WHERE ID_GOAL_CARD = @id AND TP_ESTADO IN ('RASCUNHO', 'EM_REVISAO')`, { id: P.int(card.id), mat: P.vc(ctx.quem), nivel: P.int(alvo.recordset[0].ID_NIVEL_APROVACAO) });
-      if (!u.rowsAffected[0]) throw conflito('O card não está em edição.');
+        WHERE ID_GOAL_CARD = @id AND (TP_ESTADO IN ('RASCUNHO', 'EM_REVISAO')
+          OR (@corr = 1 AND TP_ESTADO = 'EM_APROVACAO' AND (ID_NIVEL_APROVACAO = @atual OR (@atual IS NULL AND ID_NIVEL_APROVACAO IS NULL))))`,
+      { id: P.int(card.id), mat: P.vc(ctx.quem), nivel: P.int(alvo.recordset[0].ID_NIVEL_APROVACAO), corr: P.int(corr ? 1 : 0), atual: P.int(card.nivelAprov ? card.nivelAprov.id : null) });
+      if (!u.rowsAffected[0]) throw conflito(corr ? 'O 1º nível de aprovação acabou de analisar esta ficha: a correção não foi enviada.' : 'O card não está em edição.');
       await q(`INSERT PM.AIP_GOAL_CARD_VERSAO (ID_GOAL_CARD, NO_VERSAO, TP_MOTIVO, DS_CAMPOS, CD_MATRICULA_AUTOR) VALUES (@id, @n, @motivo, @ds, @mat)`,
         { id: P.int(card.id), n: P.sm(n), motivo: P.vc(motivo), ds: P.max(JSON.stringify(secoes)), mat: P.vc(ctx.quem) });
-      await evento(q, { ciclo: card.idCiclo, tipo: 'SUBMISSAO', quem: ctx.quem, grupo: grupoDoUsuario(ctx.papeis), card: card.id, comentario: n > 1 ? `resubmeteu como v${n}` : 'submeteu a v1' });
+      await evento(q, { ciclo: card.idCiclo, tipo: 'SUBMISSAO', quem: ctx.quem, grupo: grupoDoUsuario(ctx.papeis), card: card.id, comentario: corr ? `corrigiu e reenviou como v${n}, antes da decisão do 1º nível` : n > 1 ? `resubmeteu como v${n}` : 'submeteu a v1' });
       return { estado: 'em_aprovacao', versao: n };
     });
   }

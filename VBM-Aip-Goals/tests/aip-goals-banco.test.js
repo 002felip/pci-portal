@@ -274,6 +274,12 @@ test('banco: níveis de aprovação por ciclo (D-53) — leitura, gravação e d
   await fonte.salvarConfiguracao('niveis', { niveis: [{ no: 1, nome: 'Área reguladora das metas', unidades: null, ativo: true }, { no: 2, nome: 'Diretor COO', unidades: [4], ativo: true }] }, ctx, base);
   const gravados = log.filter((x) => /AIP_NIVEL_APROVACAO/.test(x.sql) && x.p.no).map((x) => [x.p.no[1], x.p.nome[1], x.p.un[1]]);
   assert.deepStrictEqual(gravados, [[1, 'Área reguladora das metas', null], [2, 'Diretor COO', '4']]);
+  // Correção antes da decisão do 1º nível (D-61): nova versão (RESUBMISSAO), o card continua em aprovação no 1º nível
+  log.length = 0;
+  assert.deepStrictEqual(await fonte.submeter(gc, CAMPOS, ctx), { estado: 'em_aprovacao', versao: 3 });
+  const up = log.find((x) => /UPDATE PM\.AIP_GOAL_CARD SET TP_ESTADO = 'EM_APROVACAO'/.test(x.sql));
+  assert.deepStrictEqual([up.p.corr[1], up.p.atual[1], up.p.nivel[1]], [1, 1, 1]);
+  assert.ok(log.some((x) => /INSERT PM\.AIP_GOAL_CARD_VERSAO/.test(x.sql) && x.p.motivo[1] === 'RESUBMISSAO'));
   // Aprovar no último nível fecha a versão (aprovada) e libera o card do nível
   log.length = 0;
   const r = await fonte.decidir(gc, { decisao: 'aprovar' }, ctx);
