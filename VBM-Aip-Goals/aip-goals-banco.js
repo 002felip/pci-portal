@@ -61,7 +61,7 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
   // Ordem de apresentação em toda a aplicação (D-48): sites do Brasil, do Canadá, Reino Unido, Ásia, P&CI e Corporate Affairs
   const RANK_ESCOPO = { 'brasil': 1, 'canada': 2, 'reino unido': 3, 'uk': 3, 'asia': 4, 'corporativo': 5, 'corporate': 5 };
   const rankUn = (nome, escopo) => { const n = semAcento(nome).toLowerCase(), e = semAcento(escopo).toLowerCase().trim();
-    if (/p&ci|p & ci/.test(n)) return 50; if (/corporate affairs/.test(n)) return 60;
+    if (/p&ci|p & ci/.test(n)) return 50; if (/corporate affairs|corp affairs/.test(n)) return 60;
     // Dentro do escopo: Brasil = Salobo, Sossego, Onça Puma; Canadá = Ontario, VNL; as demais, por nome
     const sub = ['salobo', 'sossego', 'onca puma', 'ontario', 'vnl'].findIndex((k) => n.startsWith(k)) + 1;
     return (RANK_ESCOPO[e] || 4) * 10 + (sub ? (sub > 3 ? sub - 3 : sub) : 5); };
