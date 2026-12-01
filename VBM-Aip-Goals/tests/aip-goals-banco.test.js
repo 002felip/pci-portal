@@ -206,6 +206,11 @@ test('banco: gravações — submeter, decidir (ajustes viram comentários), gru
   assert.ok(log.some((x) => /INSERT PM\.AIP_META \(/.test(x.sql) && x.p.nivel && x.p.nivel[1] === 'N5' && x.p.peso[1] === null));
   assert.ok(log.some((x) => /INSERT PM\.AIP_META_PESO/.test(x.sql) && x.p.site[1] === 21 && x.p.peso[1] === 30));
   assert.ok(log.some((x) => /CD_NIVEL = @nivel AND NO_META = 0/.test(x.sql) && x.p.nivel[1] === 'N5' && x.p.peso[1] === 70));
+  // CEO e COO entram e saem do ciclo como as BUs (D-66); o Presidente não tem Goal Card e o servidor ignora o campo
+  log.length = 0;
+  await fonte.salvarConfiguracao('bus', { org: org.map((u) => (u.nivel === 2 ? { ...u, ativa: false } : u.nivel === 3 ? { ...u, ativa: true } : { ...u, ativa: u.nivel === 1 ? false : undefined })), bus: base.bus }, ctx, base);
+  const part = log.filter((x) => /AIP_CICLO_SITE/.test(x.sql) && x.p.ativa && x.p.site && org.some((u) => u.id === x.p.site[1])).map((x) => [x.p.site[1], x.p.ativa[1]]);
+  assert.deepStrictEqual(part, [[2, 'N'], [3, 'S']]);
   // Unidade com Goal Card submetido não pode ser excluída
   const r = await fonte.salvarConfiguracao('bus', { org, bus: [bu(13), bu(12)] }, ctx, base);
   assert.strictEqual(r.erros[0].codigo, 'VINCULO');
