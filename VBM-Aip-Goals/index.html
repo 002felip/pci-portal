@@ -674,9 +674,9 @@ body.is-inicio .page { max-width: none; padding: 0; }
   .jornada-lista { gap: 1rem; }
   /* escopo da vista: estas regras precisam vencer as regras base da T02, que vêm depois no arquivo */
   :is(#vistaPainel, #vistaMetas, #vistaDesdobramento, #vistaGoalCard) .p2-topo { padding-bottom: 1.5rem; }
-  :is(#vistaPainel, #vistaMetas, #vistaDesdobramento, #vistaGoalCard) .p2-trilha { --anel: 6rem; margin-top: 1.25rem; }
+  :is(#vistaPainel, #vistaMetas, #vistaDesdobramento, #vistaGoalCard) .p2-trilha { --anel-b: 6rem; margin-top: 1.25rem; }
   :is(#vistaPainel, #vistaMetas, #vistaDesdobramento, #vistaGoalCard) .p2-titulo .ab-ano { font-size: 4.6rem; }
-  :is(#vistaPainel, #vistaMetas, #vistaDesdobramento, #vistaGoalCard) .p2-trilha { --p2-esp: 0.875rem; }
+  :is(#vistaPainel, #vistaMetas, #vistaDesdobramento, #vistaGoalCard) .p2-trilha { --esp-b: 0.875rem; }
 }
 @media (max-width: 1080px) {
   .abertura { grid-template-columns: minmax(0, 1fr); }
@@ -714,26 +714,29 @@ body.is-inicio .page { max-width: none; padding: 0; }
 
 /* Jornada: linha contínua pelos centros dos anéis, preenchida até hoje */
 /* --p2-esp: distância única entre o anel e o texto de cima e entre o anel e o texto de baixo */
-.p2-trilha { --anel: clamp(6.5rem, 4.5rem + 4vw, 9.5rem); --p2-esp: 1.25rem; --p2-rot: 1.25rem; margin-top: 2rem; }
+.p2-trilha { --anel-b: clamp(6.5rem, 4.5rem + 4vw, 9.5rem); --esp-b: 1.25rem; --p2-k: 1; --p2-kf: max(var(--p2-k), 0.8); --anel: calc(var(--anel-b) * var(--p2-k)); --p2-esp: calc(var(--esp-b) * var(--p2-kf)); --p2-rot: calc(1.25rem * var(--p2-kf)); margin-top: 2rem; }
 .p2-jornada { position: relative; display: grid; grid-template-columns: repeat(var(--p2-n, 4), minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; }
 .p2-jornada::before, .p2-progresso { content: ''; position: absolute; left: calc(50% / var(--p2-n, 4)); top: calc(var(--p2-rot) + var(--p2-esp) + var(--anel) / 2); height: 3px; border-radius: 3px; }
 .p2-jornada::before { right: calc(50% / var(--p2-n, 4)); background: var(--ab-trilho); }
 .p2-progresso { background: linear-gradient(90deg, var(--cyc-ok), var(--accent-strong)); }
 .p2-hoje { position: absolute; z-index: 2; top: calc(var(--p2-rot) + var(--p2-esp) + var(--anel) / 2 - 2.1rem); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 0.25rem; }
-.p2-hoje span { padding: 0.125rem 0.5rem; border-radius: 999px; background: var(--ink-strong); color: var(--page); font: 700 0.64rem var(--font-ui); white-space: nowrap; }
+.p2-hoje span { padding: 0.125rem 0.5rem; border-radius: 999px; background: var(--ink-strong); color: var(--page); font: 700 calc(0.64rem * var(--p2-kf)) var(--font-ui); white-space: nowrap; }
 .p2-hoje::after { content: ''; width: 0.75rem; height: 0.75rem; border-radius: 50%; background: var(--ink-strong); box-shadow: 0 0 0 0.3rem var(--page); }
 /* Hoje em cima de um anel: a etiqueta vai para a borda de cima do anel (não cobre o percentual) e o ponto some */
 .p2-hoje.is-sobre-anel { top: calc(var(--p2-rot) + var(--p2-esp) - 0.7rem); }
 .p2-hoje.is-sobre-anel::after { display: none; }
 
-.p2-et { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 0 0.75rem; }
+.p2-et { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 0 calc(0.75rem * var(--p2-kf)); }
 /* Etapa no topo do anel: "01 - Desdobramento COO" */
-.p2-et-n { margin: 0 0 var(--p2-esp); height: var(--p2-rot); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 0.92rem/1.25rem var(--font-display); color: var(--ink-strong); }
+.p2-et-n { margin: 0 0 var(--p2-esp); height: var(--p2-rot); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-display); font-weight: 600; font-size: calc(0.92rem * var(--p2-kf)); line-height: var(--p2-rot); color: var(--ink-strong); }
 .p2-et-n b { font-weight: 300; color: var(--accent-strong); }
 .p2-anel { position: relative; width: var(--anel); height: var(--anel); border-radius: 50%; background: var(--page); }
 .p2-et.is-atual .p2-anel { box-shadow: 0 0 0 0.3rem color-mix(in srgb, var(--accent-strong) 14%, transparent); }
 .p2-anel svg { width: 100%; height: 100%; transform: rotate(-90deg); }
 .p2-anel circle { fill: none; stroke-width: 7; stroke-linecap: round; }
+/* Muitas etapas: o título passa a duas linhas (fica legível em vez de cortado) */
+.p2-trilha.is-denso { --p2-rot: calc(2.3rem * var(--p2-kf)); }
+.p2-trilha.is-denso .p2-et-n { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.15; display: -webkit-box; align-content: end; }
 .p2-anel .trilho { stroke: var(--line); }
 .p2-et.is-feita .v1 { stroke: var(--cyc-ok); }
 .p2-et.is-atual .v1 { stroke: var(--accent-strong); }
@@ -742,9 +745,9 @@ body.is-inicio .page { max-width: none; padding: 0; }
 .p2-anel-txt { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .p2-anel-txt strong { font: 300 calc(var(--anel) * 0.24)/1 var(--font-display); /* proporcional ao anel: "100%" sempre cabe */ color: var(--ink-strong); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 /* Abaixo do anel: o prazo discreto e, embaixo, o quantitativo */
-.p2-et-data { margin: var(--p2-esp) 0 0; font: 500 0.84rem var(--font-ui); color: var(--text-soft); font-variant-numeric: tabular-nums; }
+.p2-et-data { margin: var(--p2-esp) 0 0; font: 500 calc(0.84rem * var(--p2-kf)) var(--font-ui); color: var(--text-soft); font-variant-numeric: tabular-nums; }
 .p2-et.is-atual .p2-et-data { color: var(--accent-strong); font-weight: 600; }
-.p2-et-det { margin: 0.25rem 0 0; font: 500 0.78rem/1.4 var(--font-display); color: var(--ink-strong); font-variant-numeric: tabular-nums; }
+.p2-et-det { margin: 0.25rem 0 0; font: 500 calc(0.78rem * var(--p2-kf))/1.4 var(--font-display); color: var(--ink-strong); font-variant-numeric: tabular-nums; }
 .p2-et-det b { font-weight: 700; }
 
 .p2-grade { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(min(22rem, 100%), 1fr); gap: 1rem; align-items: start; }
@@ -3327,7 +3330,15 @@ window.VBMSetup = (function () {
     var meio = 50 / nEt, passo = 100 / nEt, pos = atual <= 0 ? meio : meio + passo * (atual - 1) + passo * frac;
     html += '<span class="p2-progresso" aria-hidden="true" style="width:' + (pos - meio).toFixed(2) + '%"></span>' +
       '<span class="p2-hoje" aria-hidden="true" style="left:' + pos.toFixed(2) + '%"><span>' + esc(S.t('p2.hoje', { d: dataCurta(hojeIso) })) + '</span></span>';
-    setTimeout(function () { document.querySelectorAll('.p2-jornada').forEach(function (el) { el.style.setProperty('--p2-n', nEt); }); ajustarHoje(); }, 0);
+    setTimeout(function () {
+      // Mais de 4 etapas: anéis, títulos e números reduzem juntos; com menos de 4 nada aumenta (fator máximo 1)
+      var k = Math.max(0.5, Math.min(1, 4 / nEt)).toFixed(3);
+      document.querySelectorAll('.p2-jornada').forEach(function (el) {
+        el.style.setProperty('--p2-n', nEt);
+        var tr = el.closest('.p2-trilha'); if (tr) { tr.style.setProperty('--p2-k', k); tr.classList.toggle('is-denso', nEt > 4); }
+      });
+      ajustarHoje();
+    }, 0);
     return html;
   }
 
