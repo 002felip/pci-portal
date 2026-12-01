@@ -52,7 +52,7 @@ function bancoSimulado(papeis = [{ TP_GRUPO: 'ADMIN', NM_SITE: null }]) {
     ]);
     if (/SELECT mp\.ID_META, mp\.ID_SITE, mp\.VL_PESO/.test(sql)) return rs([{ ID_META: 101, ID_SITE: 11, VL_PESO: 60 }, { ID_META: 101, ID_SITE: 12, VL_PESO: 60 }]);
     if (/gc\.CD_GOAL_CARD = @cd/.test(sql)) return rs(p.cd[1] === 'GC-SAL-01' ? [{ ID_GOAL_CARD: 2, CD_GOAL_CARD: 'GC-SAL-01', TP_ESTADO: 'EM_APROVACAO', ID_NIVEL_APROVACAO: 1, NO_NIVEL_APROV: 1, NM_AREA_APROVADORA: 'Área reguladora das metas', NO_NIVEL_UN: 4, DS_RASCUNHO: null, CD_MATRICULA: 'C2', DT_ATUALIZACAO: new Date('2026-11-20T13:00:00Z'), ID_SITE: 11,
-      ID_META: 101, NO_META: 1, NM_TITULO: 'BU Working Capital', TP_META: 'FORMULA', TP_ORIENTACAO: 'MENOR', NM_SITE: 'Salobo', NM_PAIS: 'Brasil', NM_AREA: 'Diretoria Executiva', NM_RESPONSAVEL_AREA: 'Fernanda Lacerda', DS_EXCECAO: 'Força maior excluída.', SG_EXCECAO_VER: 'S', VL_PESO: 60 }] : []);
+      ID_META: 101, NO_META: 1, NM_TITULO: 'BU Working Capital', TP_META: 'FORMULA', TP_ORIENTACAO: 'MENOR', NM_SITE: 'Salobo', NM_PAIS: 'Brasil', NM_AREA: 'Diretoria Executiva', NM_RESPONSAVEL_AREA: 'Fernanda Lacerda', DS_EXCECAO: 'Força maior excluída.', DS_EXCECAO_CARD: global.AIP_EXC_CARD || null, SG_EXCECAO_VER: 'S', VL_PESO: 60 }] : []);
     if (/FROM PM\.AIP_GOAL_CARD_VERSAO WHERE ID_GOAL_CARD = @id ORDER BY NO_VERSAO$/.test(sql)) return rs([
       { ID_VERSAO: 1, NO_VERSAO: 1, TP_MOTIVO: 'SUBMISSAO', DS_CAMPOS: JSON.stringify({ ...CAMPOS, formula: 'F0' }), DT_VERSAO: new Date('2026-11-10T12:00:00Z'), CD_MATRICULA_AUTOR: 'C2',
         TP_DECISAO: 'DEVOLVIDO', DS_COMENTARIO_DECISAO: 'Ajustar a fórmula', DS_REVISAO_SECOES: JSON.stringify({ revisao: { formula: 'ajustar' }, ajustes: { formula: 'x' } }), DT_DECISAO: new Date('2026-11-12T12:00:00Z'), CD_MATRICULA_DECISAO: 'C1' },
@@ -62,6 +62,8 @@ function bancoSimulado(papeis = [{ TP_GRUPO: 'ADMIN', NM_SITE: null }]) {
     if (/FROM PM\.AIP_EVENTO_LOG e/.test(sql)) return rs([{ ID_EVENTO: 9, TP_EVENTO: 'SUBMISSAO', DT_EVENTO: new Date('2026-11-18T12:00:00Z'), CD_MATRICULA: 'C2', TP_GRUPO: 'CONTRIBUIDOR', CD_SECAO: null, DS_COMENTARIO: 'resubmeteu como v2', CD_GOAL_CARD: 'GC-SAL-01', NO_META: 1, NM_TITULO: 'BU Working Capital', NM_SITE: 'Salobo' },
       { ID_EVENTO: 1, TP_EVENTO: 'CICLO_ABERTO', DT_EVENTO: new Date('2026-11-02T12:00:00Z'), CD_MATRICULA: 'C1', TP_GRUPO: 'ADMIN', CD_SECAO: 'ciclo', DS_COMENTARIO: 'abriu', DS_DEPOIS: 'Aberto' }]);
     if (/FROM PM\.AIP_CICLO_ETAPA WHERE ID_CICLO = @ciclo ORDER BY NO_ORDEM/.test(sql)) return rs(ETAPAS);
+    // Exceção por meta (D-62): cards da meta 1 em Salobo (com texto próprio) e em VNL
+    if (/SELECT gc\.ID_GOAL_CARD, gc\.ID_SITE, gc\.DS_EXCECAO, m\.NO_META/.test(sql)) return rs([{ ID_GOAL_CARD: 2, ID_SITE: 11, DS_EXCECAO: 'Só nesta meta', NO_META: 1, NM_TITULO: 'BU Working Capital' }, { ID_GOAL_CARD: 5, ID_SITE: 12, DS_EXCECAO: null, NO_META: 1, NM_TITULO: 'BU Working Capital' }]);
     // Níveis de aprovação do ciclo (D-53): um único nível, a Área reguladora das metas
     if (/SELECT na\.\*, \(SELECT COUNT/.test(sql)) return rs([{ ID_NIVEL_APROVACAO: 1, NO_NIVEL: 1, NM_AREA_APROVADORA: 'Área reguladora das metas', DS_NIVEIS_UNIDADE: null, SG_ATIVO: 'S', APROVADORES: 1, AGUARDANDO: 1, DECISOES: 0 }]);
     if (/SELECT na\.ID_NIVEL_APROVACAO, na\.NO_NIVEL, na\.NM_AREA_APROVADORA, d\.TP_DECISAO/.test(sql)) return rs([{ ID_NIVEL_APROVACAO: 1, NO_NIVEL: 1, NM_AREA_APROVADORA: 'Área reguladora das metas', TP_DECISAO: null }]);
@@ -127,6 +129,10 @@ test('banco: painel, Goal Card (rascunho/versões/comentários) e Versões no fo
   assert.strictEqual(gc.versao, 2);
   assert.deepStrictEqual(gc.secoes.area, { area: 'Diretoria Executiva', responsavel: 'Fernanda Lacerda' });
   assert.strictEqual(gc.secoes.exceptions.padrao, 'Força maior excluída.');
+  // Texto próprio da meta (D-62) vale no lugar do padrão da unidade
+  global.AIP_EXC_CARD = 'Só nesta meta';
+  assert.strictEqual((await fonte.goalCard('GC-SAL-01', HOJE)).secoes.exceptions.padrao, 'Só nesta meta');
+  global.AIP_EXC_CARD = null;
   assert.deepStrictEqual(gc.alteradasDesde, { versao: 1, secoes: ['formula'] });
   assert.strictEqual(gc.comentarios.length, 1);
   assert.strictEqual(gc.comentarios[0].respostas[0].autor, 'Bruno Costa');
@@ -273,6 +279,15 @@ test('banco: níveis de aprovação por ciclo (D-53) — leitura, gravação e d
   const nomesExc = Object.keys(base.excecoes.bus);
   assert.ok(nomesExc.length && nomesExc.every((n) => base.bus.some((b) => b.sigla === n)));
   assert.deepStrictEqual(validarConfiguracao('excecoes', base.excecoes, base), []);
+  // Exceção por meta (D-62): os cards vêm com o texto próprio; só o que mudou é gravado no card
+  assert.deepStrictEqual(base.excecoes.cards.map((k) => [k.id, k.sigla, k.numero, k.texto]), [[2, 'Salobo', 1, 'Só nesta meta'], [5, 'VNL', 1, '']]);
+  log.length = 0;
+  const exc = JSON.parse(JSON.stringify(base.excecoes)); exc.cards[1].texto = 'Texto da meta 1 em VNL';
+  assert.deepStrictEqual(validarConfiguracao('excecoes', exc, base), []);
+  assert.ok(validarConfiguracao('excecoes', { bus: {}, cards: [{ id: 999, texto: 'x' }] }, base).some((e) => e.codigo === 'CARD')); // card de fora do ciclo
+  await fonte.salvarConfiguracao('excecoes', exc, ctx, base);
+  const upCards = log.filter((x) => /SET gc\.DS_EXCECAO = @txt/.test(x.sql)).map((x) => [x.p.id[1], x.p.txt[1]]);
+  assert.deepStrictEqual(upCards, [[5, 'Texto da meta 1 em VNL']]);
   // Gravar níveis: o nível 1 é atualizado e o 2 entra, limitado às BUs (unidade nível 4)
   log.length = 0;
   await fonte.salvarConfiguracao('niveis', { niveis: [{ no: 1, nome: 'Área reguladora das metas', unidades: null, ativo: true }, { no: 2, nome: 'Diretor COO', unidades: [4], ativo: true }] }, ctx, base);

@@ -377,7 +377,10 @@ function configuracaoExemplo(hoje = new Date()) {
     niveisAprov: [{ id: 1, no: 1, nome: 'Área reguladora das metas', unidades: null, ativo: true, aprovadores: 5, aguardando: 0, decisoes: 0 }],
     membros,
     diretorio: pessoas,
-    excecoes: { bus: Object.fromEntries(Object.entries(EXCECOES_SITE).map(([k, v]) => [k, { ...v }])) },
+    // Exceções (D-62): CEO, COO e BUs, com texto padrão por unidade e texto próprio por meta (cards)
+    excecoes: { bus: Object.assign({ 'CEO VBM': { texto: '', ver: true, nivel: 2 }, 'COO VBM': { texto: '', ver: true, nivel: 3 } },
+      Object.fromEntries(Object.entries(EXCECOES_SITE).map(([k, v]) => [k, { ...v, nivel: 4 }]))),
+      cards: painelExemplo(hoje).cards.filter((c) => c.meta.numero > 0).map((c, i) => ({ id: i + 1, sigla: c.bu.sigla, numero: c.meta.numero, titulo: c.meta.titulo, texto: '' })) },
     niveis,
     unidades,
     metasNivel,

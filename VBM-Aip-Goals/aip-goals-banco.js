@@ -287,7 +287,7 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
     const cc = await cicloCompleto(hoje);
     if (!cc) return null;
     const r = await runQuery(`SELECT gc.ID_GOAL_CARD, gc.CD_GOAL_CARD, gc.TP_ESTADO, gc.DS_RASCUNHO, gc.CD_MATRICULA, gc.DT_ATUALIZACAO, gc.ID_SITE, gc.NO_VERSAO_OFICIAL, gc.ID_NIVEL_APROVACAO, na.NO_NIVEL AS NO_NIVEL_APROV, na.NM_AREA_APROVADORA, s.NO_NIVEL_HIERARQUIA AS NO_NIVEL_UN,
-        m.ID_META, m.NO_META, m.NM_TITULO, m.TP_META, m.TP_ORIENTACAO, ${NOME_SITE('s')} AS NM_SITE, s.NM_PAIS, cs.NM_AREA, cs.NM_RESPONSAVEL_AREA, cs.DS_EXCECAO, cs.SG_EXCECAO_VER,
+        m.ID_META, m.NO_META, m.NM_TITULO, m.TP_META, m.TP_ORIENTACAO, ${NOME_SITE('s')} AS NM_SITE, s.NM_PAIS, cs.NM_AREA, cs.NM_RESPONSAVEL_AREA, cs.DS_EXCECAO, cs.SG_EXCECAO_VER, gc.DS_EXCECAO AS DS_EXCECAO_CARD,
         CASE WHEN m.CD_NIVEL IN ('CEO', 'COO') OR (m.NO_META = 0 AND m.CD_NIVEL <> 'BU') THEN m.VL_PESO WHEN m.NO_META = 0 THEN c.QTDE_PONTOS_HERDADOS_BU ELSE mp.VL_PESO END AS VL_PESO
       FROM PM.AIP_GOAL_CARD gc
       JOIN PM.AIP_META m ON m.ID_META = gc.ID_META
@@ -316,7 +316,7 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
     const { cc, l, versoes, eventos, nomes, fluxo } = x;
     const estado = ESTADO_DE[l.TP_ESTADO];
     const ultima = versoes[versoes.length - 1] || null;
-    const fixas = { area: { area: l.NM_AREA || '', responsavel: l.NM_RESPONSAVEL_AREA || '' }, padrao: l.SG_EXCECAO_VER === 'S' ? (l.DS_EXCECAO || '') : '' };
+    const fixas = { area: { area: l.NM_AREA || '', responsavel: l.NM_RESPONSAVEL_AREA || '' }, padrao: String(l.DS_EXCECAO_CARD || '').trim() ? l.DS_EXCECAO_CARD : l.SG_EXCECAO_VER === 'S' ? (l.DS_EXCECAO || '') : '' }; // D-62: texto da meta, senão o padrão da unidade
     const fixar = (s) => ({ ...s, area: fixas.area, exceptions: { ...s.exceptions, padrao: fixas.padrao } });
     const base = secoesVazias();
     const secoes = fixar(mesclarSecoes(base, json(l.DS_RASCUNHO) || (ultima ? json(ultima.DS_CAMPOS) : null)));
@@ -409,6 +409,9 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
       await metasDoCiclo(c.ID_CICLO),
     ];
     const sub = new Map(subR.recordset.map((x) => [x.ID_SITE, x.N]));
+    // Exceções por meta (D-62): cada card (meta × unidade, menos a meta 0) com o texto próprio, se houver
+    const excCardsR = await runQuery(`SELECT gc.ID_GOAL_CARD, gc.ID_SITE, gc.DS_EXCECAO, m.NO_META, m.NM_TITULO FROM PM.AIP_GOAL_CARD gc
+      JOIN PM.AIP_META m ON m.ID_META = gc.ID_META AND m.SG_ATIVA = 'S' WHERE m.ID_CICLO = @ciclo AND m.NO_META > 0 ORDER BY m.NO_META`, { ciclo: P.int(c.ID_CICLO) });
     const niveisR = await runQuery(`SELECT na.*, (SELECT COUNT(*) FROM PM.AIP_PAPEL p WHERE p.ID_NIVEL_APROVACAO = na.ID_NIVEL_APROVACAO AND p.SG_ATIVO = 'S') AS APROVADORES,
       (SELECT COUNT(*) FROM PM.AIP_GOAL_CARD gc WHERE gc.ID_NIVEL_APROVACAO = na.ID_NIVEL_APROVACAO AND gc.TP_ESTADO = 'EM_APROVACAO') AS AGUARDANDO,
       (SELECT COUNT(*) FROM PM.AIP_DECISAO_NIVEL d WHERE d.ID_NIVEL_APROVACAO = na.ID_NIVEL_APROVACAO) AS DECISOES
@@ -451,7 +454,10 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
       niveisAprov: niveisR.recordset.map((n) => ({ id: n.ID_NIVEL_APROVACAO, no: n.NO_NIVEL, nome: String(n.NM_AREA_APROVADORA).trim(), unidades: n.DS_NIVEIS_UNIDADE ? String(n.DS_NIVEIS_UNIDADE).split(',').map(Number) : null,
         ativo: n.SG_ATIVO === 'S', aprovadores: n.APROVADORES, aguardando: n.AGUARDANDO, decisoes: n.DECISOES })),
       membros, diretorio: [], // a busca de pessoas é por GET /pessoas?q= (MDM)
-      excecoes: { bus: Object.fromEntries(cc.sites.filter((s) => s.nivel === NIVEL_BU).map((s) => [s.sigla, { texto: s.excecao, ver: s.ver }])) },
+      // Exceções (D-62): CEO, COO, BUs e níveis abaixo da BU (o Presidente não tem Goal Card); por meta, o texto próprio do card
+      excecoes: { bus: Object.fromEntries(cc.sites.filter((s) => s.nivel >= 2 && s.ativa).map((s) => [s.sigla, { texto: s.excecao, ver: s.ver, nivel: s.nivel }])),
+        cards: excCardsR.recordset.filter((k) => sigla.has(k.ID_SITE) && cc.sites.some((s) => s.id === k.ID_SITE && s.ativa && s.nivel >= 2))
+          .map((k) => ({ id: k.ID_GOAL_CARD, sigla: sigla.get(k.ID_SITE), numero: k.NO_META, titulo: String(k.NM_TITULO || '').trim(), texto: k.DS_EXCECAO || '' })) },
       niveis: [
         { id: 'ceo', nome: 'CEO', total: PESO_TOTAL, herdado: 0, ativo: true, fixo: true },
         { id: 'coo', nome: 'COO', total: PESO_TOTAL, herdado: c.QTDE_PONTOS_HERDADOS_COO, ativo: true, fixo: true },
@@ -710,7 +716,13 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
           await q('UPDATE PM.AIP_CICLO_SITE SET DS_EXCECAO = @txt, SG_EXCECAO_VER = @ver WHERE ID_CICLO = @ciclo AND ID_SITE = @site',
             { txt: P.nv(String(v.texto || '').trim() || null), ver: P.vc(v.ver === false ? 'N' : 'S', 1), ciclo: P.int(idCiclo), site: P.int(ids[i]) });
         }
-        detalhe = 'alterou as exceções e considerações dos sites';
+        const antes = new Map(((base.excecoes || {}).cards || []).map((k) => [k.id, k.texto || '']));
+        for (const k of d.cards || []) {
+          if (!antes.has(k.id) || (antes.get(k.id) || '') === (k.texto || '')) continue;
+          await q(`UPDATE gc SET gc.DS_EXCECAO = @txt FROM PM.AIP_GOAL_CARD gc JOIN PM.AIP_META m ON m.ID_META = gc.ID_META WHERE gc.ID_GOAL_CARD = @id AND m.ID_CICLO = @ciclo`,
+            { txt: P.nv(String(k.texto || '').trim() || null, 2000), id: P.int(k.id), ciclo: P.int(idCiclo) });
+        }
+        detalhe = 'alterou as exceções e considerações das unidades e metas';
       }
       if (aba === 'niveis') {
         const lista = d.niveis || [];
