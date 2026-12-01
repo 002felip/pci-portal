@@ -707,6 +707,14 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
               UPDATE PM.AIP_CICLO_SITE SET SG_ATIVA = @ativa, NM_AREA = @area, NM_RESPONSAVEL_AREA = @resp WHERE ID_CICLO = @ciclo AND ID_SITE = @site
             ELSE IF @ativa = 'S' INSERT PM.AIP_CICLO_SITE (ID_CICLO, ID_SITE, SG_ATIVA, NM_AREA, NM_RESPONSAVEL_AREA) VALUES (@ciclo, @site, @ativa, @area, @resp)`, prm);
         }
+        // CEO, COO e níveis abaixo da BU também ativam e desativam no ciclo (D-66); o Presidente não tem Goal Card. Quem nunca esteve no ciclo e fica desativado não ganha linha
+        for (const u of d.org || []) {
+          if (!u.id || Number(u.nivel) < 2 || u.ativa == null) continue;
+          const prm = { ciclo: P.int(idCiclo), site: P.int(u.id), ativa: P.vc(u.ativa ? 'S' : 'N', 1), area: P.nv(String(u.area || '').trim() || null, 100), resp: P.nv(String(u.responsavel || '').trim() || null, 150) };
+          await q(`IF EXISTS (SELECT 1 FROM PM.AIP_CICLO_SITE WHERE ID_CICLO = @ciclo AND ID_SITE = @site)
+              UPDATE PM.AIP_CICLO_SITE SET SG_ATIVA = @ativa WHERE ID_CICLO = @ciclo AND ID_SITE = @site
+            ELSE IF @ativa = 'S' INSERT PM.AIP_CICLO_SITE (ID_CICLO, ID_SITE, SG_ATIVA, NM_AREA, NM_RESPONSAVEL_AREA) VALUES (@ciclo, @site, @ativa, @area, @resp)`, prm);
+        }
         detalhe = `${lista.length} unidade(s); ${(d.bus || []).filter((b) => b.ativa).length} BU(s) ativas no ciclo`;
       }
       if (aba === 'excecoes') {

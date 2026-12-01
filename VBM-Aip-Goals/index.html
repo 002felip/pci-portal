@@ -4110,7 +4110,7 @@ window.VBMSetup = (function () {
   }
   // O que vai ao servidor por aba (metas leva também níveis, unidades e BUs, para a soma por nível)
   function cfPayload(a) {
-    if (a === 'bus') return { org: cf.edit.bus.org.map(function (u) { return { id: u.id, chave: u.chave, nome: u.nome, nivel: u.nivel, pai: u.pai, escopo: u.escopo, area: u.area, responsavel: u.responsavel }; }),
+    if (a === 'bus') return { org: cf.edit.bus.org.map(function (u) { return { id: u.id, chave: u.chave, nome: u.nome, nivel: u.nivel, pai: u.pai, escopo: u.escopo, area: u.area, responsavel: u.responsavel, ativa: Number(u.nivel) >= 2 && u.id != null ? !!u.noCiclo : undefined }; }),
       bus: cf.edit.bus.bus.map(function (b) { return { id: b.id, chave: b.chave, nome: b.sigla, sigla: b.sigla, nivel: 4, pai: b.pai, escopo: b.pais, pais: b.pais, area: b.area, responsavel: b.responsavel, ativa: b.ativa }; }) };
     if (a === 'metas') return { metasNivel: cf.edit.metas.metasNivel, unidades: cf.edit.metas.unidades, niveis: cf.edit.parametros.niveis, bus: cf.edit.bus.bus, org: cf.edit.bus.org };
     if (a === 'niveis') return { niveis: cf.edit.niveis.niveis.map(function (n) { return { no: n.no, nome: n.nome, unidades: n.unidades, ativo: n.ativo }; }) };
@@ -4459,7 +4459,7 @@ window.VBMSetup = (function () {
         '<td class="m3-centro">' + nM + '</td>' +
         '<td class="m3-centro">' + (sm ? cfPillSoma(sm.soma, sm.total) : '<span class="cf-mudo">—</span>') + '</td>' +
         '<td class="m3-centro">' + (u.cardsSubmetidos || 0) + '</td>' +
-        '<td class="m3-centro">' + (u.noCiclo ? '<span class="cf-chip cf-g-aprovacao">' + esc(S.t('cf.ativa')) + '</span>' : '<span class="cf-mudo">—</span>') + '</td>';
+        '<td class="m3-centro"><button type="button" class="switch" role="switch" aria-checked="' + !!u.noCiclo + '" data-cf-org-ativa="' + esc(cfChaveUn(u)) + '" aria-label="' + esc(S.t('cf.ativaAria', { b: u.nome, c: cf.edit.ciclo.nome })) + '"><span class="switch-track"><span class="switch-thumb"></span></span><span class="switch-label">' + esc(S.t(u.noCiclo ? 'cf.ativa' : 'cf.inativa')) + '</span></button></td>';
     };
     var estrutura = org.map(function (u) {
       var k = cfChaveUn(u), fx = temFilha(u);
@@ -4731,7 +4731,8 @@ window.VBMSetup = (function () {
   $('cfConteudo').addEventListener('click', function (e) {
     var t = e.target.closest('button'); if (!t) return;
     var d = cf.edit;
-    if (t.hasAttribute('data-cf-ativa')) { var b = d.bus.bus[Number(t.getAttribute('data-cf-ativa'))]; b.ativa = !b.ativa; cfRender(); }
+    if (t.hasAttribute('data-cf-org-ativa')) { var uo = d.bus.org.filter(function (x) { return cfChaveUn(x) === t.getAttribute('data-cf-org-ativa'); })[0]; if (uo) { uo.noCiclo = !uo.noCiclo; cfRender(); } }
+    else if (t.hasAttribute('data-cf-ativa')) { var b = d.bus.bus[Number(t.getAttribute('data-cf-ativa'))]; b.ativa = !b.ativa; cfRender(); }
     else if (t.hasAttribute('data-cf-grupo')) { cf.grupo = t.getAttribute('data-cf-grupo'); cfRender(); }
     else if (t.hasAttribute('data-ir-grupo')) { cf.grupo = t.getAttribute('data-ir-grupo'); cf.bu = t.getAttribute('data-bu'); cfIrAba('grupos'); }
     else if (t.hasAttribute('data-cf-rem')) {
