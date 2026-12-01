@@ -269,6 +269,10 @@ test('banco: níveis de aprovação por ciclo (D-53) — leitura, gravação e d
   const gc = await fonte.goalCard('GC-SAL-01', HOJE);
   assert.deepStrictEqual([gc.nivelAprov.no, gc.nivelAprov.nome], [1, 'Área reguladora das metas']);
   assert.strictEqual(gc.niveisAprov.length, 1);
+  // Exceções (aba Administração): só as BUs (nível 4) vão e voltam; CEO, COO e unidades abaixo da BU, que também têm Goal Card, ficam de fora e não derrubam a validação
+  const nomesExc = Object.keys(base.excecoes.bus);
+  assert.ok(nomesExc.length && nomesExc.every((n) => base.bus.some((b) => b.sigla === n)));
+  assert.deepStrictEqual(validarConfiguracao('excecoes', base.excecoes, base), []);
   // Gravar níveis: o nível 1 é atualizado e o 2 entra, limitado às BUs (unidade nível 4)
   log.length = 0;
   await fonte.salvarConfiguracao('niveis', { niveis: [{ no: 1, nome: 'Área reguladora das metas', unidades: null, ativo: true }, { no: 2, nome: 'Diretor COO', unidades: [4], ativo: true }] }, ctx, base);

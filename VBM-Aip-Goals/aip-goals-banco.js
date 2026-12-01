@@ -451,7 +451,7 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
       niveisAprov: niveisR.recordset.map((n) => ({ id: n.ID_NIVEL_APROVACAO, no: n.NO_NIVEL, nome: String(n.NM_AREA_APROVADORA).trim(), unidades: n.DS_NIVEIS_UNIDADE ? String(n.DS_NIVEIS_UNIDADE).split(',').map(Number) : null,
         ativo: n.SG_ATIVO === 'S', aprovadores: n.APROVADORES, aguardando: n.AGUARDANDO, decisoes: n.DECISOES })),
       membros, diretorio: [], // a busca de pessoas é por GET /pessoas?q= (MDM)
-      excecoes: { bus: Object.fromEntries(cc.sites.map((s) => [s.sigla, { texto: s.excecao, ver: s.ver }])) },
+      excecoes: { bus: Object.fromEntries(cc.sites.filter((s) => s.nivel === NIVEL_BU).map((s) => [s.sigla, { texto: s.excecao, ver: s.ver }])) },
       niveis: [
         { id: 'ceo', nome: 'CEO', total: PESO_TOTAL, herdado: 0, ativo: true, fixo: true },
         { id: 'coo', nome: 'COO', total: PESO_TOTAL, herdado: c.QTDE_PONTOS_HERDADOS_COO, ativo: true, fixo: true },
