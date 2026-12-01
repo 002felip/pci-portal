@@ -13,6 +13,7 @@ passa para `BDIBPBMSA_PRD`. A aplicação não tem mais dados de exemplo: os de 
 | `008_pm_niveis_aprovacao.sql` | Níveis de aprovação por ciclo (D-53): cria `AIP_NIVEL_APROVACAO` e `AIP_DECISAO_NIVEL`, o nível nos papéis de aprovação e nos cards, cria o nível 1 em cada ciclo, leva os aprovadores e os cards em aprovação para o nível 1 e copia as decisões já tomadas. Idempotente | Uma vez nos bancos que já têm o 001 (DEV, depois PRD). Num banco novo, o 001 e o 002 já trazem tudo |
 | `009_pm_etapas_ciclo.sql` | Etapas da jornada por ciclo (D-55): cria `AIP_CICLO_ETAPA`, leva para ela as 4 etapas e as datas que estavam nas colunas `DT_INI_*`/`DT_FIM_*` da `AIP_CICLO` e retira essas colunas e a regra `CK_AIP_CICLO_JORNADA`. Idempotente | Uma vez nos bancos que já têm o 001 (DEV, depois PRD), **antes de usar a versão nova da aplicação**. Num banco novo, o 001 e o 002 já trazem tudo |
 | `010_pm_excecao_por_meta.sql` | Exceção por meta (D-62): acrescenta a coluna opcional `DS_EXCECAO` em `AIP_GOAL_CARD`, vazia (os cards continuam com a exceção padrão da unidade). Não altera dados. Idempotente | Uma vez nos bancos que já têm o 001 (DEV, depois PRD), **antes de usar a versão nova da aplicação**. Num banco novo, o 001 já traz a coluna |
+| `011_pm_corp_affairs_brazil.sql` | Renomeia a unidade "Corporate affairs" para "Corp Affairs Brazil" (D-63). Só troca o nome; cards, papéis, pesos e exceções continuam ligados à unidade. Idempotente | Uma vez no DEV e depois no PRD (pode rodar antes ou depois do deploy) |
 
 ## Ordem de ligação (passo a passo)
 
