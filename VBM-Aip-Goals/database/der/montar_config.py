@@ -116,6 +116,7 @@ T = {
    'ID_SITE': 'Site (BU) dono do card.',
    'TP_ESTADO': 'RASCUNHO, EM_APROVACAO, EM_REVISAO (devolvido para ajuste) ou APROVADO. Não existe Negado no modelo.',
    'NO_VERSAO_OFICIAL': 'Versão aprovada que vale como oficial. Preenchida só se APROVADO.',
+   'DS_EXCECAO': 'Exceção própria desta meta nesta unidade (D-62), escrita na Administração › Exceções. Vazia = o card mostra a exceção padrão da unidade (AIP_CICLO_SITE).',
    'ID_NIVEL_APROVACAO': 'Nível de aprovação em que o card aguarda (EM_APROVACAO) ou em que parou ao ser devolvido (EM_REVISAO): ao ressubmeter, volta a esse nível. Vazio em rascunho e aprovado.',
    'DS_RASCUNHO': 'O que o ponto focal já digitou e salvou, mas ainda não submeteu: guarda os campos do card em JSON. Ex.: {"objective": "Cumprir o orçamento de produção", "unit": "%", "ruler": {"min": 95, "meta": 100, "exc": 105}} (faltam fórmula, evidência e exceções da BU). Ao submeter, o conteúdo vira a versão vN e o rascunho é limpo. Vazio = nada pendente (card aprovado ou recém-criado).',
    'CD_MATRICULA': 'Matrícula de quem fez a última mudança no card.',

@@ -386,8 +386,15 @@ function validarConfiguracao(aba, dados, base, hoje = new Date()) {
   // Exceções e considerações: texto por site (não editável pela BU) e se aparece no Goal Card
   if (aba === 'excecoes') {
     // Texto por site (só sites do cadastro): até MAX_EXCECAO caracteres e se aparece no Goal Card
+    // Unidades e cards aceitos: os que o servidor devolveu na configuração (CEO, COO, BUs e abaixo da BU; D-62)
+    const unidadesOk = Object.keys((base.excecoes || {}).bus || {}).concat(base.bus.map((b) => b.sigla));
+    const cardsOk = new Set(((base.excecoes || {}).cards || []).map((k) => k.id));
+    (d.cards || []).forEach((k, i) => {
+      if (!k || !cardsOk.has(k.id)) erros.push({ campo: `cards.${i}`, codigo: 'CARD' });
+      else if (String(k.texto || '').length > MAX_EXCECAO) erros.push({ campo: `cards.${i}.texto`, codigo: 'TAMANHO' });
+    });
     Object.entries(d.bus || {}).forEach(([sigla, v]) => {
-      if (!base.bus.some((b) => b.sigla === sigla) || !v || typeof v.ver !== 'boolean') erros.push({ campo: `bus.${sigla}`, codigo: 'BU' });
+      if (!unidadesOk.includes(sigla) || !v || typeof v.ver !== 'boolean') erros.push({ campo: `bus.${sigla}`, codigo: 'BU' });
       else if (String(v.texto || '').length > MAX_EXCECAO) erros.push({ campo: `bus.${sigla}.texto`, codigo: 'TAMANHO' });
     });
   }

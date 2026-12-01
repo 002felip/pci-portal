@@ -183,6 +183,7 @@ CREATE TABLE PM.AIP_GOAL_CARD (
   NO_VERSAO_OFICIAL  SMALLINT      NULL,
   ID_NIVEL_APROVACAO INT           NULL CONSTRAINT FK_AIP_GOAL_CARD_AIP_NIVEL_APROVACAO REFERENCES PM.AIP_NIVEL_APROVACAO (ID_NIVEL_APROVACAO),  -- em que nível o card aguarda (ou parou, se devolvido) (D-53)
   DS_RASCUNHO        NVARCHAR(MAX) NULL,          -- JSON das 7 seções em edição
+  DS_EXCECAO         NVARCHAR(2000) NULL,         -- exceção desta meta nesta unidade (D-62); vazio = vale a exceção padrão da unidade (AIP_CICLO_SITE)
   CD_MATRICULA       VARCHAR(20)   NOT NULL,      -- quem alterou por último
   DT_ATUALIZACAO     DATETIME2(0)  NOT NULL CONSTRAINT DF_AIP_GOAL_CARD_ATUALIZACAO DEFAULT (SYSDATETIME()),
   CONSTRAINT UQ_AIP_GOAL_CARD UNIQUE (ID_META, ID_SITE),

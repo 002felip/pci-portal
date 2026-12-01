@@ -153,6 +153,7 @@ create table aip_goal_card (
   no_versao_oficial smallint,
   id_nivel_aprovacao integer constraint fk_aip_goal_card_aip_nivel_aprovacao references aip_nivel_aprovacao (id_nivel_aprovacao),
   ds_rascunho text,
+  ds_excecao varchar(2000),
   cd_matricula varchar(20) not null,
   dt_atualizacao timestamp(0) not null default localtimestamp(0),
   constraint uq_aip_goal_card_cd unique (cd_goal_card),
