@@ -86,6 +86,7 @@ Limites (definidos na aplicação, fora do banco e da tela de Administração): 
 | Em aprovação | Aprovar | Em aprovação (próximo nível) ou Aprovado (último nível) | Aprovador do nível do card |
 | Em aprovação | Devolver | Em revisão (guarda o nível que devolveu) | Aprovador do nível do card |
 | Em aprovação, sem decisão | Recolher | Rascunho | Ponto focal |
+| Em aprovação, no 1º nível, sem decisão | Reenviar correção (D-61) | Em aprovação, no 1º nível, nova versão | Ponto focal |
 | Em revisão | Resubmeter | Em aprovação, no nível que pediu a correção | Ponto focal |
 | Aprovado, dentro da janela inicial do ciclo | Reabrir com justificativa (RN-17) | Rascunho | Grupo de aprovação ou administrador |
 | Aprovado, fora da janela inicial | CR aprovado (fase 2) | Aprovado (nova versão oficial) | Grupo de aprovação |

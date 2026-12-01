@@ -185,9 +185,9 @@ test('GET /goal-card: ficha do contribuidor (edição) ou leitura, campos obriga
   const s = await servidor(criarAipGoalsRouter({ agora: () => HOJE }));
   try {
     const h = { 'X-Forwarded-Email': 'pessoa@vale.com' };
-    const analise = await pedir(s, '/api/goal-card?card=GC-VNL-04', h); // em aprovação: a T04 só mostra (decisão na fila, T14)
+    const analise = await pedir(s, '/api/goal-card?card=GC-VNL-04', h); // em aprovação, ainda sem decisão do 1º nível: dá para corrigir (D-61)
     assert.strictEqual(analise.status, 200);
-    assert.strictEqual(analise.corpo.modo, 'leitura');
+    assert.deepStrictEqual([analise.corpo.modo, analise.corpo.correcao], ['edicao', true]);
     assert.strictEqual(analise.corpo.obrigatorios.length, 6);
     const edicao = await pedir(s, '/api/goal-card?card=GC-SAL-09', h); // rascunho de BU do contribuidor
     assert.strictEqual(edicao.corpo.modo, 'edicao');
@@ -214,7 +214,7 @@ test('POST /goal-card: submissão bloqueada sem campos obrigatórios e decisão 
     assert.ok(vazio.corpo.pendentes.includes('evidence'));
     const sub = await enviar(s, '/api/goal-card/submeter', { card: 'GC-SAL-09', secoes: { ...card.secoes, area: { area: 'Projects', responsavel: 'X' }, evidence: 'Relatório' } }, h);
     assert.strictEqual(sub.status, 200); assert.strictEqual(sub.corpo.simulado, true);
-    assert.strictEqual((await enviar(s, '/api/goal-card/submeter', { card: 'GC-VNL-04', secoes: {} }, h)).status, 409); // admin passa pela BU; card em aprovação não está em edição
+    assert.strictEqual((await enviar(s, '/api/goal-card/submeter', { card: 'GC-VNL-04', secoes: {} }, h)).status, 400); // correção no 1º nível (D-61) segue as mesmas regras de obrigatórios
     const dev = await enviar(s, '/api/goal-card/decisao', { card: 'GC-VNL-04', decisao: 'devolver', comentario: 'ok', revisao: {} }, h);
     assert.strictEqual(dev.status, 400); assert.deepStrictEqual(dev.corpo.erros, ['comentario', 'secaoAjustar']);
     const apr = await enviar(s, '/api/goal-card/decisao', { card: 'GC-VNL-04', decisao: 'aprovar' }, h);
@@ -428,4 +428,17 @@ test('etapas da jornada (D-55): 4 de origem em ordem, até 8, nome obrigatório'
   assert.ok(cod(ok(fixas.concat(Array.from({ length: 5 }, (_, i) => ({ id: 'e' + (i + 5), nome: 'X', inicio: null, fim: '2027-01-10' }))))).includes('ETAPAS')); // máximo 8
   assert.ok(cod(ok(fixas.map((e, i) => (i === 1 ? { ...e, nome: ' ' } : e)))).includes('OBRIGATORIO'));
   assert.ok(!cod(validarNovoCiclo(2027, null, hoje)).includes('ETAPAS'));
+});
+
+test('correção antes da decisão do 1º nível (D-61): edita só enquanto o card está no 1º nível do fluxo', () => {
+  const { corrigivelNoNivel1, modoDoCard } = require('../aip-goals-api');
+  const fluxo = [{ id: 10, no: 1 }, { id: 11, no: 2 }];
+  const card = (estado, nivel) => ({ estado, bu: { sigla: 'Salobo' }, nivelAprov: nivel ? { id: nivel, no: nivel - 9 } : null, niveisAprov: fluxo });
+  assert.ok(corrigivelNoNivel1(card('em_aprovacao', 10)));
+  assert.ok(!corrigivelNoNivel1(card('em_aprovacao', 11)), 'no 2º nível o 1º já aprovou: não edita');
+  assert.ok(!corrigivelNoNivel1(card('aprovado', null)));
+  // Unidade que não passa pelo nível 1: o 1º nível do fluxo dela é o que vale
+  assert.ok(corrigivelNoNivel1({ estado: 'em_aprovacao', nivelAprov: { id: 11, no: 2 }, niveisAprov: [{ id: 11, no: 2 }] }));
+  const pf = [{ papel: 'contribuidor', bu: 'Salobo' }];
+  assert.deepStrictEqual([modoDoCard(card('em_aprovacao', 10), pf), modoDoCard(card('em_aprovacao', 11), pf), modoDoCard(card('em_aprovacao', 10), [])], ['edicao', 'leitura', 'leitura']);
 });
