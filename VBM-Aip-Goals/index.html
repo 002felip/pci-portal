@@ -704,6 +704,7 @@ body.is-inicio .page { max-width: none; padding: 0; }
 .p2-titulo .ab-ano { font-size: clamp(4.5rem, 2.5rem + 5vw, 9rem); }
 .p2-pills { display: flex; flex-wrap: wrap; gap: 0.375rem; margin: 0; order: 1; align-self: center; }
 .p2-pills [hidden] { display: none; }
+.p2-filtro .m3-pills { margin-left: auto; } /* AIP Goals: o aviso de pesos vai para o canto direito da linha do filtro */
 /* Pílula informativa (mesmo formato da .pill-wait da vbm-design, em tom neutro) */
 .pill-info { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--flat-bg); color: var(--flat); font: italic 500 .7rem var(--font-ui); }
 /* Faixa de filtro e ações logo abaixo da jornada */
@@ -2119,7 +2120,7 @@ body.is-largo .page:has(#vistaAprov:not([hidden])) { padding-inline: clamp(0.75r
     </header>
 
     <div class="filters p2-filtro">
-      <p class="p2-pills">
+      <p class="p2-pills m3-pills">
         <span class="pill-wait" id="m3AlertaPesos" hidden role="status"><svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg><span id="m3AlertaTxt"></span></span>
       </p>
       <div class="filter">
