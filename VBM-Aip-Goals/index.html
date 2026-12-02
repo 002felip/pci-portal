@@ -1125,8 +1125,12 @@ textarea.gc-auto { field-sizing: content; min-height: 3.2rem; max-height: 24rem;
 .ok-dlg-corpo > div { flex: 1; min-width: 0; }
 .ok-dlg-x { flex: none; width: 1.5rem; height: 1.5rem; margin: -0.25rem -0.4rem 0 0; display: inline-grid; place-items: center; border: 0; border-radius: 50%; background: transparent; color: var(--text-faint); font-size: 0.8rem; cursor: pointer; opacity: 0.7; transition: opacity .15s, background .15s; }
 .ok-dlg-x:hover, .ok-dlg-x:focus-visible { opacity: 1; background: color-mix(in srgb, var(--ink-strong) 8%, transparent); color: var(--text); }
-.ok-dlg-ico { flex: none; display: inline-grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 50%; background: color-mix(in srgb, var(--status-approved) 16%, transparent); color: var(--status-approved); }
-.ok-dlg-ico .ico { width: 1.3rem; height: 1.3rem; }
+.ok-dlg-ico { flex: none; display: inline-grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; color: var(--status-approved);
+  background: radial-gradient(circle at 30% 25%, color-mix(in srgb, var(--status-approved) 8%, var(--card-bg)), color-mix(in srgb, var(--status-approved) 20%, var(--card-bg)));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--status-approved) 38%, transparent), 0 0 0 4px color-mix(in srgb, var(--status-approved) 9%, transparent); animation: ok-pop .35s cubic-bezier(.2,.9,.3,1.3); }
+.ok-dlg-ico .ico { width: 1.05rem; height: 1.05rem; stroke-width: 2.4; }
+@keyframes ok-pop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .ok-dlg-ico { animation: none; } }
 .ok-dlg-txt { margin: 0.35rem 0 0; font-size: 0.86rem; color: var(--text-soft); }
 .gc-dlg::backdrop { background: color-mix(in srgb, var(--ink-strong) 35%, transparent); }
 .gc-dlg-cab { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.875rem; }
