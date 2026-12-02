@@ -451,3 +451,14 @@ test('GET /sinal: exige identidade e devolve a marca de mudanças (D-68)', async
     assert.strictEqual(r.status, 200); assert.strictEqual(typeof r.corpo.marca, 'string');
   } finally { s.close(); }
 });
+
+test('GET /inicio: aprovador recebe quantos cards esperam a decisão dele para o menu (D-70)', async () => {
+  const s = await servidor(criarAipGoalsRouter({ agora: () => HOJE }));
+  try {
+    const r = await pedir(s, '/api/inicio', { 'X-Forwarded-Email': 'pessoa@vale.com' });
+    assert.strictEqual(r.status, 200);
+    assert.ok(Number.isInteger(r.corpo.pendentesAprovacao) && r.corpo.pendentesAprovacao >= 0);
+    const fila = await pedir(s, '/api/aprovacoes', { 'X-Forwarded-Email': 'pessoa@vale.com' });
+    assert.strictEqual(r.corpo.pendentesAprovacao, fila.corpo.total); // o número do menu é o da fila
+  } finally { s.close(); }
+});

@@ -525,7 +525,13 @@ function criarAipGoalsRouter({ dados, agora = () => new Date() } = {}) {
     try {
       const ctx = await contexto(req, res); if (!ctx) return;
       const ciclo = await dados.ciclo(ctx.hoje);
-      res.json({ ciclo, usuario: { papeis: ctx.papeis, nome: ctx.nome }, atualizadoEm: ctx.hoje.toISOString(), ...marca() });
+      // Menu Aprovações (D-70): quantos cards esperam a decisão deste usuário (os do nível e da BU dele)
+      let pendentes = null;
+      if (ciclo && ehAprovador(ctx.papeis)) {
+        const base = await dados.painel(ctx.hoje);
+        pendentes = base ? filaAprovacao(base.cards, {}, ctx.hoje, (c) => podeDecidir({ ...c, editores: c.editores || [] }, ctx.papeis, ctx.quem), (c) => direcionadoA(c, ctx.papeis)).total : 0;
+      }
+      res.json({ ciclo, usuario: { papeis: ctx.papeis, nome: ctx.nome }, pendentesAprovacao: pendentes, atualizadoEm: ctx.hoje.toISOString(), ...marca() });
     } catch (err) { falha(res, '/inicio', err, 'Não foi possível carregar o início.'); }
   });
 
