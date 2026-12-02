@@ -1120,8 +1120,11 @@ textarea.gc-auto { field-sizing: content; min-height: 3.2rem; max-height: 24rem;
 .gc-f-linha.is-edita .gc-in[aria-required="true"]:placeholder-shown { border-color: var(--wait-line); }
 /* Pop-up de comentários (somente leitura) */
 .gc-dlg { width: min(34rem, calc(100vw - 2rem)); max-height: min(70vh, 40rem); padding: 1.125rem 1.25rem 1.25rem; border-radius: 1rem; border: 1px solid var(--card-line); background: var(--card-bg); color: var(--text); box-shadow: var(--ab-sombra); }
-.ok-dlg { max-width: 26rem; }
-.ok-dlg-corpo { display: flex; align-items: flex-start; gap: 0.85rem; margin-bottom: 1.1rem; }
+.ok-dlg { max-width: 26rem; margin: 0; position: fixed; inset: 5rem auto auto 50%; transform: translateX(-50%); z-index: 400; box-shadow: 0 12px 32px color-mix(in srgb, var(--ink-strong) 22%, transparent); }
+.ok-dlg-corpo { display: flex; align-items: flex-start; gap: 0.85rem; }
+.ok-dlg-corpo > div { flex: 1; min-width: 0; }
+.ok-dlg-x { flex: none; width: 1.5rem; height: 1.5rem; margin: -0.25rem -0.4rem 0 0; display: inline-grid; place-items: center; border: 0; border-radius: 50%; background: transparent; color: var(--text-faint); font-size: 0.8rem; cursor: pointer; opacity: 0.7; transition: opacity .15s, background .15s; }
+.ok-dlg-x:hover, .ok-dlg-x:focus-visible { opacity: 1; background: color-mix(in srgb, var(--ink-strong) 8%, transparent); color: var(--text); }
 .ok-dlg-ico { flex: none; display: inline-grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 50%; background: color-mix(in srgb, var(--status-approved) 16%, transparent); color: var(--status-approved); }
 .ok-dlg-ico .ico { width: 1.3rem; height: 1.3rem; }
 .ok-dlg-txt { margin: 0.35rem 0 0; font-size: 0.86rem; color: var(--text-soft); }
@@ -2336,8 +2339,8 @@ body.is-largo .page:has(#vistaAprov:not([hidden])) { padding-inline: clamp(0.75r
     <!-- Aviso de sucesso (D-72): submissão, aprovação, devolução e reabertura -->
     <dialog class="gc-dlg ok-dlg" id="okDlg" aria-labelledby="okDlgTit" aria-describedby="okDlgTxt">
       <div class="ok-dlg-corpo"><span class="ok-dlg-ico" aria-hidden="true"><svg class="ico"><use href="#i-st-aprovado"/></svg></span>
-        <div><h3 class="gc-dlg-tit" id="okDlgTit" role="status"></h3><p class="ok-dlg-txt" id="okDlgTxt"></p></div></div>
-      <div class="cf-dlg-acoes"><button type="button" class="btn" id="okDlgOk" data-i18n="gc.entendi">Entendi</button></div>
+        <div><h3 class="gc-dlg-tit" id="okDlgTit" role="status"></h3><p class="ok-dlg-txt" id="okDlgTxt"></p></div>
+        <button type="button" class="ok-dlg-x" id="okDlgOk" aria-label="Fechar" title="Fechar" data-i18n-aria="gc.fechar" data-i18n-title="gc.fechar"><span aria-hidden="true">✕</span></button></div>
     </dialog>
     <dialog class="gc-dlg" id="gcDlg" aria-labelledby="gcDlgTit">
       <div class="gc-dlg-cab"><h3 class="gc-dlg-tit" id="gcDlgTit"></h3>
@@ -3077,16 +3080,17 @@ window.VBMSetup = (function () {
     return d.toLocaleDateString(S.idioma === 'en' ? 'en-US' : 'pt-BR', { day: '2-digit', month: 'short' }).replace('.', '');
   }
   var toastTimer = null;
-  // Aviso de sucesso em pop-up (D-72): mesmo estilo dos pop-ups da ficha; fecha em "Entendi", Esc ou sozinho em 8 s
+  // Aviso de sucesso em pop-up (D-72): mesmo estilo dos pop-ups da ficha; fecha no "x", Esc ou sozinho em 3 s
   var okTimer = null;
   function avisoSucesso(titulo, texto) {
     var d = $('okDlg'); if (!d) return toast(titulo);
     $('okDlgTit').textContent = titulo; $('okDlgTxt').textContent = texto || ''; $('okDlgTxt').hidden = !texto;
-    if (d.showModal) { if (!d.open) d.showModal(); } else d.setAttribute('open', '');
-    clearTimeout(okTimer); okTimer = setTimeout(function () { if (d.open) d.close(); }, 8000);
-    var b = $('okDlgOk'); if (b) b.focus();
+    // Aviso não bloqueante (sem escurecer a tela): some sozinho em 3 s; o "x" ou Esc fecham antes
+    if (!d.open) { if (d.show) d.show(); else d.setAttribute('open', ''); }
+    clearTimeout(okTimer); okTimer = setTimeout(function () { if (d.open) d.close(); }, 3000);
   }
-  document.addEventListener('click', function (e) { if (e.target.id === 'okDlgOk' || e.target === $('okDlg')) { var d = $('okDlg'); if (d && d.close) d.close(); } });
+  document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('#okDlgOk')) { var d = $('okDlg'); if (d && d.close) d.close(); } });
+  document.addEventListener('keydown', function (e) { var d = $('okDlg'); if (e.key === 'Escape' && d && d.open) d.close(); });
   function toast(msg, erro) {
     var t = $('toast');
     t.textContent = msg; t.classList.toggle('is-err', !!erro); t.hidden = false;
