@@ -910,6 +910,14 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
 
   return {
     fonte: 'banco', exemplo: false,
+    // Marca barata do que mudou no ciclo (D-68): última atualização dos cards, último evento do log e quantos cards esperam aprovação;
+    // as telas abertas consultam de tempos em tempos e se atualizam sozinhas quando ela muda
+    sinal: async () => {
+      const r = await runQuery(`SELECT CONVERT(VARCHAR(30), (SELECT MAX(DT_ATUALIZACAO) FROM PM.AIP_GOAL_CARD), 126) AS C, (SELECT MAX(ID_EVENTO) FROM PM.AIP_EVENTO_LOG) AS E,
+        (SELECT COUNT(*) FROM PM.AIP_GOAL_CARD WHERE TP_ESTADO = 'EM_APROVACAO') AS P, (SELECT COUNT(*) FROM PM.AIP_GOAL_CARD) AS T`);
+      const x = r.recordset[0] || {};
+      return [x.C, x.E, x.P, x.T].join('|');
+    },
     contexto, ciclo: async (hoje) => { const cc = await cicloCompleto(hoje); return cc ? cc.ciclo : null; },
     painel, desdobramento, goalCard, versoes, actionLog, configuracao,
     buscarPessoas, hierarquiaMdm, salvarRascunho, submeter, reabrir, decidir, comentar, registrarNegado, salvarConfiguracao, acaoCiclo,

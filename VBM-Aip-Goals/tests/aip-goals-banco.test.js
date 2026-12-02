@@ -62,6 +62,7 @@ function bancoSimulado(papeis = [{ TP_GRUPO: 'ADMIN', NM_SITE: null }]) {
     if (/FROM PM\.AIP_EVENTO_LOG e/.test(sql)) return rs([{ ID_EVENTO: 9, TP_EVENTO: 'SUBMISSAO', DT_EVENTO: new Date('2026-11-18T12:00:00Z'), CD_MATRICULA: 'C2', TP_GRUPO: 'CONTRIBUIDOR', CD_SECAO: null, DS_COMENTARIO: 'resubmeteu como v2', CD_GOAL_CARD: 'GC-SAL-01', NO_META: 1, NM_TITULO: 'BU Working Capital', NM_SITE: 'Salobo' },
       { ID_EVENTO: 1, TP_EVENTO: 'CICLO_ABERTO', DT_EVENTO: new Date('2026-11-02T12:00:00Z'), CD_MATRICULA: 'C1', TP_GRUPO: 'ADMIN', CD_SECAO: 'ciclo', DS_COMENTARIO: 'abriu', DS_DEPOIS: 'Aberto' }]);
     if (/FROM PM\.AIP_CICLO_ETAPA WHERE ID_CICLO = @ciclo ORDER BY NO_ORDEM/.test(sql)) return rs(ETAPAS);
+    if (/AS C, \(SELECT MAX\(ID_EVENTO\)/.test(sql)) return rs([{ C: '2026-12-02T10:00:00', E: 77, P: 3, T: 40 }]);
     // Exceção por meta (D-62): cards da meta 1 em Salobo (com texto próprio) e em VNL
     if (/SELECT gc\.ID_GOAL_CARD, gc\.ID_SITE, gc\.DS_EXCECAO, m\.NO_META/.test(sql)) return rs([{ ID_GOAL_CARD: 2, ID_SITE: 11, DS_EXCECAO: 'Só nesta meta', NO_META: 1, NM_TITULO: 'BU Working Capital' }, { ID_GOAL_CARD: 5, ID_SITE: 12, DS_EXCECAO: null, NO_META: 1, NM_TITULO: 'BU Working Capital' }]);
     // Níveis de aprovação do ciclo (D-53): um único nível, a Área reguladora das metas
@@ -312,4 +313,9 @@ test('banco: níveis de aprovação por ciclo (D-53) — leitura, gravação e d
   assert.strictEqual(r.estado, 'aprovado');
   assert.ok(log.some((x) => /INSERT PM\.AIP_DECISAO_NIVEL/.test(x.sql) && x.p.dec[1] === 'APROVADO' && x.p.nivel[1] === 1));
   assert.ok(log.some((x) => /SET TP_DECISAO = @dec/.test(x.sql) && x.p.dec[1] === 'APROVADO')); // última decisão: versão oficial
+});
+
+test('banco: marca do que mudou para atualizar as telas dos outros usuários (D-68)', async () => {
+  const { fonte } = bancoSimulado();
+  assert.strictEqual(await fonte.sinal(), '2026-12-02T10:00:00|77|3|40');
 });

@@ -442,3 +442,12 @@ test('correção antes da decisão do 1º nível (D-61): edita só enquanto o ca
   const pf = [{ papel: 'contribuidor', bu: 'Salobo' }];
   assert.deepStrictEqual([modoDoCard(card('em_aprovacao', 10), pf), modoDoCard(card('em_aprovacao', 11), pf), modoDoCard(card('em_aprovacao', 10), [])], ['edicao', 'leitura', 'leitura']);
 });
+
+test('GET /sinal: exige identidade e devolve a marca de mudanças (D-68)', async () => {
+  const s = await servidor(criarAipGoalsRouter({ agora: () => HOJE }));
+  try {
+    assert.strictEqual((await pedir(s, '/api/sinal')).status, 401);
+    const r = await pedir(s, '/api/sinal', { 'X-Forwarded-Email': 'pessoa@vale.com' });
+    assert.strictEqual(r.status, 200); assert.strictEqual(typeof r.corpo.marca, 'string');
+  } finally { s.close(); }
+});
