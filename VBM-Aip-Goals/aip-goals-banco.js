@@ -384,7 +384,7 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
       return { id: `EV-${String(e.ID_EVENTO).padStart(4, '0')}`, tipo: tipo(e.TP_EVENTO), quando: isoHora(e.DT_EVENTO), quem: nomeDe(nomes, e.CD_MATRICULA),
         papel: e.TP_GRUPO ? PAPEL_DE[e.TP_GRUPO] : 'leitor', bu: e.NM_SITE ? String(e.NM_SITE).trim() : null,
         meta: e.NO_META != null ? { numero: e.NO_META, titulo: e.NO_META === 0 ? TITULO_RESULTADO : e.NM_TITULO } : null,
-        card: e.CD_GOAL_CARD || null, secao: e.CD_SECAO || null, versao: e.TP_EVENTO === 'SUBMISSAO' && v ? Number(v[1]) : null,
+        card: e.CD_GOAL_CARD || null, secao: e.CD_SECAO || null, versao: (e.TP_EVENTO === 'SUBMISSAO' || e.TP_EVENTO === 'DECISAO') && v ? Number(v[1]) : null,
         detalhe: e.DS_COMENTARIO || '', antes: e.DS_ANTES, depois: e.DS_DEPOIS,
         ...(e.TP_EVENTO === 'DECISAO' ? { decisao: e.DS_DEPOIS === 'Aprovado' ? 'aprovar' : 'devolver' } : {}) };
     });

@@ -215,11 +215,17 @@ test('POST /goal-card: submissão bloqueada sem campos obrigatórios e decisão 
     const sub = await enviar(s, '/api/goal-card/submeter', { card: 'GC-SAL-09', secoes: { ...card.secoes, area: { area: 'Projects', responsavel: 'X' }, evidence: 'Relatório' } }, h);
     assert.strictEqual(sub.status, 200); assert.strictEqual(sub.corpo.simulado, true);
     assert.strictEqual((await enviar(s, '/api/goal-card/submeter', { card: 'GC-VNL-04', secoes: {} }, h)).status, 403); // só o ponto focal da unidade submete (D-71)
-    const dev = await enviar(s, '/api/goal-card/decisao', { card: 'GC-VNL-04', decisao: 'devolver', comentario: 'ok', revisao: {} }, h);
-    assert.strictEqual(dev.status, 400); assert.deepStrictEqual(dev.corpo.erros, ['comentario', 'secaoAjustar']);
-    const apr = await enviar(s, '/api/goal-card/decisao', { card: 'GC-VNL-04', decisao: 'aprovar' }, h);
-    assert.strictEqual(apr.corpo.estado, 'aprovado');
+    // O administrador não aprova nem devolve (D-73); quem decide é o aprovador
+    assert.strictEqual((await enviar(s, '/api/goal-card/decisao', { card: 'GC-VNL-04', decisao: 'aprovar' }, h)).status, 403);
   } finally { s.close(); }
+  const sa = await servidor(criarAipGoalsRouter({ agora: () => HOJE, papeisDe: () => [{ papel: 'aprovador', nivel: null, unidade: null }] }));
+  try {
+    const h = { 'X-Forwarded-Email': 'aprovador@vale.com' };
+    const dev = await enviar(sa, '/api/goal-card/decisao', { card: 'GC-VNL-04', decisao: 'devolver', comentario: 'ok', revisao: {} }, h);
+    assert.strictEqual(dev.status, 400); assert.deepStrictEqual(dev.corpo.erros, ['comentario', 'secaoAjustar']);
+    const apr = await enviar(sa, '/api/goal-card/decisao', { card: 'GC-VNL-04', decisao: 'aprovar' }, h);
+    assert.strictEqual(apr.corpo.estado, 'aprovado');
+  } finally { sa.close(); }
 });
 
 test('Edição: só o ponto focal da própria BU; administrador e aprovadores não editam fichas (D-71)', async () => {
@@ -314,7 +320,7 @@ test('T06 Versões: rascunho sem versão; versões mais recentes primeiro; ofici
 });
 
 test('GET /aprovacoes (T14): só o grupo de aprovação; fila Em aprovação com filtros e RN-12', async () => {
-  const s = await servidor(criarAipGoalsRouter({ agora: () => HOJE }));
+  const s = await servidor(criarAipGoalsRouter({ agora: () => HOJE, papeisDe: () => [{ papel: 'aprovador', nivel: null, unidade: null }, { papel: 'contribuidor', bu: 'Salobo' }] }));
   try {
     const h = { 'X-Forwarded-Email': 'pessoa@vale.com' };
     assert.strictEqual((await pedir(s, '/api/aprovacoes')).status, 401);
@@ -323,7 +329,7 @@ test('GET /aprovacoes (T14): só o grupo de aprovação; fila Em aprovação com
     assert.ok(r.corpo.itens.length > 0 && r.corpo.itens.length === r.corpo.total);
     // mais antigos primeiro
     r.corpo.itens.forEach((it, i, l) => { if (i) assert.ok(l[i - 1].idade >= it.idade); });
-    // o usuário de demonstração é ponto focal em Salobo (e administrador): em Salobo, onde edita, não decide (RN-12); nas demais, sim
+    // aprovador que também é ponto focal em Salobo: em Salobo, onde edita, não decide (RN-12); nas demais, sim
     assert.ok(r.corpo.itens.filter((it) => it.bu.sigla === 'Salobo').every((it) => it.podeDecidir === false));
     assert.ok(r.corpo.itens.filter((it) => it.bu.sigla !== 'Salobo').every((it) => it.podeDecidir === true));
     const bu = await pedir(s, '/api/aprovacoes?bu=VNL', h);
@@ -453,12 +459,29 @@ test('GET /sinal: exige identidade e devolve a marca de mudanças (D-68)', async
 });
 
 test('GET /inicio: aprovador recebe quantos cards esperam a decisão dele para o menu (D-70)', async () => {
-  const s = await servidor(criarAipGoalsRouter({ agora: () => HOJE }));
+  const s = await servidor(criarAipGoalsRouter({ agora: () => HOJE, papeisDe: () => [{ papel: 'aprovador', nivel: null, unidade: null }] }));
   try {
     const r = await pedir(s, '/api/inicio', { 'X-Forwarded-Email': 'pessoa@vale.com' });
     assert.strictEqual(r.status, 200);
     assert.ok(Number.isInteger(r.corpo.pendentesAprovacao) && r.corpo.pendentesAprovacao >= 0);
     const fila = await pedir(s, '/api/aprovacoes', { 'X-Forwarded-Email': 'pessoa@vale.com' });
-    assert.strictEqual(r.corpo.pendentesAprovacao, fila.corpo.total); // o número do menu é o da fila
+    assert.strictEqual(r.corpo.pendentesAprovacao, fila.corpo.itens.filter((i) => i.podeDecidir).length); // o número do menu é o da fila que o usuário decide
+    // O administrador acompanha a fila, mas não decide: selo zerado (D-73)
+    const adm = await servidor(criarAipGoalsRouter({ agora: () => HOJE, papeisDe: () => [{ papel: 'admin', bu: null }] }));
+    try { assert.strictEqual((await pedir(adm, '/api/inicio', { 'X-Forwarded-Email': 'a@vale.com' })).corpo.pendentesAprovacao, 0); } finally { adm.close(); }
+  } finally { s.close(); }
+});
+
+test('Action Log: filtros aceitam vários valores separados por vírgula (D-73)', async () => {
+  const s = await servidor(criarAipGoalsRouter({ agora: () => HOJE }));
+  try {
+    const h = { 'X-Forwarded-Email': 'pessoa@vale.com' };
+    const um = await pedir(s, '/api/action-log?tipo=submissao', h), dois = await pedir(s, '/api/action-log?tipo=submissao,decisao', h), dec = await pedir(s, '/api/action-log?tipo=decisao', h);
+    assert.strictEqual(dois.status, 200);
+    assert.ok(dois.corpo.eventos.every((e) => ['submissao', 'decisao'].includes(e.tipo)));
+    assert.strictEqual(dois.corpo.total, um.corpo.total + dec.corpo.total);
+    assert.strictEqual((await pedir(s, '/api/action-log?tipo=submissao,inexistente', h)).status, 400);
+    const bus = await pedir(s, '/api/action-log?bu=Salobo,VNL', h);
+    assert.ok(bus.corpo.eventos.length && bus.corpo.eventos.every((e) => ['Salobo', 'VNL'].includes(e.bu)));
   } finally { s.close(); }
 });

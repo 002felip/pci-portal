@@ -146,7 +146,9 @@ function agregarDesdobramento(base, cards, bus) {
 // ── T04 Goal Card ──
 // Regra de acesso: qualquer usuário do Portal lê tudo; contribuidor edita os cards da sua BU; aprovador edita e aprova
 // todos os cards (sem telas administrativas); administrador tem todas as telas. Papéis antigos dos exemplos são mapeados.
-const ehAprovador = (papeis) => papeis.some((p) => ['aprovador', 'pci_coo', 'admin'].includes(p.papel));
+const ehAprovador = (papeis) => papeis.some((p) => ['aprovador', 'pci_coo', 'admin'].includes(p.papel)); // vê a fila e comenta (o administrador só acompanha)
+// Quem decide (D-73): só aprovador cadastrado em algum nível (e o COO do P&CI); o administrador não aprova nem devolve, só reabre card aprovado
+const ehDecisor = (papeis) => papeis.some((p) => ['aprovador', 'pci_coo'].includes(p.papel));
 const contribuidorDe = (papeis, sigla) => papeis.some((p) => ['contribuidor', 'ponto_focal'].includes(p.papel) && p.bu === sigla);
 // Edição (AC-05): contribuidor da BU do card, aprovador ou administrador
 const ehAdmin = (papeis) => papeis.some((p) => p.papel === 'admin');
@@ -229,7 +231,7 @@ function modoDoCard(card, papeis) {
 // Quem pode decidir (fila de aprovação): grupo de aprovação, card Em aprovação, sem ter editado ou submetido o card (RN-12)
 function podeDecidir(card, papeis, nomeUsuario) {
   const editou = podeEditar(papeis, card.bu.sigla) && (card.editores || []).includes(nomeUsuario);
-  return ehAprovador(papeis) && card.estado === 'em_aprovacao' && !editou && direcionadoA(card, papeis);
+  return ehDecisor(papeis) && card.estado === 'em_aprovacao' && !editou && direcionadoA(card, papeis);
 }
 
 // Linha do tempo do card: rascunho → submissão (vN) → decisão
@@ -442,12 +444,15 @@ const PERIODOS = ['7', '30', 'ciclo'];
 // Valida o filtro (valor fora da lista → erro) e devolve os eventos que passam; `porTipo` ignora o filtro de tipo,
 // para os cartões do topo mostrarem quanto há de cada tipo no recorte atual.
 function filtrarEventos(eventos, q, hoje, metas, bus) {
-  const f = { bu: String(q.bu || ''), meta: String(q.meta || ''), secao: String(q.secao || ''), tipo: String(q.tipo || ''), periodo: String(q.periodo || 'ciclo'), card: String(q.card || '') };
+  // BU, Meta, Seção e Tipo aceitam vários valores, separados por vírgula (D-73)
+  const lista = (v) => String(v || '').split(',').map((x) => x.trim()).filter(Boolean);
+  const f = { bu: lista(q.bu).join(','), meta: lista(q.meta).join(','), secao: lista(q.secao).join(','), tipo: lista(q.tipo).join(','), periodo: String(q.periodo || 'ciclo'), card: String(q.card || '') };
+  const L = { bu: lista(f.bu), meta: lista(f.meta), secao: lista(f.secao), tipo: lista(f.tipo) };
   const erros = [];
-  if (f.bu && !bus.some((b) => b.sigla === f.bu)) erros.push('bu');
-  if (f.meta && !metas.some((m) => String(m.numero) === f.meta)) erros.push('meta');
-  if (f.secao && !SECOES_LOG.includes(f.secao)) erros.push('secao');
-  if (f.tipo && !TIPOS_EVENTO.includes(f.tipo)) erros.push('tipo');
+  if (L.bu.some((x) => !bus.some((b) => b.sigla === x))) erros.push('bu');
+  if (L.meta.some((x) => !metas.some((m) => String(m.numero) === x))) erros.push('meta');
+  if (L.secao.some((x) => !SECOES_LOG.includes(x))) erros.push('secao');
+  if (L.tipo.some((x) => !TIPOS_EVENTO.includes(x))) erros.push('tipo');
   if (!PERIODOS.includes(f.periodo)) erros.push('periodo');
   if (f.card && !/^GC-[A-Z]{2,3}-\d{2}$/.test(f.card)) erros.push('card');
   if (erros.length) return { erros };
@@ -456,10 +461,10 @@ function filtrarEventos(eventos, q, hoje, metas, bus) {
     const d = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() - Number(f.periodo) + 1);
     limite = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
-  const semTipo = eventos.filter((e) => (!f.bu || e.bu === f.bu) && (!f.meta || (e.meta && String(e.meta.numero) === f.meta)) &&
-    (!f.secao || e.secao === f.secao) && (!limite || e.quando.slice(0, 10) >= limite) && (!f.card || e.card === f.card));
+  const semTipo = eventos.filter((e) => (!L.bu.length || L.bu.includes(e.bu)) && (!L.meta.length || (e.meta && L.meta.includes(String(e.meta.numero)))) &&
+    (!L.secao.length || L.secao.includes(e.secao)) && (!limite || e.quando.slice(0, 10) >= limite) && (!f.card || e.card === f.card));
   const porTipo = Object.fromEntries(TIPOS_EVENTO.map((t) => [t, semTipo.filter((e) => e.tipo === t).length]));
-  return { filtro: f, lista: f.tipo ? semTipo.filter((e) => e.tipo === f.tipo) : semTipo, porTipo, totalSemTipo: semTipo.length };
+  return { filtro: f, lista: L.tipo.length ? semTipo.filter((e) => L.tipo.includes(e.tipo)) : semTipo, porTipo, totalSemTipo: semTipo.length };
 }
 
 const veTodas = (papeis) => papeis.some((p) => p.papel === 'pci_coo' || p.papel === 'admin');
@@ -530,7 +535,7 @@ function criarAipGoalsRouter({ dados, agora = () => new Date() } = {}) {
       let pendentes = null;
       if (ciclo && ehAprovador(ctx.papeis)) {
         const base = await dados.painel(ctx.hoje);
-        pendentes = base ? filaAprovacao(base.cards, {}, ctx.hoje, (c) => podeDecidir({ ...c, editores: c.editores || [] }, ctx.papeis, ctx.quem), (c) => direcionadoA(c, ctx.papeis)).total : 0;
+        pendentes = base ? filaAprovacao(base.cards, {}, ctx.hoje, (c) => podeDecidir({ ...c, editores: c.editores || [] }, ctx.papeis, ctx.quem), (c) => direcionadoA(c, ctx.papeis)).itens.filter((i) => i.podeDecidir).length : 0;
       }
       res.json({ ciclo, usuario: { papeis: ctx.papeis, nome: ctx.nome }, pendentesAprovacao: pendentes, atualizadoEm: ctx.hoje.toISOString(), ...marca() });
     } catch (err) { falha(res, '/inicio', err, 'Não foi possível carregar o início.'); }
@@ -652,7 +657,7 @@ function criarAipGoalsRouter({ dados, agora = () => new Date() } = {}) {
     try {
       const ctx = await contexto(req, res); if (!ctx) return;
       const card = await lerCard(req, res, ctx.hoje); if (!card) return;
-      if (!ehAprovador(ctx.papeis)) return negar(res, ctx, 'Decisão restrita ao grupo de aprovação.', `tentou decidir ${card.card} sem ser do grupo de aprovação`);
+      if (!ehDecisor(ctx.papeis)) return negar(res, ctx, 'Decisão restrita aos aprovadores.', `tentou decidir ${card.card} sem ser aprovador (o administrador não aprova)`);
       if (card.estado !== 'em_aprovacao') return res.status(409).json({ error: 'O card não está em aprovação.', codigo: 'ESTADO' });
       if (!direcionadoA(card, ctx.papeis)) return negar(res, ctx, 'Este card aguarda a aprovação de outro nível.', `tentou decidir ${card.card} fora do seu nível de aprovação`);
       if (!podeDecidir(card, ctx.papeis, ctx.quem)) return res.status(403).json({ error: 'Quem editou ou submeteu o card não decide (RN-12).', codigo: 'RN12' });
@@ -791,4 +796,4 @@ function criarAipGoalsRouter({ dados, agora = () => new Date() } = {}) {
   return router;
 }
 
-module.exports = { corrigivelNoNivel1, direcionadoA, validarConfiguracao, LIMITES_CAMPO, camposLongos, validarNovoCiclo, filaAprovacao, IDADES, MAX_COMENTARIO, criarAipGoalsRouter, camposObrigatorios, validarDecisao, modoDoCard, podeDecidir, linhaDoCard, ehAprovador, contribuidorDe, ehAdmin, podeEditar, OBRIGATORIOS, LIMITE_COMENTARIO, agregarPainel, agregarMetas, agregarDesdobramento, diasUteisEntre, ESTADOS, validarConfiguracao, somaPesosPorNivel, unidadesAtivas, ABAS_CONFIG, GRUPOS, dataValida, filtrarEventos, TIPOS_EVENTO, SECOES_LOG, PERIODOS };
+module.exports = { ehDecisor, corrigivelNoNivel1, direcionadoA, validarConfiguracao, LIMITES_CAMPO, camposLongos, validarNovoCiclo, filaAprovacao, IDADES, MAX_COMENTARIO, criarAipGoalsRouter, camposObrigatorios, validarDecisao, modoDoCard, podeDecidir, linhaDoCard, ehAprovador, contribuidorDe, ehAdmin, podeEditar, OBRIGATORIOS, LIMITE_COMENTARIO, agregarPainel, agregarMetas, agregarDesdobramento, diasUteisEntre, ESTADOS, validarConfiguracao, somaPesosPorNivel, unidadesAtivas, ABAS_CONFIG, GRUPOS, dataValida, filtrarEventos, TIPOS_EVENTO, SECOES_LOG, PERIODOS };
