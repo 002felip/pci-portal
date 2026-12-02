@@ -59,7 +59,7 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
   const CARD_AMARRADO = `EXISTS (SELECT 1 FROM PM.AIP_GOAL_CARD_VERSAO v WHERE v.ID_GOAL_CARD = gc.ID_GOAL_CARD) AND m.SG_ATIVA = 'S'
     AND EXISTS (SELECT 1 FROM PM.AIP_META_PESO mp WHERE mp.ID_META = gc.ID_META AND mp.ID_SITE = gc.ID_SITE AND mp.VL_PESO > 0)`;
   // Ordem de apresentação em toda a aplicação (D-48): sites do Brasil, do Canadá, Reino Unido, Ásia, P&CI e Corporate Affairs
-  const RANK_ESCOPO = { 'brasil': 1, 'canada': 2, 'reino unido': 3, 'uk': 3, 'asia': 4, 'corporativo': 5, 'corporate': 5 };
+  const RANK_ESCOPO = { 'brasil': 1, 'canada': 2, 'reino unido': 3, 'uk': 3, 'asia': 4, 'jpn': 4, 'corporativo': 5, 'corporate': 5 };
   const rankUn = (nome, escopo) => { const n = semAcento(nome).toLowerCase(), e = semAcento(escopo).toLowerCase().trim();
     if (/p&ci|p & ci/.test(n)) return 50; if (/corporate affairs|corp affairs/.test(n)) return 60;
     // Dentro do escopo: Brasil = Salobo, Sossego, Onça Puma; Canadá = Ontario, VNL; as demais, por nome
