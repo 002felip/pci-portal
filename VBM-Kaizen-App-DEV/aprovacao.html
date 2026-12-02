@@ -336,7 +336,7 @@ body[data-bg="dark"]{--vbm-dark:#f4f7fb;--vbm-mid:rgba(244,247,251,.55);--vbm-te
     <a href="admin.html" class="topnav-link"><i class="fa-solid fa-shield-halved"></i> <span data-i18n="nav.administracao">Administração</span></a>
   </div>
   <div class="topnav-actions">
-    <button class="settings-btn" id="settingsBtn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="settingsPanel" title="Configurações" data-i18n-title="settings.btnTitle" aria-label="Configurações">
+    <button class="settings-btn" id="settingsBtn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="settingsPanel" title="Configurações" data-i18n-title="settings.btnTitle" aria-label="Configurações" data-i18n-aria="settings.btnTitle">
       <svg width="17" height="17" viewBox="0 0 20 20" fill="none">
         <path d="M10 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z" stroke="currentColor" stroke-width="1.5" />
         <path d="M16.2 12.3a1.4 1.4 0 0 0 .28 1.54l.05.05a1.7 1.7 0 1 1-2.4 2.4l-.05-.05a1.4 1.4 0 0 0-1.54-.28 1.4 1.4 0 0 0-.85 1.28V17.4a1.7 1.7 0 0 1-3.4 0v-.08a1.4 1.4 0 0 0-.91-1.28 1.4 1.4 0 0 0-1.54.28l-.05.05a1.7 1.7 0 1 1-2.4-2.4l.05-.05a1.4 1.4 0 0 0 .28-1.54 1.4 1.4 0 0 0-1.28-.85H2.6a1.7 1.7 0 0 1 0-3.4h.08a1.4 1.4 0 0 0 1.28-.91 1.4 1.4 0 0 0-.28-1.54l-.05-.05a1.7 1.7 0 1 1 2.4-2.4l.05.05a1.4 1.4 0 0 0 1.54.28h.06a1.4 1.4 0 0 0 .85-1.28V2.6a1.7 1.7 0 0 1 3.4 0v.08a1.4 1.4 0 0 0 .85 1.28h.06a1.4 1.4 0 0 0 1.54-.28l.05-.05a1.7 1.7 0 1 1 2.4 2.4l-.05.05a1.4 1.4 0 0 0-.28 1.54v.06a1.4 1.4 0 0 0 1.28.85h.08a1.7 1.7 0 0 1 0 3.4h-.08a1.4 1.4 0 0 0-1.28.85Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
@@ -517,6 +517,19 @@ body[data-bg="dark"]{--vbm-dark:#f4f7fb;--vbm-mid:rgba(244,247,251,.55);--vbm-te
             </div>
           </div>
 
+          <!-- Anexos (30/11/2026): quem aprova precisa abrir as
+               evidências que o autor anexou, não só os links. A seção
+               só aparece quando o Kaizen tem anexo. -->
+          <div class="kd-section" style="margin-bottom:1.25rem;" id="kdAnexosWrap" hidden>
+            <div class="kd-section-head">
+              <div class="kd-section-icon"><i class="fa-solid fa-paperclip"></i></div>
+              <div class="kd-section-title" data-i18n="kd.attachments">Anexos</div>
+            </div>
+            <div class="kd-section-body">
+              <div id="kdAnexos" style="display:grid;gap:.35rem;"></div>
+            </div>
+          </div>
+
           <!-- Approval actions -->
           <!-- id usado pelo botão de ampliar para TIRAR este bloco do
                clone: o clone não carrega os listeners nem os ids, então
@@ -612,6 +625,7 @@ body[data-bg="dark"]{--vbm-dark:#f4f7fb;--vbm-mid:rgba(244,247,251,.55);--vbm-te
 
 <div class="toast-container"></div>
 <script src="js/vbm-app.js?v=20260921-1"></script>
+<script src="js/i18n-dinamico.js?v=20261130-1"></script>
 <!-- Dados do usuário logado (Microsoft Graph) — reaproveita o token do
      login já existente; sem MSAL próprio, sem alterar o fluxo de auth. -->
 <script src="js/usuario-graph.js?v=20260912-1"></script>
@@ -820,6 +834,21 @@ function atualizarContador() {
         '<div style="font-size:.68rem;color:var(--vbm-mid);">' + escaparHtml(r.DS_RESULTADO) + '</div></div>');
     });
     document.getElementById('kdResults').innerHTML = boxes.join('') || '<p style="font-size:.78rem;color:var(--vbm-mid);">' + escaparHtml(txt('kd.noResults', 'Nenhum resultado registrado.')) + '</p>';
+
+    // Anexos: um link de download por arquivo, pelo ID do anexo (o
+    // caminho no Blob não sai do servidor). Sem anexo, a seção some.
+    var wrapAnexos = document.getElementById('kdAnexosWrap');
+    var listaAnexos = document.getElementById('kdAnexos');
+    if (wrapAnexos && listaAnexos) {
+      var anexos = k.ANEXOS || [];
+      wrapAnexos.hidden = !anexos.length;
+      var origemKz = k.ORIGEM === 'H' ? 'H' : 'A';
+      listaAnexos.innerHTML = anexos.map(function (a) {
+        return '<a href="/api/kaizens/anexo/' + encodeURIComponent(a.id) + '?origem=' + origemKz +
+          '" download style="display:flex;align-items:center;gap:.4rem;font-size:.78rem;color:var(--vbm-blue-dark);">' +
+          '<i class="fa-solid fa-file"></i><span>' + escaparHtml(a.nome) + '</span></a>';
+      }).join('');
+    }
   }
 
   function selecionar(id, item) {
@@ -1206,7 +1235,7 @@ function atualizarContador() {
       'ap.saveAndApprove': 'Salvar e Aprovar',
       'kd.problemObjective': 'Problema & Objetivo',
       'kd.problemLabel': 'Problema:', 'kd.objectiveLabel': 'Objetivo:', 'kd.financialResult': 'Resultado financeiro',
-      'kd.noResults': 'Nenhum resultado registrado.', 'ap.noPending': 'Nenhuma aprovação pendente para você.', 'ap.queueError': 'Erro ao carregar a fila.',
+      'kd.noResults': 'Nenhum resultado registrado.', 'kd.attachments': 'Anexos', 'ap.noPending': 'Nenhuma aprovação pendente para você.', 'ap.queueError': 'Erro ao carregar a fila.', 'ap.loadFailed': 'Não foi possível carregar o Kaizen',
       'kd.beforeAfter': 'Antes & Depois',
       'kd.before': 'Antes',
       'kd.noImage': 'Sem imagem registrada',
@@ -1278,7 +1307,7 @@ function atualizarContador() {
       'ap.saveAndApprove': 'Save and Approve',
       'kd.problemObjective': 'Problem & Objective',
       'kd.problemLabel': 'Problem:', 'kd.objectiveLabel': 'Objective:', 'kd.financialResult': 'Financial result',
-      'kd.noResults': 'No results recorded.', 'ap.noPending': 'No approvals pending for you.', 'ap.queueError': 'Could not load the queue.',
+      'kd.noResults': 'No results recorded.', 'kd.attachments': 'Attachments', 'ap.noPending': 'No approvals pending for you.', 'ap.queueError': 'Could not load the queue.', 'ap.loadFailed': 'Could not load the Kaizen',
       'kd.beforeAfter': 'Before & After',
       'kd.before': 'Before',
       'kd.noImage': 'No image on file',
@@ -1310,35 +1339,46 @@ function atualizarContador() {
   var settingsBtn = document.getElementById('settingsBtn');
   if (!select || !panel) return;
 
-  function translatePanel(lang) {
-    var dict = I18N[lang] || I18N['pt-BR'];
-    var scope = [document.body];
-    scope.forEach(function (root) {
-      root.querySelectorAll('[data-i18n]').forEach(function (el) {
-        var key = el.dataset.i18n;
-        if (dict[key] != null) el.textContent = dict[key];
-      });
-      root.querySelectorAll('[data-i18n-title]').forEach(function (el) {
-        var key = el.dataset.i18nTitle;
-        if (dict[key] != null) el.setAttribute('title', dict[key]);
-      });
-      root.querySelectorAll('[data-i18n-aria]').forEach(function (el) {
-        var key = el.dataset.i18nAria;
-        if (dict[key] != null) el.setAttribute('aria-label', dict[key]);
-      });
-      root.querySelectorAll('[data-i18n-placeholder]').forEach(function (el) {
-        var key = el.dataset.i18nPlaceholder;
-        if (dict[key] != null) el.setAttribute('placeholder', dict[key]);
-      });
-      if (root.dataset && root.dataset.i18nTitle && dict[root.dataset.i18nTitle] != null) {
-        root.setAttribute('title', dict[root.dataset.i18nTitle]);
-      }
+  /* Traduz UM pedaço da página (o elemento e o que está dentro dele).
+     Antes isto varria só o documento inteiro, uma vez, na carga — e
+     a fila e o detalhe do Kaizen, que o JavaScript desenha depois, continuava com o texto escrito no código
+     (português) mesmo com a tela em inglês. Agora a mesma regra vale
+     para cada pedaço novo, pelo observador de js/i18n-dinamico.js. */
+  var idiomaAtual = 'pt-BR';
+  function traduzirRaiz(root, dict) {
+    var marcado = function (attr) {
+      var lista = Array.prototype.slice.call(root.querySelectorAll('[' + attr + ']'));
+      // querySelectorAll não devolve a própria raiz: um nó que nasce já
+      // com data-i18n (uma linha de lista, por exemplo) ficaria de fora.
+      if (root.hasAttribute && root.hasAttribute(attr)) lista.unshift(root);
+      return lista;
+    };
+    marcado('data-i18n').forEach(function (el) {
+      var key = el.dataset.i18n;
+      if (dict[key] != null) el.textContent = dict[key];
     });
+    marcado('data-i18n-title').forEach(function (el) {
+      var key = el.dataset.i18nTitle;
+      if (dict[key] != null) el.setAttribute('title', dict[key]);
+    });
+    marcado('data-i18n-aria').forEach(function (el) {
+      var key = el.dataset.i18nAria;
+      if (dict[key] != null) el.setAttribute('aria-label', dict[key]);
+    });
+    marcado('data-i18n-placeholder').forEach(function (el) {
+      var key = el.dataset.i18nPlaceholder;
+      if (dict[key] != null) el.setAttribute('placeholder', dict[key]);
+    });
+  }
+
+  function translatePanel(lang) {
+    traduzirRaiz(document.body, I18N[lang] || I18N['pt-BR']);
   }
 
   function applyLang(lang) {
     if (!I18N[lang]) lang = 'pt-BR';
     select.value = lang;
+    idiomaAtual = lang;
     translatePanel(lang);
     window.__i18n = I18N[lang] || I18N['pt-BR'];
     try { localStorage.setItem('vdt-lang', lang); } catch (e) {}
@@ -1352,6 +1392,11 @@ function atualizarContador() {
   var savedLang = 'pt-BR';
   try { savedLang = localStorage.getItem('vdt-lang') || 'pt-BR'; } catch (e) {}
   applyLang(savedLang);
+
+  // A fila, o detalhe e os anexos nasce depois desta linha.
+  if (window.VBMI18nDinamico) {
+    VBMI18nDinamico.instalar(function (no) { traduzirRaiz(no, I18N[idiomaAtual] || I18N['pt-BR']); });
+  }
 })();
 </script>
 </body>

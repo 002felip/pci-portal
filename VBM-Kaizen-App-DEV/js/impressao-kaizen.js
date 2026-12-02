@@ -24,7 +24,7 @@
 
    Mapeamento template → dados do Kaizen:
      Before / Antes ............ URL_IMG_ANTES + DS_ESTADO_ANTES
-     After / Depois ............ URL_IMG_DEPOIS
+     After / Depois ............ URL_IMG_DEPOIS + DS_ESTADO_DEPOIS
      Business Unit ............. NM_SITE
      What was the problem? ..... DS_PROBLEMA (+ Meta / Objetivo)
      What was the solution? .... DS_ESTADO_DEPOIS
@@ -251,7 +251,13 @@
     };
     var caixaAntes = '<div class="cx">' + foto(k.URL_IMG_ANTES) +
       (k.DS_ESTADO_ANTES ? '<div class="leg">' + esc(k.DS_ESTADO_ANTES) + '</div>' : '') + '</div>';
-    var caixaDepois = '<div class="cx">' + foto(k.URL_IMG_DEPOIS) + '</div>';
+    // A legenda do Depois espelha a do Antes (pedido de 30/11/2026): a
+    // foto do Depois saía sem descrição nenhuma, enquanto a do Antes
+    // mostrava DS_ESTADO_ANTES embaixo. O mesmo texto também alimenta o
+    // quadro "Qual foi a solução?" — é o único campo de "depois" que o
+    // formulário tem, e o quadro continua como estava.
+    var caixaDepois = '<div class="cx">' + foto(k.URL_IMG_DEPOIS) +
+      (k.DS_ESTADO_DEPOIS ? '<div class="leg">' + esc(k.DS_ESTADO_DEPOIS) + '</div>' : '') + '</div>';
 
     var problema = '<p>' + esc(k.DS_PROBLEMA || '—') + '</p>' +
       (k.DS_OBJETIVO ? '<p><b>' + esc(t.goal) + ':</b> ' + esc(k.DS_OBJETIVO) + '</p>' : '');
@@ -694,7 +700,7 @@
         var xc = x0 + wl + gap;
         var hu = unidade(xc, yc, wc);
         centro(xc, yc + hu + 0.45 * e, wc, hcorpo - hu - 0.45 * e);
-        colunaFoto(t.after, fotoDepois, '', xc + wc + gap, yc, wl, hcorpo);
+        colunaFoto(t.after, fotoDepois, k.DS_ESTADO_DEPOIS, xc + wc + gap, yc, wl, hcorpo);
       } else {
         marca(x0, y0);
         var y2 = y0 + 6.2 * e + 1.1 * e, wR = iw * 0.46;
@@ -705,7 +711,7 @@
         var y4 = y3 + hU + 1.1 * e, resto = y1 - y4 - 1.1 * e;
         var hBA = resto / 2.3, wBA = (iw - 1.4 * e) / 2;
         colunaFoto(t.before, fotoAntes, k.DS_ESTADO_ANTES, x0, y4, wBA, hBA);
-        colunaFoto(t.after, fotoDepois, '', x0 + wBA + 1.4 * e, y4, wBA, hBA);
+        colunaFoto(t.after, fotoDepois, k.DS_ESTADO_DEPOIS, x0 + wBA + 1.4 * e, y4, wBA, hBA);
         centro(x0, y4 + hBA + 1.1 * e, iw, resto - hBA);
       }
 

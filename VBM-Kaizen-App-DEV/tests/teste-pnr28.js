@@ -7,7 +7,7 @@
  *  - GET /api/hierarquia/opcoes (níveis, contagens, caminho)
  *  - filtro n3..n8 em /api/kaizens, /resumo e /exportar (SQL conferido)
  *  - GET /api/kaizens/recursos com e sem kzn_membros_envolvidos
- *  - limites da equipe (Líder + 2) e do total (5) no POST
+ *  - limites da equipe (Líder + 1, desde 30/11/2026) e do total (5) no POST
  *  - recusa explicada quando há envolvidos e a tabela não existe
  *  - INSERT em kzn_membros_envolvidos quando ela existe
  *  - tela Novo Kaizen: 2 vagas Vale/Externo com teto combinado, bloco
@@ -102,13 +102,13 @@ function corpoValido(extra) {
 
   console.log("\n=== Recursos / envolvidos sem tabela ===");
   let rec = await (await fetch(BASE + "/api/kaizens/recursos", { headers: H })).json();
-  ok("recursos: envolvidos indisponível", rec.membrosEnvolvidos === false && rec.maxEquipe === 2 && rec.maxEnvolvidos === 5, JSON.stringify(rec));
-  let j = await (await fetch(BASE + "/api/kaizens", { method: "POST", headers: HJ, body: JSON.stringify(corpoValido({ membros: [11, 12, 13] })) })).json();
-  ok("equipe com 3 pessoas é recusada", (j.erros || []).some((e) => /no máximo 2 pessoas além do líder/.test(e)), j.error);
-  j = await (await fetch(BASE + "/api/kaizens", { method: "POST", headers: HJ, body: JSON.stringify(corpoValido({ membros: [11, 12], membros_envolvidos: [21, 22, 23, 24, 25, 26] })) })).json();
+  ok("recursos: envolvidos indisponível", rec.membrosEnvolvidos === false && rec.maxEquipe === 1 && rec.maxEnvolvidos === 5, JSON.stringify(rec));
+  let j = await (await fetch(BASE + "/api/kaizens", { method: "POST", headers: HJ, body: JSON.stringify(corpoValido({ membros: [11, 12] })) })).json();
+  ok("equipe com 2 pessoas é recusada (Líder + 1)", (j.erros || []).some((e) => /o líder e mais 1 pessoa/.test(e)), j.error);
+  j = await (await fetch(BASE + "/api/kaizens", { method: "POST", headers: HJ, body: JSON.stringify(corpoValido({ membros: [11], membros_envolvidos: [21, 22, 23, 24, 25, 26] })) })).json();
   ok("6 envolvidos é recusado", (j.erros || []).some((e) => /no máximo 5 pessoas/.test(e)), j.error);
-  j = await (await fetch(BASE + "/api/kaizens", { method: "POST", headers: HJ, body: JSON.stringify(corpoValido({ membros: [11, 12], membros_envolvidos: [11, 12, 21, 22, 23, 24, 25] })) })).json();
-  ok("líder + 2 + 5 envolvidos = 8 pessoas é aceito (repetidos da equipe não contam)", !(j.erros || []).some((e) => /no máximo/.test(e)), j.error);
+  j = await (await fetch(BASE + "/api/kaizens", { method: "POST", headers: HJ, body: JSON.stringify(corpoValido({ membros: [11], membros_envolvidos: [11, 21, 22, 23, 24, 25] })) })).json();
+  ok("líder + 1 + 5 envolvidos = 7 pessoas é aceito (repetidos da equipe não contam)", !(j.erros || []).some((e) => /no máximo/.test(e)), j.error);
   ok("…e sem a tabela a recusa é explicada", /criar_membros_envolvidos\.sql/.test(j.error || ""), j.error);
 
   console.log("\n=== Exportação ===");
@@ -129,10 +129,10 @@ function corpoValido(extra) {
   rec = await (await fetch(BASE + "/api/kaizens/recursos", { headers: H })).json();
   ok("recursos: envolvidos disponível", rec.membrosEnvolvidos === true);
   m = marcaLog();
-  r = await fetch(BASE + "/api/kaizens", { method: "POST", headers: HJ, body: JSON.stringify(corpoValido({ membros: [11, 12], membros_envolvidos: [21, 22, 23, 24, 25] })) });
+  r = await fetch(BASE + "/api/kaizens", { method: "POST", headers: HJ, body: JSON.stringify(corpoValido({ membros: [11], membros_envolvidos: [21, 22, 23, 24, 25] })) });
   const insEnv = sqlDesde(m).filter((x) => /INSERT INTO \[ci\]\.\[kzn_membros_envolvidos\]/.test(x.q));
   const insEq = sqlDesde(m).filter((x) => /INSERT INTO \[ci\]\.\[kzn_membros_equipe\]/.test(x.q));
-  ok("POST com 8 pessoas grava 2 na equipe e 5 envolvidos", r.status === 201 && insEq.length === 2 && insEnv.length === 5 &&
+  ok("POST com 7 pessoas grava 1 na equipe e 5 envolvidos", r.status === 201 && insEq.length === 1 && insEnv.length === 5 &&
     insEnv.map((x) => x.inputs.idUsuario).join() === "21,22,23,24,25", `status ${r.status}, equipe ${insEq.length}, envolvidos ${insEnv.length}`);
   // Detalhe, edição, PUT e DELETE: o importante aqui é o SQL que
   // chega ao banco (o dublê não guarda estado entre as chamadas).
@@ -169,15 +169,16 @@ function corpoValido(extra) {
     await itens.nth(n).dispatchEvent("mousedown");
     await page.waitForTimeout(50);
   }
+  // Desde 30/11/2026 a equipe é Líder + 1: UMA vaga, dividida entre
+  // Vale e terceiros — preencher uma bloqueia as duas buscas.
   await escolher("#buscaMembroVale", 0);
-  await escolher("#buscaMembroVale", 1);
-  ok("2 Vale preenchem as 2 vagas", (await page.locator("#teamSlotsVale .team-slot.filled").count()) === 2);
-  ok("hidden id_membros_vale_2 preenchido", (await page.inputValue("#id_membros_vale_2")) === "202");
-  ok("Líder + 2 Vale: Externos bloqueado", await page.locator("#buscaMembroExterno").isDisabled());
-  await page.locator("#teamSlotsVale .team-slot.filled .team-slot-remove").nth(1).click();
-  ok("removendo 1 Vale, Externo libera", !(await page.locator("#buscaMembroExterno").isDisabled()));
+  ok("1 Vale preenche a única vaga", (await page.locator("#teamSlotsVale .team-slot.filled").count()) === 1);
+  ok("hidden id_membros_vale_1 preenchido", (await page.inputValue("#id_membros_vale_1")) === "201");
+  ok("Líder + 1: Vale e Externos bloqueados", (await page.locator("#buscaMembroVale").isDisabled()) && (await page.locator("#buscaMembroExterno").isDisabled()));
+  await page.locator("#teamSlotsVale .team-slot.filled .team-slot-remove").first().click();
+  ok("removendo o Vale, a vaga volta para os dois", !(await page.locator("#buscaMembroVale").isDisabled()) && !(await page.locator("#buscaMembroExterno").isDisabled()));
   await escolher("#buscaMembroExterno", 0);
-  ok("1 Vale + 1 terceiro: os dois bloqueados", (await page.locator("#buscaMembroVale").isDisabled()) && (await page.locator("#buscaMembroExterno").isDisabled()));
+  ok("1 terceiro ocupa a mesma vaga: os dois bloqueados", (await page.locator("#buscaMembroVale").isDisabled()) && (await page.locator("#buscaMembroExterno").isDisabled()));
 
   await page.click("#toggleEnvolvidos");
   await page.waitForTimeout(50);
@@ -186,21 +187,25 @@ function corpoValido(extra) {
   for (let i = 0; i < 4; i++) await escolher("#buscaEnvolvido", i);
   ok("4 envolvidos: ainda há vaga", !(await page.locator("#buscaEnvolvido").isDisabled()));
   await escolher("#buscaEnvolvido", 4);
-  ok("5 envolvidos (8 pessoas no Kaizen) → busca bloqueia", (await page.locator("#teamSlotsEnvolvidos .team-slot.filled").count()) === 5 && (await page.locator("#buscaEnvolvido").isDisabled()));
+  ok("5 envolvidos (7 pessoas no Kaizen) → busca bloqueia", (await page.locator("#teamSlotsEnvolvidos .team-slot.filled").count()) === 5 && (await page.locator("#buscaEnvolvido").isDisabled()));
   ok("mensagem de limite de 5 envolvidos", /5 membros envolvidos/.test(await page.textContent("#envolvidosHelper")));
   ok("hidden id_envolvido_5 preenchido", (await page.inputValue("#id_envolvido_5")) === "255");
   await page.screenshot({ path: path.join(SHOTS, "pnr28-equipe.png"), clip: await page.locator("#blocoEnvolvidos").evaluate((el) => {
     const r = el.parentElement.getBoundingClientRect(); return { x: r.x, y: Math.max(0, r.y + window.scrollY - 10), width: r.width, height: r.height + 20 };
   }) }).catch(() => {});
   // Duplicidade: remover um envolvido e tentar escolher alguém que já é da equipe.
+  // Quem está na equipe agora é o TERCEIRO escolhido acima (a vaga única
+  // ficou com ele) — o ID sai da própria vaga, não de um número fixo.
   await page.locator("#teamSlotsEnvolvidos .team-slot.filled .team-slot-remove").first().click();
   const antes = await page.locator("#teamSlotsEnvolvidos .team-slot.filled").count();
-  await page.evaluate(() => document.getElementById("teamSlotsEnvolvidos").__preencher({ ID_USUARIO: 201, NM_USUARIO: "A PESSOA 1" }));
+  const idDaEquipe = await page.locator("#teamSlotsExterno .team-slot.filled").first().getAttribute("data-id-usuario");
+  ok("a vaga da equipe tem um ID para conferir", !!idDaEquipe, String(idDaEquipe));
+  await page.evaluate((id) => document.getElementById("teamSlotsEnvolvidos").__preencher({ ID_USUARIO: Number(id), NM_USUARIO: "A PESSOA DA EQUIPE" }), idDaEquipe);
   ok("pessoa da equipe não entra como envolvida", (await page.locator("#teamSlotsEnvolvidos .team-slot.filled").count()) === antes);
   await page.click("#toggleEnvolvidos");
   await page.waitForTimeout(50);
   ok("desligar esvazia os envolvidos", (await page.locator("#teamSlotsEnvolvidos .team-slot.filled").count()) === 0);
-  ok("equipe não muda ao desligar (continua Líder + 2)", await page.locator("#buscaMembroVale").isDisabled());
+  ok("equipe não muda ao desligar (continua Líder + 1)", await page.locator("#buscaMembroVale").isDisabled());
 
   console.log("\n=== Tela: ajuda por campo ===");
   const chaves = await page.evaluate(() => Object.keys(window.VBMAjudaCampos.textos));

@@ -458,6 +458,42 @@ body[data-bg="dark"]{--vbm-dark:#f4f7fb;--vbm-mid:rgba(244,247,251,.55);--vbm-te
   font-weight: 600; font-size: .8rem;
 }
 .foto-solta[hidden] { display: none !important; }
+/* ── ANEXOS DE ARQUIVO ──────────────────────────────────────────────
+   O <input type="file"> fica escondido da vista mas NÃO com display:none
+   nem hidden: ele continua focável pelo teclado e o <label for> o
+   aciona, então o controle visível é o rótulo e a acessibilidade
+   continua a do campo nativo. */
+.anexo-input {
+  position: absolute; width: 1px; height: 1px; padding: 0;
+  margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+.anexo-botao {
+  display: inline-flex; align-items: center; gap: .45rem; cursor: pointer;
+  padding: .45rem .8rem; border: 1px dashed #c8d4de; border-radius: .6rem;
+  background: #fff; color: var(--vbm-blue-dark); font-size: .78rem; font-weight: 600;
+}
+.anexo-botao:hover { border-color: var(--vbm-blue-dark); background: #f3fbfe; }
+.anexo-input:focus-visible + .anexo-botao { outline: 2px solid var(--vbm-blue-dark); outline-offset: 2px; }
+.anexo-lista { list-style: none; margin: .55rem 0 0; padding: 0; display: grid; gap: .3rem; }
+.anexo-item {
+  display: flex; align-items: center; gap: .5rem; padding: .4rem .6rem;
+  background: #fff; border: 1px solid #e3e9ee; border-radius: .5rem; font-size: .74rem;
+}
+.anexo-item-nome {
+  flex: 1; min-width: 0; color: var(--vbm-text); font-weight: 500;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.anexo-item-dados { color: var(--vbm-mid); font-variant-numeric: tabular-nums; flex-shrink: 0; }
+.anexo-item-remove {
+  background: none; border: none; cursor: pointer; color: #bbb; padding: 0; flex-shrink: 0;
+}
+.anexo-item-remove:hover { color: #a32b2b; }
+.anexo-item-erro { border-color: #e9b7b7; background: #fdf2f2; color: #a32b2b; }
+.anexo-item-erro .anexo-item-nome { color: #a32b2b; }
+[data-bg="dark"] .anexo-botao { background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.2); }
+[data-bg="dark"] .anexo-item { background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.14); }
+[data-bg="dark"] .anexo-item-dados { color: rgba(255,255,255,.55); }
+
 /* A pré-visualização não é foto de capa: cortar o miolo esconde
    justamente o que a pessoa precisa conferir. */
 .photo-preview-img { object-fit: contain; background: #f4f6f8; }
@@ -795,7 +831,7 @@ body[data-bg="dark"]{--vbm-dark:#f4f7fb;--vbm-mid:rgba(244,247,251,.55);--vbm-te
     <a href="admin.html" class="topnav-link"><i class="fa-solid fa-shield-halved"></i> <span data-i18n="nav.administracao">Administração</span></a>
   </div>
   <div class="topnav-actions">
-    <button class="settings-btn" id="settingsBtn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="settingsPanel" title="Configurações" data-i18n-title="settings.btnTitle" aria-label="Configurações">
+    <button class="settings-btn" id="settingsBtn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="settingsPanel" title="Configurações" data-i18n-title="settings.btnTitle" aria-label="Configurações" data-i18n-aria="settings.btnTitle">
       <svg width="17" height="17" viewBox="0 0 20 20" fill="none">
         <path d="M10 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z" stroke="currentColor" stroke-width="1.5" />
         <path d="M16.2 12.3a1.4 1.4 0 0 0 .28 1.54l.05.05a1.7 1.7 0 1 1-2.4 2.4l-.05-.05a1.4 1.4 0 0 0-1.54-.28 1.4 1.4 0 0 0-.85 1.28V17.4a1.7 1.7 0 0 1-3.4 0v-.08a1.4 1.4 0 0 0-.91-1.28 1.4 1.4 0 0 0-1.54.28l-.05.05a1.7 1.7 0 1 1-2.4-2.4l.05-.05a1.4 1.4 0 0 0 .28-1.54 1.4 1.4 0 0 0-1.28-.85H2.6a1.7 1.7 0 0 1 0-3.4h.08a1.4 1.4 0 0 0 1.28-.91 1.4 1.4 0 0 0-.28-1.54l-.05-.05a1.7 1.7 0 1 1 2.4-2.4l.05.05a1.4 1.4 0 0 0 1.54.28h.06a1.4 1.4 0 0 0 .85-1.28V2.6a1.7 1.7 0 0 1 3.4 0v.08a1.4 1.4 0 0 0 .85 1.28h.06a1.4 1.4 0 0 0 1.54-.28l.05-.05a1.7 1.7 0 1 1 2.4 2.4l-.05.05a1.4 1.4 0 0 0-.28 1.54v.06a1.4 1.4 0 0 0 1.28.85h.08a1.7 1.7 0 0 1 0 3.4h-.08a1.4 1.4 0 0 0-1.28.85Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
@@ -933,11 +969,27 @@ body[data-bg="dark"]{--vbm-dark:#f4f7fb;--vbm-mid:rgba(244,247,251,.55);--vbm-te
                 </select>
               </div>
               <div class="form-group">
-                <label for="id_replicacao_potencial" class="form-label" data-i18n="f.replicationPotential">Replicação em Potencial: <span class="req">*</span></label>
-                <select class="form-control" id="id_replicacao_potencial" name="id_replicacao_potencial" required>
-                  <option value="" data-i18n="f.select">Selecione...</option>
-                </select>
+                <!-- Seleção MÚLTIPLA (pedido de 30/11/2026): mesmo visual em
+                     etiquetas dos Desperdícios. O hidden guarda o PRIMEIRO
+                     escolhido, que é o que vai para PVC.ID_REPLICACAO e o que
+                     as validações da etapa já leem por valor('id_replicacao_potencial');
+                     a lista inteira viaja em ids_replicacao. -->
+                <div class="form-label" id="lblReplicacao" data-i18n="f.replicationPotential">Replicação em Potencial: <span class="req">*</span></div>
+                <div class="waste-tags-grid" id="replicacaoTags" role="group" aria-labelledby="lblReplicacao"><!-- populado via /api/replicacoes --></div>
+                <input type="hidden" id="id_replicacao_potencial" name="id_replicacao_potencial" value=""/>
+                <div class="form-helper" data-i18n="f.replicationPotentialHelper">Pode marcar mais de um processo.</div>
               </div>
+            </div>
+
+            <!-- Abrangência: o Kaizen que está sendo replicado. Aparece só
+                 quando o Tipo de Kaizen é "Abrangência" e NÃO é obrigatório. -->
+            <div class="form-group" id="grupoKaizenOrigem" style="grid-column:1/-1;" hidden>
+              <label for="id_kaizen_origem" class="form-label" data-i18n="f.originKaizen">Kaizen de origem: <span class="field-tag-optional" data-i18n="f.optional">opcional</span></label>
+              <div class="input-with-icon">
+                <i class="fa-solid fa-diagram-project input-icon"></i>
+                <input type="number" class="form-control" id="id_kaizen_origem" name="id_kaizen_origem" min="1" step="1" inputmode="numeric" placeholder="Ex.: 1234" data-i18n-placeholder="f.originKaizenPlaceholder"/>
+              </div>
+              <div class="form-helper" id="ajudaKaizenOrigem" data-i18n="f.originKaizenHelper">Informe o ID do Kaizen que está sendo replicado. O número aparece na Biblioteca, no card de cada Kaizen.</div>
             </div>
 
             <div class="form-group" style="grid-column:1/-1;">
@@ -968,7 +1020,7 @@ body[data-bg="dark"]{--vbm-dark:#f4f7fb;--vbm-mid:rgba(244,247,251,.55);--vbm-te
             </div>
 
             <div class="form-group" style="grid-column:1/2;">
-              <label for="teamSearchWrap" class="form-label" data-i18n="f.valeTeamMembers">Membros da Equipe Vale: <span class="field-tag-optional" data-i18n="f.optionalMax2">opcional · máx. 2</span></label>
+              <label for="teamSearchWrap" class="form-label" data-i18n="f.valeTeamMembers">Membros da Equipe Vale: <span class="field-tag-optional" data-i18n="f.optionalMax1">opcional · máx. 1</span></label>
               <div class="input-with-icon team-search-group" id="teamSearchWrap">
                 <i class="fa-solid fa-magnifying-glass input-icon"></i>
                 <input type="text" class="form-control" id="buscaMembroVale" autocomplete="off" placeholder="Buscar colaborador (MDM)... (Enter para adicionar)" data-i18n-placeholder="f.searchCollaborator"/>
@@ -976,16 +1028,17 @@ body[data-bg="dark"]{--vbm-dark:#f4f7fb;--vbm-mid:rgba(244,247,251,.55);--vbm-te
               </div>
               <div class="team-slots" id="teamSlotsVale">
                 <div class="team-slot" data-slot="1" data-nome="" data-cor="var(--vbm-blue)"></div>
-                <div class="team-slot" data-slot="2" data-nome="" data-cor="var(--vbm-blue)"></div>
               </div>
-              <div class="form-helper" id="teamSearchHelper" data-i18n="f.valeTeamHelperDefault">Equipe: Líder + até 2 pessoas (Vale e/ou terceiros).</div>
+              <div class="form-helper" id="teamSearchHelper" data-i18n="f.valeTeamHelperDefault">Equipe: Líder + 1 pessoa (Vale ou terceiro).</div>
               <!-- Guardam o ID_USUARIO (kzn_mdm_hierarquia) da pessoa escolhida na busca — não texto livre. -->
               <input type="hidden" id="id_membros_vale_1" name="id_membros_vale_1" value=""/>
+              <!-- Vaga 2: existia quando a equipe era Líder + 2. Fica aqui, sempre vazia,
+                   porque o envio e a carga da edição ainda leem este campo. -->
               <input type="hidden" id="id_membros_vale_2" name="id_membros_vale_2" value=""/>
             </div>
 
             <div class="form-group" style="grid-column:2/3;">
-              <label for="externoSearchWrap" class="form-label" data-i18n="f.externalMembers">Membros Externos (Terceiros): <span class="field-tag-optional" data-i18n="f.optionalMax2">opcional · máx. 2</span></label>
+              <label for="externoSearchWrap" class="form-label" data-i18n="f.externalMembers">Membros Externos (Terceiros): <span class="field-tag-optional" data-i18n="f.optionalMax1">opcional · máx. 1</span></label>
               <div class="input-with-icon team-search-group" id="externoSearchWrap">
                 <i class="fa-solid fa-user-plus input-icon"></i>
                 <input type="text" class="form-control" id="buscaMembroExterno" autocomplete="off" placeholder="Nome do membro externo... (Enter para adicionar)" data-i18n-placeholder="f.externalNamePlaceholder"/>
@@ -993,7 +1046,6 @@ body[data-bg="dark"]{--vbm-dark:#f4f7fb;--vbm-mid:rgba(244,247,251,.55);--vbm-te
               </div>
               <div class="team-slots" id="teamSlotsExterno">
                 <div class="team-slot" data-slot="1" data-nome="" data-cor="var(--vbm-mid)"></div>
-                <div class="team-slot" data-slot="2" data-nome="" data-cor="var(--vbm-mid)"></div>
               </div>
               <div class="form-helper" id="externoSearchHelper"><i class="fa-solid fa-triangle-exclamation" style="color:#c2770e;"></i> <span data-i18n="f.externalTeamHelperDefault">Membros externos não têm acesso ao sistema.</span></div>
               <input type="hidden" id="membros_externos" name="membros_externos" value=""/>
@@ -1190,6 +1242,26 @@ body[data-bg="dark"]{--vbm-dark:#f4f7fb;--vbm-mid:rgba(244,247,251,.55);--vbm-te
                 <input type="url" class="form-control" id="links_documentos" name="links_documentos" placeholder="https://... (SharePoint, evidências, anexos)" data-i18n-placeholder="f.extraLinksPlaceholder"/>
               </div>
               <div class="form-helper" data-i18n="f.extraLinksHelper">Link para documentos, evidências ou anexos complementares.</div>
+            </div>
+
+            <!-- ANEXOS DE ARQUIVO (30/11/2026) — além dos links acima,
+                 não em vez deles: evidência que já mora no SharePoint
+                 continua entrando como link.
+
+                 A seção fica escondida enquanto GET /api/kaizens/recursos
+                 não confirmar que a tabela existe (database/
+                 adicionar_anexos_kaizen.sql). O upload é imediato, como
+                 o das fotos: ao escolher o arquivo ele já sobe e a tela
+                 guarda { url, nome, tamanho } para mandar no save. -->
+            <div class="form-group" id="grupoAnexos" hidden>
+              <label for="arquivoAnexo" class="form-label gm-cabecalho" data-i18n="f.attachments">Anexos: <span class="field-tag-optional" data-i18n="f.optional">opcional</span></label>
+              <input type="file" id="arquivoAnexo" class="anexo-input" multiple/>
+              <label for="arquivoAnexo" class="anexo-botao" id="botaoAnexo">
+                <i class="fa-solid fa-paperclip"></i>
+                <span data-i18n="f.attachmentsAdd">Escolher arquivos</span>
+              </label>
+              <div class="form-helper" id="ajudaAnexos" data-i18n="f.attachmentsHelper">PDF, Word, Excel, PowerPoint, CSV/TXT, imagem ou ZIP — até 20MB cada.</div>
+              <ul class="anexo-lista" id="listaAnexos"></ul>
             </div>
           </div>
 
@@ -1408,6 +1480,7 @@ body[data-bg="dark"]{--vbm-dark:#f4f7fb;--vbm-mid:rgba(244,247,251,.55);--vbm-te
 </div>
 
 <script src="js/vbm-app.js?v=20260921-1"></script>
+<script src="js/i18n-dinamico.js?v=20261130-1"></script>
 <!-- Dados do usuário logado (Microsoft Graph) — reaproveita o token do
      login já existente; sem MSAL próprio, sem alterar o fluxo de auth. -->
 <script src="js/usuario-graph.js?v=20260912-1"></script>
@@ -1450,7 +1523,8 @@ function nomeDoEmail(email) {
 // de busca e nos combos (Aprovador). Falta de um campo simplesmente some
 // da lista, nunca aparece "undefined".
 function rotuloPessoa(p) {
-  var nome = nomeDoEmail(p.CD_EMAIL || p.DS_EMAIL) || p.NM_USUARIO || '(sem nome)';
+  var semNome = (window.__i18n && window.__i18n['f.noName']) || '(sem nome)';
+  var nome = nomeDoEmail(p.CD_EMAIL || p.DS_EMAIL) || p.NM_USUARIO || semNome;
   var extra = [p.CD_EMAIL || p.DS_EMAIL, p.CD_MATRICULA, p.NM_POSICAO].filter(Boolean).join(' · ');
   return { nome: nome, extra: extra };
 }
@@ -1578,6 +1652,11 @@ function escaparHtml(txt) {
       'cat.manutencao': 'Manutenção',
       'cat.qualidade': 'Qualidade',
       'f.replicationPotential': 'Replicação em Potencial',
+      'f.replicationPotentialHelper': 'Pode marcar mais de um processo.',
+      'f.originKaizen': 'Kaizen de origem',
+      'f.originKaizenPlaceholder': 'Ex.: 1234',
+      'f.originKaizenHelper': 'Informe o ID do Kaizen que está sendo replicado. O número aparece na Biblioteca, no card de cada Kaizen.',
+      'f.noName': '(sem nome)',
       'f.optional': 'opcional',
       'f.select': 'Selecione...',
       'repl.smelting': 'Smelting / Fundição',
@@ -1604,13 +1683,13 @@ function escaparHtml(txt) {
       'f.optionalMax2': 'opcional · máx. 2',
       'f.searchCollaborator': 'Buscar colaborador (MDM)... (Enter para adicionar)',
       'f.addMember': 'Adicionar membro',
-      'f.valeTeamHelperDefault': 'Equipe: Líder + até 2 pessoas (Vale e/ou terceiros).',
-      'f.valeTeamHelperLimit': 'Equipe completa (Líder + 2). Remova alguém para trocar.',
+      'f.valeTeamHelperDefault': 'Equipe: Líder + 1 pessoa (Vale ou terceiro).',
+      'f.valeTeamHelperLimit': 'Equipe completa. Remova alguém para trocar.',
       'f.externalMembers': 'Membros Externos (Terceiros)',
       'f.optionalMax1': 'opcional · máx. 1',
       'f.externalNamePlaceholder': 'Nome do membro externo... (Enter para adicionar)',
       'f.externalTeamHelperDefault': 'Membros externos não têm acesso ao sistema.',
-      'f.externalTeamHelperLimit': 'Equipe completa (Líder + 2). Remova alguém para trocar.',
+      'f.externalTeamHelperLimit': 'Equipe completa. Remova alguém para trocar.',
       'f.involvedMembers': 'Membros envolvidos',
       'help.example': 'Exemplo', 'help.about': 'Sobre o campo', 'help.close': 'Fechar',
       'f.involvedTag': 'opcional · máx. 5',
@@ -1659,6 +1738,23 @@ function escaparHtml(txt) {
       'f.changeMgmtHelper': 'Obrigatório quando houver Gestão de Mudança.',
       'f.extraLinksPlaceholder': 'https://... (SharePoint, evidências, anexos)',
       'f.extraLinksHelper': 'Link para documentos, evidências ou anexos complementares.',
+      // Anexos de arquivo (30/11/2026)
+      'f.attachments': 'Anexos:',
+      'f.attachmentsAdd': 'Escolher arquivos',
+      'f.attachmentsHelper': 'PDF, Word, Excel, PowerPoint, CSV/TXT, imagem ou ZIP — até 20MB cada.',
+      'f.attachmentsHelperBase': 'PDF, Word, Excel, PowerPoint, CSV/TXT, imagem ou ZIP',
+      'f.attachmentsUpTo': 'até',
+      'f.attachmentsEach': 'cada',
+      'f.attachmentsRemove': 'Remover anexo',
+      'f.attachmentsTypeTitle': 'Tipo de arquivo não permitido',
+      'f.attachmentsTooBig': 'Arquivo muito grande',
+      'f.attachmentsMaxEach': 'por arquivo',
+      'f.attachmentsTooMany': 'Limite de anexos',
+      'f.attachmentsMaxCount': 'São aceitos no máximo',
+      'f.attachmentsFailedTitle': 'Falha no anexo',
+      'f.attachmentsFailed': 'Não foi possível enviar o arquivo.',
+      'f.attachmentsWaitTitle': 'Anexos em envio',
+      'f.attachmentsWait': 'Aguarde o fim do envio dos arquivos para salvar.',
       'f.lessonsLearned': 'Lições Aprendidas',
       'f.lessonsPlaceholder': 'O que foi aprendido durante este Kaizen? O que faria diferente?',
       'f.financialResultQuestion': 'Este Kaizen gerou resultado?',
@@ -1771,6 +1867,11 @@ function escaparHtml(txt) {
       'cat.manutencao': 'Maintenance',
       'cat.qualidade': 'Quality',
       'f.replicationPotential': 'Replication Potential',
+      'f.replicationPotentialHelper': 'You can select more than one process.',
+      'f.originKaizen': 'Source Kaizen',
+      'f.originKaizenPlaceholder': 'E.g. 1234',
+      'f.originKaizenHelper': 'Enter the ID of the Kaizen being replicated. The number is shown on each card in the Library.',
+      'f.noName': '(no name)',
       'f.optional': 'optional',
       'f.select': 'Select...',
       'repl.smelting': 'Smelting',
@@ -1793,13 +1894,13 @@ function escaparHtml(txt) {
       'f.optionalMax2': 'optional · max. 2',
       'f.searchCollaborator': 'Search employee (MDM)... (Enter to add)',
       'f.addMember': 'Add member',
-      'f.valeTeamHelperDefault': 'Team: Leader + up to 2 people (Vale and/or third-parties).',
-      'f.valeTeamHelperLimit': 'Team complete (Leader + 2). Remove someone to swap.',
+      'f.valeTeamHelperDefault': 'Team: Leader + 1 person (Vale or third-party).',
+      'f.valeTeamHelperLimit': 'Team complete. Remove someone to swap.',
       'f.externalMembers': 'External Members (Third-parties)',
       'f.optionalMax1': 'optional · max. 1',
       'f.externalNamePlaceholder': 'External member name... (Enter to add)',
       'f.externalTeamHelperDefault': 'External members don\'t have system access.',
-      'f.externalTeamHelperLimit': 'Team complete (Leader + 2). Remove someone to swap.',
+      'f.externalTeamHelperLimit': 'Team complete. Remove someone to swap.',
       'f.involvedMembers': 'Involved members',
       'help.example': 'Example', 'help.about': 'About this field', 'help.close': 'Close',
       'f.involvedTag': 'optional · max. 5',
@@ -1848,6 +1949,23 @@ function escaparHtml(txt) {
       'f.changeMgmtHelper': 'Required when there is Change Management.',
       'f.extraLinksPlaceholder': 'https://... (SharePoint, evidence, attachments)',
       'f.extraLinksHelper': 'Link to supporting documents, evidence or attachments.',
+      // File attachments (2026-11-30)
+      'f.attachments': 'Attachments:',
+      'f.attachmentsAdd': 'Choose files',
+      'f.attachmentsHelper': 'PDF, Word, Excel, PowerPoint, CSV/TXT, image or ZIP — up to 20MB each.',
+      'f.attachmentsHelperBase': 'PDF, Word, Excel, PowerPoint, CSV/TXT, image or ZIP',
+      'f.attachmentsUpTo': 'up to',
+      'f.attachmentsEach': 'each',
+      'f.attachmentsRemove': 'Remove attachment',
+      'f.attachmentsTypeTitle': 'File type not allowed',
+      'f.attachmentsTooBig': 'File too large',
+      'f.attachmentsMaxEach': 'per file',
+      'f.attachmentsTooMany': 'Attachment limit',
+      'f.attachmentsMaxCount': 'The maximum allowed is',
+      'f.attachmentsFailedTitle': 'Attachment failed',
+      'f.attachmentsFailed': 'The file could not be uploaded.',
+      'f.attachmentsWaitTitle': 'Upload in progress',
+      'f.attachmentsWait': 'Wait for the file upload to finish before saving.',
       'f.lessonsLearned': 'Lessons Learned',
       'f.lessonsPlaceholder': 'What was learned during this Kaizen? What would you do differently?',
       'f.financialResultQuestion': 'Did this Kaizen generate a result?',
@@ -1937,36 +2055,50 @@ function escaparHtml(txt) {
     else el.insertBefore(document.createTextNode(texto), el.firstChild);
   }
 
+  /* Traduz UM pedaço da página (o elemento e o que está dentro dele).
+     Separado de translatePanel para o observador de marcação nova
+     (js/i18n-dinamico.js) poder reaproveitar a mesma regra: sem isso, o
+     que o JavaScript desenha depois da carga fica em português mesmo com
+     a tela em inglês. */
+  function traduzirRaiz(root, dict) {
+    var marcado = function (attr) {
+      var lista = Array.prototype.slice.call(root.querySelectorAll('[' + attr + ']'));
+      // querySelectorAll não devolve a própria raiz: um nó que nasce já
+      // com data-i18n (uma linha de lista, por exemplo) ficaria de fora.
+      if (root.hasAttribute && root.hasAttribute(attr)) lista.unshift(root);
+      return lista;
+    };
+    marcado('data-i18n').forEach(function (el) {
+      var key = el.dataset.i18n;
+      if (dict[key] != null) escreverTraducao(el, dict[key]);
+    });
+    marcado('data-i18n-html').forEach(function (el) {
+      var key = el.dataset.i18nHtml;
+      if (dict[key] != null) el.innerHTML = dict[key];
+    });
+    marcado('data-i18n-title').forEach(function (el) {
+      var key = el.dataset.i18nTitle;
+      if (dict[key] != null) el.setAttribute('title', dict[key]);
+    });
+    marcado('data-i18n-aria').forEach(function (el) {
+      var key = el.dataset.i18nAria;
+      if (dict[key] != null) el.setAttribute('aria-label', dict[key]);
+    });
+    marcado('data-i18n-placeholder').forEach(function (el) {
+      var key = el.dataset.i18nPlaceholder;
+      if (dict[key] != null) el.setAttribute('placeholder', dict[key]);
+    });
+  }
+
+  function dicionarioAtual() {
+    return I18N[window.__i18nLang] || I18N['pt-BR'];
+  }
+
   function translatePanel(lang) {
     var dict = I18N[lang] || I18N['pt-BR'];
     window.__i18n = dict;
     window.__i18nLang = lang;
-    var scope = [document.body];
-    scope.forEach(function (root) {
-      root.querySelectorAll('[data-i18n]').forEach(function (el) {
-        var key = el.dataset.i18n;
-        if (dict[key] != null) escreverTraducao(el, dict[key]);
-      });
-      root.querySelectorAll('[data-i18n-html]').forEach(function (el) {
-        var key = el.dataset.i18nHtml;
-        if (dict[key] != null) el.innerHTML = dict[key];
-      });
-      root.querySelectorAll('[data-i18n-title]').forEach(function (el) {
-        var key = el.dataset.i18nTitle;
-        if (dict[key] != null) el.setAttribute('title', dict[key]);
-      });
-      root.querySelectorAll('[data-i18n-aria]').forEach(function (el) {
-        var key = el.dataset.i18nAria;
-        if (dict[key] != null) el.setAttribute('aria-label', dict[key]);
-      });
-      root.querySelectorAll('[data-i18n-placeholder]').forEach(function (el) {
-        var key = el.dataset.i18nPlaceholder;
-        if (dict[key] != null) el.setAttribute('placeholder', dict[key]);
-      });
-      if (root.dataset && root.dataset.i18nTitle && dict[root.dataset.i18nTitle] != null) {
-        root.setAttribute('title', dict[root.dataset.i18nTitle]);
-      }
-    });
+    traduzirRaiz(document.body, dict);
     document.dispatchEvent(new CustomEvent('i18nchange', { detail: { lang: lang, dict: dict } }));
   }
 
@@ -1985,6 +2117,12 @@ function escaparHtml(txt) {
   var savedLang = 'pt-BR';
   try { savedLang = localStorage.getItem('vdt-lang') || 'pt-BR'; } catch (e) {}
   applyLang(savedLang);
+
+  // Marcação que o JavaScript desenha depois desta linha (vagas da
+  // equipe, lista de anexos, avisos) também passa pelo dicionário.
+  if (window.VBMI18nDinamico) {
+    VBMI18nDinamico.instalar(function (no) { traduzirRaiz(no, dicionarioAtual()); });
+  }
 })();
 
 // ─── Campo condicional: Tipo de Resultado (Resultado Financeiro / Outros resultados) ───
@@ -2076,7 +2214,12 @@ function escaparHtml(txt) {
 //                              (já filtra ID_TIPO_USUARIO=2 "terceiro" no
 //                              servidor — ver server.js)
 // Limites da PNR28 (o servidor confere os mesmos números).
-var MAX_EQUIPE = 2;      // pessoas na equipe além do líder
+// Equipe = Líder + 1 (Vale OU terceiro). Era 2 até 30/11/2026.
+// Na edição de um Kaizen que já tem 2 pessoas, a segunda passa para
+// "Membros envolvidos" em vez de sumir — mesmo caminho usado quando o
+// limite baixou da primeira vez (ver a carga da edição, k.MEMBROS).
+var MAX_EQUIPE = 1;      // pessoas na equipe além do líder
+function tetoEquipe() { return MAX_EQUIPE; }
 var MAX_ENVOLVIDOS = 5;  // membros envolvidos, À PARTE da equipe (total máx. 8)
 // Todos os pickers da tela: uma mudança em um muda o teto dos outros.
 var pickersEquipe = [];
@@ -2286,11 +2429,11 @@ createTeamPicker({
   addBtnId: 'btnAddMembroVale',
   helperId: 'teamSearchHelper',
   hiddenIds: ['id_membros_vale_1', 'id_membros_vale_2'],
-  // PNR28: equipe = Líder + 2 (2 Vale, 2 terceiros ou 1 + 1). Os
-  // membros envolvidos NÃO entram nessa conta.
-  maxFn: function () { return MAX_EQUIPE - preenchidos('teamSlotsExterno'); },
-  msgDefault: 'Equipe: Líder + até 2 pessoas (Vale e/ou terceiros).',
-  msgLimit: 'Equipe completa (Líder + 2). Remova alguém para trocar.',
+  // Equipe = Líder + 1 (Vale OU terceiro). Os membros envolvidos NÃO
+  // entram nessa conta.
+  maxFn: function () { return tetoEquipe() - preenchidos('teamSlotsExterno'); },
+  msgDefault: 'Equipe: Líder + 1 pessoa (Vale ou terceiro).',
+  msgLimit: 'Equipe completa. Remova alguém para trocar.',
   msgDefaultKey: 'f.valeTeamHelperDefault',
   msgLimitKey: 'f.valeTeamHelperLimit',
   // tipo 1 = empregado próprio: a busca não pode oferecer terceiro aqui.
@@ -2304,9 +2447,9 @@ createTeamPicker({
   addBtnId: 'btnAddMembroExterno',
   helperId: 'externoSearchHelper',
   hiddenIds: ['membros_externos', 'membros_externos_2'],
-  maxFn: function () { return MAX_EQUIPE - preenchidos('teamSlotsVale'); },
+  maxFn: function () { return tetoEquipe() - preenchidos('teamSlotsVale'); },
   msgDefault: 'Membros externos não têm acesso ao sistema.',
-  msgLimit: 'Equipe completa (Líder + 2). Remova alguém para trocar.',
+  msgLimit: 'Equipe completa. Remova alguém para trocar.',
   msgDefaultKey: 'f.externalTeamHelperDefault',
   msgLimitKey: 'f.externalTeamHelperLimit',
   // Mesma busca da Equipe Vale — mesma rota, mesmo autocomplete, mesmo
@@ -2389,8 +2532,223 @@ createTeamPicker({
         aplicar();
         bloco.hidden = true;
       }
+      // Anexos: ao contrário do bloco acima, a seção começa ESCONDIDA e
+      // só aparece com o "sim" do servidor — é recurso novo, e numa
+      // falha de rede é melhor a tela ficar como era do que oferecer um
+      // upload que o save vai recusar.
+      if (rec && rec.anexos && window.VBMAnexos) VBMAnexos.habilitar(rec);
     })
     .catch(function () {});
+})();
+
+/* ─── ANEXOS DE ARQUIVO ───────────────────────────────────────────────
+   Estado da seção: a lista do que já subiu. Cada item é exatamente o
+   que POST /api/kaizens/anexo devolveu ({ url, nome, tamanho, tipo }) e
+   é isso que volta no corpo do POST/PUT /api/kaizens — o arquivo em si
+   já está no Blob quando a pessoa clica em salvar.
+
+   Upload imediato (e não no save) pelo mesmo motivo das fotos: o
+   formulário tem quatro etapas, e um arquivo de 20MB subindo no clique
+   final deixaria a pessoa esperando sem saber se deu certo.
+
+   Sem a tabela no banco a seção não aparece (ver GET
+   /api/kaizens/recursos) e window.VBMAnexos.lista() devolve [] — o
+   save continua igual ao de antes. */
+window.VBMAnexos = (function () {
+  var grupo = document.getElementById('grupoAnexos');
+  var campo = document.getElementById('arquivoAnexo');
+  var ul = document.getElementById('listaAnexos');
+  var ajuda = document.getElementById('ajudaAnexos');
+  var ANEXOS = [];
+  var ligado = false;
+  var MAX = 10;
+  var MAX_BYTES = 20 * 1024 * 1024;
+  var EXTS = [];
+
+  function tx(chave, padrao) {
+    return (window.__i18n && window.__i18n[chave]) || padrao;
+  }
+
+  /* Tamanho legível. Divisor 1024 e uma casa, igual à legenda das
+     fotos; o separador decimal segue o idioma (VBMSetup.fmt). */
+  function tamanhoLegivel(bytes) {
+    var n = Number(bytes);
+    if (!isFinite(n) || n <= 0) return '';
+    var unidades = ['B', 'KB', 'MB'];
+    var i = 0;
+    while (n >= 1024 && i < unidades.length - 1) { n = n / 1024; i++; }
+    var numero = window.VBMSetup && VBMSetup.fmt ? VBMSetup.fmt(n, i === 0 ? 0 : 1) : n.toFixed(i === 0 ? 0 : 1);
+    return numero + ' ' + unidades[i];
+  }
+
+  function extensaoDe(nome) {
+    var ponto = String(nome || '').lastIndexOf('.');
+    return ponto > 0 ? String(nome).slice(ponto).toLowerCase() : '';
+  }
+
+  function escreverAjuda() {
+    if (!ajuda) return;
+    ajuda.textContent = tx('f.attachmentsHelperBase', 'PDF, Word, Excel, PowerPoint, CSV/TXT, imagem ou ZIP') +
+      ' — ' + tx('f.attachmentsUpTo', 'até') + ' ' + tamanhoLegivel(MAX_BYTES) + ' ' +
+      tx('f.attachmentsEach', 'cada') + ', ' + tx('f.attachmentsUpTo', 'até') + ' ' + MAX + '.';
+  }
+
+  function desenhar() {
+    if (!ul) return;
+    ul.innerHTML = '';
+    ANEXOS.forEach(function (anexo, indice) {
+      var li = document.createElement('li');
+      li.className = 'anexo-item';
+      var icone = document.createElement('i');
+      icone.className = anexo.subindo ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-file';
+      icone.style.color = 'var(--vbm-mid)';
+      var nome = document.createElement('span');
+      nome.className = 'anexo-item-nome';
+      // textContent, nunca innerHTML: o nome vem de um arquivo escolhido
+      // por quem usa a tela.
+      nome.textContent = anexo.nome;
+      nome.title = anexo.nome;
+      var dados = document.createElement('span');
+      dados.className = 'anexo-item-dados';
+      dados.textContent = tamanhoLegivel(anexo.tamanho);
+      var bt = document.createElement('button');
+      bt.type = 'button';
+      bt.className = 'anexo-item-remove';
+      bt.setAttribute('aria-label', tx('f.attachmentsRemove', 'Remover anexo'));
+      bt.innerHTML = '<i class="fa-solid fa-xmark"></i>';
+      // Enquanto sobe não há o que remover: o índice mudaria debaixo do
+      // .then() que vai preencher a url.
+      bt.disabled = !!anexo.subindo;
+      bt.addEventListener('click', function () {
+        // Sai só da lista. O arquivo no Blob é removido pelo servidor
+        // quando o Kaizen for salvo sem ele — antes disso, cancelar a
+        // edição tem de deixar tudo como estava.
+        ANEXOS.splice(indice, 1);
+        desenhar();
+      });
+      li.appendChild(icone);
+      li.appendChild(nome);
+      li.appendChild(dados);
+      li.appendChild(bt);
+      ul.appendChild(li);
+    });
+  }
+
+  function recusar(titulo, mensagem) {
+    if (typeof showToast === 'function') showToast('error', titulo, mensagem);
+  }
+
+  function enviar(arquivo) {
+    var corpo = new FormData();
+    corpo.append('arquivo', arquivo);
+    // Em edição o ?id= vai junto: anexar a um Kaizen que existe exige a
+    // mesma permissão de editá-lo, e é o servidor que confere.
+    var qs = '';
+    if (window.VBMEdicao && VBMEdicao.id) {
+      qs = '?id=' + encodeURIComponent(VBMEdicao.id) +
+           '&origem=' + encodeURIComponent(VBMEdicao.origem || 'A');
+    }
+    return fetch('/api/kaizens/anexo' + qs, { method: 'POST', body: corpo })
+      .then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (corpoResposta) {
+          if (!r.ok || !corpoResposta.url) {
+            throw new Error(corpoResposta.error || tx('f.attachmentsFailed', 'Não foi possível enviar o arquivo.'));
+          }
+          return corpoResposta;
+        });
+      });
+  }
+
+  if (campo) {
+    campo.addEventListener('change', function () {
+      var escolhidos = Array.prototype.slice.call(campo.files || []);
+      campo.value = ''; // permite escolher o MESMO arquivo de novo
+      if (!escolhidos.length) return;
+
+      var aceitos = [];
+      escolhidos.forEach(function (arquivo) {
+        if (EXTS.length && EXTS.indexOf(extensaoDe(arquivo.name)) === -1) {
+          recusar(tx('f.attachmentsTypeTitle', 'Tipo de arquivo não permitido'), arquivo.name);
+          return;
+        }
+        if (arquivo.size > MAX_BYTES) {
+          recusar(tx('f.attachmentsTooBig', 'Arquivo muito grande'),
+            arquivo.name + ' — ' + tamanhoLegivel(MAX_BYTES) + ' ' + tx('f.attachmentsMaxEach', 'por arquivo'));
+          return;
+        }
+        aceitos.push(arquivo);
+      });
+      if (ANEXOS.length + aceitos.length > MAX) {
+        recusar(tx('f.attachmentsTooMany', 'Limite de anexos'),
+          tx('f.attachmentsMaxCount', 'São aceitos no máximo') + ' ' + MAX + '.');
+        aceitos = aceitos.slice(0, Math.max(0, MAX - ANEXOS.length));
+      }
+      if (!aceitos.length) return;
+
+      // Enquanto sobe, o item aparece na lista desabilitado: a pessoa vê
+      // o que escolheu sem achar que já está salvo.
+      aceitos.forEach(function (arquivo) {
+        var placeholder = { nome: arquivo.name, tamanho: arquivo.size, url: null, tipo: arquivo.type || null, subindo: true };
+        ANEXOS.push(placeholder);
+        desenhar();
+        enviar(arquivo)
+          .then(function (resposta) {
+            placeholder.url = resposta.url;
+            placeholder.nome = resposta.nome || placeholder.nome;
+            placeholder.tamanho = resposta.tamanho != null ? resposta.tamanho : placeholder.tamanho;
+            placeholder.tipo = resposta.tipo || placeholder.tipo;
+            delete placeholder.subindo;
+            desenhar();
+          })
+          .catch(function (err) {
+            // Falhou: sai da lista. Deixar um item sem url faria o save
+            // ser recusado pelo servidor, com um erro que não explica.
+            var onde = ANEXOS.indexOf(placeholder);
+            if (onde >= 0) ANEXOS.splice(onde, 1);
+            desenhar();
+            recusar(tx('f.attachmentsFailedTitle', 'Falha no anexo'), err.message);
+          });
+      });
+    });
+  }
+
+  return {
+    /** Só os anexos que terminaram de subir. */
+    lista: function () {
+      return ligado ? ANEXOS.filter(function (a) { return a && a.url; }) : [];
+    },
+    /** Algum ainda está subindo? O save espera (ver validação do envio). */
+    subindo: function () {
+      return ANEXOS.some(function (a) { return a && a.subindo; });
+    },
+    /** Carrega os anexos já gravados, na abertura da edição. */
+    definir: function (lista) {
+      ANEXOS = (Array.isArray(lista) ? lista : []).map(function (a) {
+        return { url: a.url, nome: a.nome, tamanho: a.tamanho, tipo: a.tipo || null };
+      });
+      desenhar();
+    },
+    /** Liga a seção quando o banco tem a tabela (GET /kaizens/recursos). */
+    habilitar: function (rec) {
+      ligado = true;
+      if (grupo) grupo.hidden = false;
+      if (rec) {
+        if (rec.maxAnexos) MAX = rec.maxAnexos;
+        if (rec.maxBytesAnexo) MAX_BYTES = rec.maxBytesAnexo;
+        if (Array.isArray(rec.extensoesAnexo)) EXTS = rec.extensoesAnexo;
+      }
+      if (campo && EXTS.length) campo.setAttribute('accept', EXTS.join(','));
+      // O texto de ajuda passa a ser montado aqui, com os limites que o
+      // SERVIDOR informou — por isso o data-i18n sai do elemento: senão
+      // a troca de idioma o reescreveria com os números do padrão.
+      if (ajuda) {
+        ajuda.removeAttribute('data-i18n');
+        escreverAjuda();
+        if (window.VBMSetup && VBMSetup.on) VBMSetup.on('idioma', escreverAjuda);
+      }
+      desenhar();
+    }
+  };
 })();
 
 // ─── Ajuda por campo (pop-up) ───
@@ -2440,15 +2798,15 @@ createTeamPicker({
       en: 'Person responsible for reviewing the submission, verifying whether it meets the established criteria, and deciding whether to approve it, request adjustments, or reject the Kaizen.'
     },
     // Equipe Vale e Externos: mesmo texto (a regra é uma só). O inglês
-    // da planilha dizia "One additional member" — ajustado para 2, como
-    // o português e a regra da PNR28.
+    // Equipe = Líder + 1 (30/11/2026). Antes eram 2; os dois idiomas
+    // voltaram a dizer "mais um membro".
     'f.valeTeamMembers': {
-      pt: 'É possível adicionar mais dois membros ao Kaizen, seja ele colaborador da Vale ou profissional externo.',
-      en: 'Up to two additional members may be added to the Kaizen team, either Vale employees or external professionals.'
+      pt: 'É possível adicionar mais um membro ao Kaizen, seja ele colaborador da Vale ou profissional externo.',
+      en: 'One additional member may be added to the Kaizen team, either a Vale employee or an external professional.'
     },
     'f.externalMembers': {
-      pt: 'É possível adicionar mais dois membros ao Kaizen, seja ele colaborador da Vale ou profissional externo.',
-      en: 'Up to two additional members may be added to the Kaizen team, either Vale employees or external professionals.'
+      pt: 'É possível adicionar mais um membro ao Kaizen, seja ele colaborador da Vale ou profissional externo.',
+      en: 'One additional member may be added to the Kaizen team, either a Vale employee or an external professional.'
     },
     'f.involvedMembers': {
       pt: 'Pessoas que contribuíram com o Kaizen além da equipe principal. Podem ser colaboradores da Vale ou profissionais externos, até 5 pessoas.\nAtive apenas se houver pessoas envolvidas.',
@@ -2803,6 +3161,48 @@ createTeamPicker({
       .catch(function () {});
   }
 
+  /* Replicação em Potencial: MÚLTIPLA, no mesmo visual de etiquetas dos
+     Desperdícios. O hidden id_replicacao_potencial guarda o primeiro
+     marcado — é o que a validação da Etapa 1 lê e o que vai para
+     PVC.ID_REPLICACAO. A lista inteira vai em ids_replicacao. */
+  function sincronizarReplicacao() {
+    var grid = document.getElementById('replicacaoTags');
+    var hidden = document.getElementById('id_replicacao_potencial');
+    if (!grid || !hidden) return;
+    var marcado = grid.querySelector('input:checked');
+    hidden.value = marcado ? marcado.value : '';
+  }
+  function carregarReplicacoes() {
+    var grid = document.getElementById('replicacaoTags');
+    if (!grid) return;
+    var marcados = new Set(Array.prototype.map.call(grid.querySelectorAll('input:checked'), function (el) { return el.value; }));
+    // Edição: a lista gravada entra na primeira montagem, que só
+    // acontece depois do fetch (mesmo caminho dos desperdícios).
+    if (!marcados.size && grid.dataset.desejados) {
+      grid.dataset.desejados.split(',').filter(Boolean).forEach(function (v) { marcados.add(v); });
+    }
+    var idioma = (window.__i18nLang === 'en') ? 'en' : 'pt-BR';
+    fetch('/api/replicacoes?idioma=' + encodeURIComponent(idioma), { headers: { Accept: 'application/json' } })
+      .then(function (r) { return r.ok ? r.json() : []; })
+      .then(function (itens) {
+        grid.innerHTML = '';
+        (itens || []).filter(function (i) { return i.ATIVO; }).forEach(function (item) {
+          var label = document.createElement('label');
+          label.className = 'waste-tag';
+          label.innerHTML =
+            '<input type="checkbox" name="ids_replicacao" value="' + item.ID + '"' + (marcados.has(String(item.ID)) ? ' checked' : '') + '/>' +
+            '<span class="waste-tag-visual"><span class="waste-tag-check"><i class="fa-solid fa-check"></i></span><span>' + escaparHtml(item.NM) + '</span></span>';
+          grid.appendChild(label);
+        });
+        sincronizarReplicacao();
+      })
+      .catch(function () {});
+  }
+  (function () {
+    var grid = document.getElementById('replicacaoTags');
+    if (grid) grid.addEventListener('change', sincronizarReplicacao);
+  })();
+
   /* Aprovador: não é bilíngue nem tem ?idioma= — vem do join com o MDM
      (mesmo endpoint que alimenta a aba Aprovadores do admin).
 
@@ -2923,6 +3323,8 @@ createTeamPicker({
         }
         if (!itens.some(function (i) { return String(i.ID) === escolhido; })) escolhido = '';
         hidden.value = escolhido;
+        var abr = itens.filter(function (i) { return norm(i.NM) === 'abrangencia' || norm(i.NM) === 'coverage'; })[0];
+        idTipoAbrangencia = abr ? abr.ID : null;
         box.innerHTML = '';
         itens.forEach(function (item) {
           var label = document.createElement('label');
@@ -2932,20 +3334,41 @@ createTeamPicker({
             '<span class="waste-tag-visual"><span class="waste-tag-check"><i class="fa-solid fa-check"></i></span><span>' + escaparHtml(item.NM) + '</span></span>';
           box.appendChild(label);
         });
+        mostrarKaizenOrigem();
       })
       .catch(function () {});
+  }
+  /* Abrangência: o campo "Kaizen de origem" (opcional) só aparece nesse
+     tipo. Qual ID é "Abrangência" vem do cadastro (kzn_tipo_kaizen), não
+     do código: o nome é comparado sem acento, nos dois idiomas. */
+  var idTipoAbrangencia = null;
+  function ehAbrangencia(id) {
+    return idTipoAbrangencia != null && String(id) === String(idTipoAbrangencia);
+  }
+  function mostrarKaizenOrigem() {
+    var grupo = document.getElementById('grupoKaizenOrigem');
+    var hidden = document.getElementById('id_tipo_kaizen');
+    if (!grupo || !hidden) return;
+    var mostrar = ehAbrangencia(hidden.value);
+    grupo.hidden = !mostrar;
+    // Trocar de tipo depois de digitar não pode deixar um ID escondido
+    // viajando no envio.
+    if (!mostrar) { var c = document.getElementById('id_kaizen_origem'); if (c) c.value = ''; }
   }
   (function () {
     var box = document.getElementById('tipoKaizenOpcoes');
     if (box) box.addEventListener('change', function (e) {
-      if (e.target.name === 'tipo_kaizen') document.getElementById('id_tipo_kaizen').value = e.target.value;
+      if (e.target.name === 'tipo_kaizen') {
+        document.getElementById('id_tipo_kaizen').value = e.target.value;
+        mostrarKaizenOrigem();
+      }
     });
   })();
 
   function carregarTodos() {
     carregarTiposKaizen();
     carregarBilingue('/api/categorias', document.getElementById('id_categoria'), function (i) { return i.NM; });
-    carregarBilingue('/api/replicacoes', document.getElementById('id_replicacao_potencial'), function (i) { return i.NM; });
+    carregarReplicacoes();
     carregarDesperdicios();
     // Os DOIS combos de resultado vêm da MESMA tabela, kzn_resultados,
     // separados por ID_TIPO_RESULTADO: 1 = financeiro, 2 = outros. O
@@ -4105,6 +4528,17 @@ window.validacaoWizard = (function () {
       return;
     }
 
+    // Anexo ainda subindo: salvar agora gravaria o Kaizen sem ele, sem
+    // ninguém perceber. Melhor pedir alguns segundos.
+    if (window.VBMAnexos && VBMAnexos.subindo()) {
+      if (typeof showToast === 'function') {
+        showToast('warning',
+          (window.__i18n && window.__i18n['f.attachmentsWaitTitle']) || 'Anexos em envio',
+          (window.__i18n && window.__i18n['f.attachmentsWait']) || 'Aguarde o fim do envio dos arquivos para salvar.');
+      }
+      return;
+    }
+
     var membros = [valor('id_membros_vale_1'), valor('id_membros_vale_2'),
                    valor('membros_externos'), valor('membros_externos_2')]
       .filter(Boolean)
@@ -4130,7 +4564,15 @@ window.validacaoWizard = (function () {
       titulo: valor('titulo_kaizen'),
       id_categoria: valor('id_categoria'),
       id_replicacao: valor('id_replicacao_potencial'),
+      ids_replicacao: Array.prototype.map.call(
+        document.querySelectorAll('#replicacaoTags input:checked'), function (el) { return el.value; }),
+      // Só vai preenchido quando o Tipo é Abrangência (o campo fica escondido nos demais).
+      id_kaizen_origem: document.getElementById('grupoKaizenOrigem') && !document.getElementById('grupoKaizenOrigem').hidden
+        ? valor('id_kaizen_origem') : '',
       id_tipo_kaizen: valor('id_tipo_kaizen'),
+      // Anexos que já subiram. Lista vazia quando o recurso está
+      // desligado — o servidor também não grava nada nesse caso.
+      anexos: window.VBMAnexos ? VBMAnexos.lista() : [],
       declaracao_problema: valor('declaracao_problema'),
       meta_objetivo: valor('meta_objetivo'),
       id_usuario_aprovador: valor('id_aprovador'),
@@ -4312,7 +4754,17 @@ function txtEdicao(chave, padrao) {
       texto('data_conclusao', k.data_conclusao || '');
       if (window.VBMDataConclusao) window.VBMDataConclusao.sincronizar();
       selecionar('id_categoria', k.id_categoria);
-      selecionar('id_replicacao_potencial', k.id_replicacao);
+      var gridRepl = el('replicacaoTags');
+      if (gridRepl) {
+        gridRepl.dataset.desejados = (k.ids_replicacao && k.ids_replicacao.length ? k.ids_replicacao : [k.id_replicacao])
+          .filter(function (v) { return v != null && v !== ''; }).join(',');
+        carregarReplicacoes();
+      }
+      texto('id_kaizen_origem', k.id_kaizen_origem != null ? String(k.id_kaizen_origem) : '');
+      mostrarKaizenOrigem();
+      // Anexos já gravados. Vêm com o caminho no Blob porque é ele que
+      // volta no PUT dizendo quais ficaram.
+      if (window.VBMAnexos) VBMAnexos.definir(k.anexos);
       // Sem tipo gravado (Kaizen anterior à regra): nada marcado, escolha obrigatória.
       el('id_tipo_kaizen').value = k.id_tipo_kaizen != null ? String(k.id_tipo_kaizen) : '';
       document.querySelectorAll('input[name="tipo_kaizen"]').forEach(function (r) {
@@ -4382,8 +4834,8 @@ function txtEdicao(chave, padrao) {
 
       // Equipe: cada membro volta para o picker de onde saiu — tipo 2 é
       // terceiro (Membros Externos), o resto é Equipe Vale.
-      // Se a equipe gravada já não cabe (regra nova: 2 além do líder), o
-      // excedente passa para "Membros envolvidos" em vez de sumir.
+      // Se a equipe gravada já não cabe (regra de 30/11/2026: 1 além do
+      // líder), o excedente passa para "Membros envolvidos" em vez de sumir.
       var excedentes = [];
       (k.MEMBROS || []).forEach(function (m) {
         var wrapId = m.ID_TIPO_USUARIO === 2 ? 'teamSlotsExterno' : 'teamSlotsVale';

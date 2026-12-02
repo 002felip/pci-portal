@@ -91,7 +91,10 @@ const H = { "X-Forwarded-Email": "membro@vale.com" };
   await page.click('#dashChips .dash-chip[data-k="*"]');
   const totalTela = await page.textContent(".tt-num");
   ok("total na tela = linhas da API", totalTela.replace(/\D/g, "") === String(_base.length), totalTela);
-  ok("4 cards de resumo", (await page.$$(".dash-tiles > *")).length === 4);
+  // 5 desde 30/11/2026: entrou o tempo médio de aprovação (e a espera
+  // média de quem ainda aguarda) ao lado dos 4 que já existiam.
+  ok("5 cards de resumo", (await page.$$(".dash-tiles > *")).length === 5);
+  ok("card de tempo de aprovação presente", (await page.$$(".dash-tile-tempo")).length === 1);
   ok("12 colunas de mês", (await page.$$("#grafMes .col")).length === 12);
   ok("31 colunas de dia", (await page.$$("#grafDia .col")).length === 31);
   ok("pílulas de variação no gráfico de mês", (await page.$$("#grafMes .dpill")).length >= 10);

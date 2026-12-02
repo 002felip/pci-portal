@@ -46,6 +46,13 @@ window.criarCadastroBilingue = function (cfg) {
   var jaCarregouAlgumaVez = false;
   var idiomaEmUso = window.VBMIdioma
     ? window.VBMIdioma.aoMudar(function () {
+
+  /* Texto no idioma da tela. Sem o dicionário publicado
+     (window.__i18n, posto pelo applyLang de admin.html) vale o padrão
+     em português. */
+  function txt(chave, padrao) {
+    return (window.__i18n && window.__i18n[chave]) || padrao;
+  }
         // Só reconsulta abas que o usuário já abriu. Uma aba que nunca
         // carregou não precisa de nada agora: quando for aberta, já vai
         // buscar direto no idioma novo (ver carregamento sob demanda no
@@ -312,7 +319,7 @@ window.criarCadastroBilingue = function (cfg) {
       badgeHtml(reg.QTD) +
       '<div class="admin-item-actions">' +
         '<button type="button" class="btn-icon btn-icon-blue btn-icon-sm" data-action="editar" title="Editar" data-i18n-title="common.editar"><i class="fa-solid fa-pen"></i></button>' +
-        '<button type="button" class="btn-icon ' + (reg.ATIVO ? "btn-icon-red" : "btn-icon-blue") + ' btn-icon-sm" data-action="status" title="' + (reg.ATIVO ? "Desativar" : "Reativar") + '"><i class="fa-solid ' + (reg.ATIVO ? "fa-ban" : "fa-rotate-right") + '"></i></button>' +
+        '<button type="button" class="btn-icon ' + (reg.ATIVO ? "btn-icon-red" : "btn-icon-blue") + ' btn-icon-sm" data-action="status" title="' + (reg.ATIVO ? "Desativar" : "Reativar") + '" data-i18n-title="' + (reg.ATIVO ? "common.desativar" : "adm.reactivate") + '"><i class="fa-solid ' + (reg.ATIVO ? "fa-ban" : "fa-rotate-right") + '"></i></button>' +
       "</div>";
 
     // Ícone que não carrega — arquivo SVG ainda não publicado, ou
@@ -528,8 +535,12 @@ window.criarCadastroBilingue = function (cfg) {
     var ativar = !reg.ATIVO;
     var confirmado = await confirmarAcao({
       variant: ativar ? "ativar" : "desativar",
-      titulo: (ativar ? 'Reativar "' : 'Desativar "') + reg.NM + '"?',
-      mensagem: ativar ? "" : "Deixará de aparecer como opção ativa, mas não será excluído.",
+      // Diálogo no idioma da tela: era texto fixo em português e
+      // aparecia assim com a tela em inglês.
+      titulo: txt(ativar ? "adm.reactivateAsk" : "adm.deactivateAsk",
+        ativar ? 'Reativar "{nome}"?' : 'Desativar "{nome}"?').replace("{nome}", reg.NM),
+      mensagem: ativar ? "" : txt("adm.deactivateNote",
+        "Deixará de aparecer como opção ativa, mas não será excluído."),
     });
     if (!confirmado) return;
 

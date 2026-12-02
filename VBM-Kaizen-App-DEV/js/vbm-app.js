@@ -366,7 +366,7 @@
         '<div class="modal-head">' +
           '<div class="modal-icon" data-role="icone"><i class="fa-solid"></i></div>' +
           '<div class="modal-title" id="avisoAppTitulo" data-role="titulo"></div>' +
-          '<button class="modal-close" type="button" data-role="fechar" aria-label="Fechar">' +
+          '<button class="modal-close" type="button" data-role="fechar" aria-label="Fechar" data-i18n-aria="common.fechar">' +
             '<i class="fa-solid fa-xmark"></i></button>' +
         '</div>' +
         '<div class="modal-body">' +
