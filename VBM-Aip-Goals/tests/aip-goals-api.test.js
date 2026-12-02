@@ -185,9 +185,9 @@ test('GET /goal-card: ficha do contribuidor (edição) ou leitura, campos obriga
   const s = await servidor(criarAipGoalsRouter({ agora: () => HOJE }));
   try {
     const h = { 'X-Forwarded-Email': 'pessoa@vale.com' };
-    const analise = await pedir(s, '/api/goal-card?card=GC-VNL-04', h); // em aprovação, ainda sem decisão do 1º nível: dá para corrigir (D-61)
+    const analise = await pedir(s, '/api/goal-card?card=GC-VNL-04', h); // VNL: o usuário de demonstração não é ponto focal de lá (D-71): só lê
     assert.strictEqual(analise.status, 200);
-    assert.deepStrictEqual([analise.corpo.modo, analise.corpo.correcao], ['edicao', true]);
+    assert.deepStrictEqual([analise.corpo.modo, !!analise.corpo.correcao], ['leitura', false]);
     assert.strictEqual(analise.corpo.obrigatorios.length, 6);
     const edicao = await pedir(s, '/api/goal-card?card=GC-SAL-09', h); // rascunho de BU do contribuidor
     assert.strictEqual(edicao.corpo.modo, 'edicao');
@@ -214,7 +214,7 @@ test('POST /goal-card: submissão bloqueada sem campos obrigatórios e decisão 
     assert.ok(vazio.corpo.pendentes.includes('evidence'));
     const sub = await enviar(s, '/api/goal-card/submeter', { card: 'GC-SAL-09', secoes: { ...card.secoes, area: { area: 'Projects', responsavel: 'X' }, evidence: 'Relatório' } }, h);
     assert.strictEqual(sub.status, 200); assert.strictEqual(sub.corpo.simulado, true);
-    assert.strictEqual((await enviar(s, '/api/goal-card/submeter', { card: 'GC-VNL-04', secoes: {} }, h)).status, 400); // correção no 1º nível (D-61) segue as mesmas regras de obrigatórios
+    assert.strictEqual((await enviar(s, '/api/goal-card/submeter', { card: 'GC-VNL-04', secoes: {} }, h)).status, 403); // só o ponto focal da unidade submete (D-71)
     const dev = await enviar(s, '/api/goal-card/decisao', { card: 'GC-VNL-04', decisao: 'devolver', comentario: 'ok', revisao: {} }, h);
     assert.strictEqual(dev.status, 400); assert.deepStrictEqual(dev.corpo.erros, ['comentario', 'secaoAjustar']);
     const apr = await enviar(s, '/api/goal-card/decisao', { card: 'GC-VNL-04', decisao: 'aprovar' }, h);
@@ -222,12 +222,12 @@ test('POST /goal-card: submissão bloqueada sem campos obrigatórios e decisão 
   } finally { s.close(); }
 });
 
-test('Edição: contribuidor só na própria BU; administrador em todas as BUs (AC-04, AC-05)', async () => {
+test('Edição: só o ponto focal da própria BU; administrador e aprovadores não editam fichas (D-71)', async () => {
   const rascunho = (bu) => ({ bu: { sigla: bu }, estado: 'rascunho' });
   const contrib = [{ papel: 'contribuidor', bu: 'Salobo' }], admin = [{ papel: 'admin', bu: null }];
   assert.strictEqual(modoDoCard(rascunho('Salobo'), contrib), 'edicao');
   assert.strictEqual(modoDoCard(rascunho('VNL'), contrib), 'leitura');
-  for (const bu of ['Onça Puma', 'Salobo', 'Sossego', 'Ontario', 'VNL', 'Clydach', 'Matsusaka']) assert.strictEqual(modoDoCard(rascunho(bu), admin), 'edicao');
+  for (const bu of ['Onça Puma', 'Salobo', 'Sossego', 'Ontario', 'VNL', 'Clydach', 'Matsusaka']) assert.strictEqual(modoDoCard(rascunho(bu), admin.concat([{ papel: 'aprovador', nivel: 1 }])), 'leitura');
   assert.strictEqual(modoDoCard({ bu: { sigla: 'VNL' }, estado: 'aprovado' }, admin), 'leitura'); // travado: só reabertura (RN-17)
   const s = await servidor(criarAipGoalsRouter({ agora: () => HOJE, papeisDe: () => contrib }));
   try { assert.strictEqual((await enviar(s, '/api/goal-card/submeter', { card: 'GC-VNL-04', secoes: {} }, { 'X-Forwarded-Email': 'c@vale.com' })).status, 403); } finally { s.close(); }
@@ -323,9 +323,9 @@ test('GET /aprovacoes (T14): só o grupo de aprovação; fila Em aprovação com
     assert.ok(r.corpo.itens.length > 0 && r.corpo.itens.length === r.corpo.total);
     // mais antigos primeiro
     r.corpo.itens.forEach((it, i, l) => { if (i) assert.ok(l[i - 1].idade >= it.idade); });
-    // o usuário de demonstração é contribuidor em Salobo e Sossego: lá não decide (RN-12)
-    assert.ok(r.corpo.itens.filter((it) => ['Salobo', 'Sossego'].includes(it.bu.sigla)).every((it) => it.podeDecidir === false));
-    assert.ok(r.corpo.itens.filter((it) => !['Salobo', 'Sossego'].includes(it.bu.sigla)).every((it) => it.podeDecidir === true));
+    // o usuário de demonstração é ponto focal em Salobo (e administrador): em Salobo, onde edita, não decide (RN-12); nas demais, sim
+    assert.ok(r.corpo.itens.filter((it) => it.bu.sigla === 'Salobo').every((it) => it.podeDecidir === false));
+    assert.ok(r.corpo.itens.filter((it) => it.bu.sigla !== 'Salobo').every((it) => it.podeDecidir === true));
     const bu = await pedir(s, '/api/aprovacoes?bu=VNL', h);
     assert.ok(bu.corpo.itens.length && bu.corpo.itens.every((it) => it.bu.sigla === 'VNL'));
     const velhos = await pedir(s, '/api/aprovacoes?idade=5', h);

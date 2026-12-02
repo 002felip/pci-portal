@@ -158,7 +158,8 @@ function direcionadoA(card, papeis) {
   if (!n) return ehAprovador(papeis);
   return papeis.some((p) => p.papel === 'aprovador' && (p.nivel == null || p.nivel === n.id) && (p.unidade == null || p.unidade === card.bu.sigla));
 }
-const podeEditar = (papeis, sigla) => ehAprovador(papeis) || contribuidorDe(papeis, sigla);
+// Só o ponto focal da unidade edita e submete (D-71); aprovadores e administrador não editam fichas: aprovam, devolvem, comentam e (administrador) reabrem
+const podeEditar = (papeis, sigla) => contribuidorDe(papeis, sigla);
 const LIMITE_COMENTARIO = 10; // RN-08/RN-09 (limite definido na aplicação)
 const MAX_COMENTARIO = 2000;  // tamanho máximo de um comentário de seção
 const SECOES_CARD = ['objective', 'formula', 'unit', 'ruler', 'area', 'evidence', 'exceptions'];

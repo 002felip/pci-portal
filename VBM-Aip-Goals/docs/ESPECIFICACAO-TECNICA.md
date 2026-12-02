@@ -54,6 +54,7 @@ O AIP Goals é a aplicação do portal-pci que leva cada meta de AIP das BUs de 
 | RN-03 | Ponto focal clica em Submeter com campo obrigatório vazio | Submissão bloqueada; campos que faltam destacados (cliente e servidor) |
 | RN-04 | Submissão aceita | Gera versão vN imutável; card vai a Em aprovação e entra na fila do grupo de aprovação, que é notificado |
 | RN-05 | Aprovação por níveis do ciclo (D-53) | O card passa pelos níveis cadastrados na Administração, em ordem, só os que valem para o tipo da unidade; só a aprovação do último nível é final. Não há aprovação intermediária na BU |
+| RN-18 | Só o ponto focal edita e submete (D-71) | Salvar rascunho, submeter e reenviar correção só pelo ponto focal da unidade do card; aprovadores e administrador não editam fichas (aprovam, devolvem, comentam; administrador reabre e configura). Fora disso, 403 |
 | RN-06 | Qualquer aprovador do nível do card decide | A decisão vale para o nível (e a BU, se o aprovador for limitado a uma); o card sai da fila dos demais e segue ao próximo nível; o log registra quem decidiu e o nível |
 | RN-07 | Aprovação | vN vira a versão oficial; card travado para todos os perfis, salvo a reabertura da RN-17 |
 | RN-08 | Devolução | Exige comentário com no mínimo 10 caracteres e ao menos uma seção marcada Ajustar |
