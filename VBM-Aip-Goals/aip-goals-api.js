@@ -513,6 +513,14 @@ function criarAipGoalsRouter({ dados, agora = () => new Date() } = {}) {
   };
 
   // T00 Início: ciclo atual (etapa, janelas, BUs) e os papéis do usuário para o menu (AC-02)
+  // Marca do que mudou (D-68): a tela de cada usuário consulta e se atualiza quando outro usuário submete, decide ou muda a configuração
+  router.get('/sinal', async (req, res) => {
+    try {
+      const ctx = await contexto(req, res); if (!ctx) return;
+      res.json({ marca: typeof dados.sinal === 'function' ? await dados.sinal() : '' });
+    } catch (err) { falha(res, '/sinal', err, 'Não foi possível consultar as mudanças.'); }
+  });
+
   router.get('/inicio', async (req, res) => {
     try {
       const ctx = await contexto(req, res); if (!ctx) return;

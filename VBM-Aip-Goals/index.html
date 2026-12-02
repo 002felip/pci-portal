@@ -5925,7 +5925,22 @@ window.VBMSetup = (function () {
     else if (h === 'versoes') vsCarregar(false);
     // goal-card: o formulário em edição não é substituído; ele mesmo atualiza o estado depois de submeter ou reabrir
   }
-  function atualizarTudo() { invalidarDados(); carregar(); atualizarVisivel(); }
+  function atualizarTudo() { sinalMarca = null; invalidarDados(); carregar(); atualizarVisivel(); }
+  // Vários usuários ao mesmo tempo (D-68): a cada 20 s, com a aba visível, consulta a marca do servidor; se outro usuário submeteu,
+  // decidiu ou mudou a configuração, a tela aberta se atualiza sozinha (edição ainda não salva nunca é sobrescrita)
+  var sinalMarca = null;
+  function conferirSinal() {
+    if (document.visibilityState !== 'visible') return;
+    fetch('api/sinal', { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) {
+        if (!j) return;
+        var antes = sinalMarca; sinalMarca = j.marca;
+        if (antes !== null && antes !== j.marca) { var m = sinalMarca; invalidarDados(); carregar(); atualizarVisivel(); sinalMarca = m; }
+      }).catch(function () {});
+  }
+  setInterval(conferirSinal, 20000);
+  setTimeout(conferirSinal, 3000);
   var fetchOrig = window.fetch.bind(window), atualizaTimer = null, ultimaVolta = 0;
   window.fetch = function (url, opcoes) {
     var u = String(url), ehApi = u.indexOf('api/') === 0, post = !!(opcoes && String(opcoes.method).toUpperCase() === 'POST');
