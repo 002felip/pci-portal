@@ -345,7 +345,7 @@
    "campos": {
     "ID_EVENTO": "Número interno do evento.",
     "ID_CICLO": "Ciclo do evento.",
-    "TP_EVENTO": "SUBMISSAO, RECOLHIMENTO, DECISAO, REABERTURA, COMENTARIO, CONFIGURACAO, CICLO_ABERTO, CICLO_FECHADO, CICLO_REABERTO ou ACESSO_NEGADO.",
+    "TP_EVENTO": "RASCUNHO, SUBMISSAO, RECOLHIMENTO, DECISAO, REABERTURA, COMENTARIO, CONFIGURACAO, CICLO_ABERTO, CICLO_FECHADO, CICLO_REABERTO ou ACESSO_NEGADO.",
     "DT_EVENTO": "Quando aconteceu.",
     "CD_MATRICULA": "Quem fez.",
     "TP_GRUPO": "Grupo da pessoa no momento (mostrado ao lado do nome).",

@@ -15,6 +15,7 @@ passa para `BDIBPBMSA_PRD`. A aplicação não tem mais dados de exemplo: os de 
 | `010_pm_excecao_por_meta.sql` | Exceção por meta (D-62): acrescenta a coluna opcional `DS_EXCECAO` em `AIP_GOAL_CARD`, vazia (os cards continuam com a exceção padrão da unidade). Não altera dados. Idempotente | Uma vez nos bancos que já têm o 001 (DEV, depois PRD), **antes de usar a versão nova da aplicação**. Num banco novo, o 001 já traz a coluna |
 | `011_pm_corp_affairs_brazil.sql` | Renomeia a unidade "Corporate affairs" para "Corp Affairs Brazil" (D-63). Só troca o nome; cards, papéis, pesos e exceções continuam ligados à unidade. Idempotente | Uma vez no DEV e depois no PRD (pode rodar antes ou depois do deploy) |
 | `012_pm_escopo_jpn.sql` | O escopo de atuação "Ásia" passa a "JPN" (D-67). Só troca o valor gravado nas unidades. Idempotente | Uma vez no DEV e depois no PRD (pode rodar antes ou depois do deploy) |
+| `013_pm_log_rascunho.sql` | Action Log passa a registrar o rascunho (D-69): acrescenta `RASCUNHO` aos tipos de evento. Não altera registros. Idempotente | Uma vez no DEV e depois no PRD, **antes do deploy** (sem ele "Salvar rascunho" falha) |
 
 ## Ordem de ligação (passo a passo)
 

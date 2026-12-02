@@ -214,7 +214,7 @@ create table aip_evento_log (
   ds_antes text,
   ds_depois text,
   constraint ck_aip_evento_comentario check (tp_evento <> 'COMENTARIO' or (ds_comentario is not null and id_goal_card is not null and cd_secao is not null)),
-  constraint ck_aip_evento_tipo check (tp_evento in ('SUBMISSAO', 'RECOLHIMENTO', 'DECISAO', 'REABERTURA', 'COMENTARIO', 'CONFIGURACAO', 'CICLO_ABERTO', 'CICLO_FECHADO', 'CICLO_REABERTO', 'ACESSO_NEGADO'))
+  constraint ck_aip_evento_tipo check (tp_evento in ('RASCUNHO', 'SUBMISSAO', 'RECOLHIMENTO', 'DECISAO', 'REABERTURA', 'COMENTARIO', 'CONFIGURACAO', 'CICLO_ABERTO', 'CICLO_FECHADO', 'CICLO_REABERTO', 'ACESSO_NEGADO'))
 );
 -- Registro imutável: nenhum evento pode ser editado ou apagado
 create function aip_evento_imutavel() returns trigger language plpgsql as $$
