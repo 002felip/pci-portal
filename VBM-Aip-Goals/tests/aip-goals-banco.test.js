@@ -186,11 +186,15 @@ test('banco: gravações — submeter, decidir (ajustes viram comentários), gru
   log.length = 0;
   // Rascunho só com edição salva (D-52): ficha toda vazia grava DS_RASCUNHO nulo; com texto, grava
   log.length = 0;
-  await fonte.salvarRascunho(gc, { objective: '', formula: ' ', unit: '', evidence: '', ruler: { min: '', meta: '', exc: '' }, exceptions: { bu: '' } }, 'C1');
+  await fonte.salvarRascunho(gc, { objective: '', formula: ' ', unit: '', evidence: '', ruler: { min: '', meta: '', exc: '' }, exceptions: { bu: '' } }, 'C1', ctx);
   assert.strictEqual(log.find((x) => /UPDATE PM\.AIP_GOAL_CARD SET DS_RASCUNHO/.test(x.sql)).p.ds[1], null);
+  assert.deepStrictEqual(log.filter((x) => /INSERT PM\.AIP_EVENTO_LOG/.test(x.sql)).map((x) => x.p.com[1]), ['limpou o rascunho (ficha vazia)']);
   log.length = 0;
-  await fonte.salvarRascunho(gc, { objective: 'Meta X', ruler: {}, exceptions: {} }, 'C1');
+  await fonte.salvarRascunho(gc, { objective: 'Meta X', ruler: {}, exceptions: {} }, 'C1', ctx);
   assert.ok(String(log.find((x) => /UPDATE PM\.AIP_GOAL_CARD SET DS_RASCUNHO/.test(x.sql)).p.ds[1]).includes('Meta X'));
+  // Action Log (D-69): salvar o rascunho gera evento RASCUNHO
+  const evR = log.filter((x) => /INSERT PM\.AIP_EVENTO_LOG/.test(x.sql)).map((x) => [x.p.tipo[1], x.p.com[1]]);
+  assert.deepStrictEqual(evR, [['RASCUNHO', 'salvou o rascunho']]);
   // Unidades (D-40): Sossego entra no ciclo com área e responsável, VNL é excluída (sem histórico), Manitoba é nova
   const org = base.org, bu = (id) => base.bus.find((b) => b.id === id);
   await fonte.salvarConfiguracao('bus', { org, bus: [{ ...bu(11) }, { ...bu(13), ativa: true, area: 'Operações', responsavel: 'Ana Ribeiro' },

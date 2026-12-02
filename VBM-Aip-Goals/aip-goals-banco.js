@@ -489,10 +489,13 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
   // Só conta como edição o que o usuário escreve (D-52): ficha toda vazia não vira rascunho
   const temEdicao = (s) => { const x = s || {}, r = x.ruler || {}, e = x.exceptions || {};
     return [x.objective, x.formula, x.unit, x.evidence, r.min, r.meta, r.exc, e.bu].some((v) => v != null && String(v).trim() !== ''); };
-  async function salvarRascunho(card, secoes, quem) {
+  async function salvarRascunho(card, secoes, quem, ctx) {
     const r = await runQuery(`UPDATE PM.AIP_GOAL_CARD SET DS_RASCUNHO = @ds, CD_MATRICULA = @mat, DT_ATUALIZACAO = SYSDATETIME()
       WHERE ID_GOAL_CARD = @id AND TP_ESTADO IN ('RASCUNHO', 'EM_REVISAO')`, { ds: P.max(temEdicao(secoes) ? JSON.stringify(secoes) : null), mat: P.vc(quem), id: P.int(card.id) });
     if (!r.rowsAffected[0]) throw conflito('O card não está em edição.');
+    // Action Log (D-69): cada vez que o ponto focal salva a ficha como rascunho
+    await evento(runQuery, { ciclo: card.idCiclo, tipo: 'RASCUNHO', quem, grupo: grupoDoUsuario((ctx && ctx.papeis) || []), card: card.id,
+      comentario: temEdicao(secoes) ? 'salvou o rascunho' : 'limpou o rascunho (ficha vazia)' });
   }
   async function submeter(card, secoes, ctx) {
     return transacao(async (q) => {

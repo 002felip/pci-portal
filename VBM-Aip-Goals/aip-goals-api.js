@@ -435,7 +435,7 @@ function validarConfiguracao(aba, dados, base, hoje = new Date()) {
 }
 
 // ── T07 Action Log (§7.3): filtros BU, Meta, Seção, Tipo, Período e Goal Card; leitura aberta a quem tem papel no ciclo ──
-const TIPOS_EVENTO = ['submissao', 'recolhimento', 'decisao', 'reabertura', 'comentario', 'configuracao', 'acesso_negado'];
+const TIPOS_EVENTO = ['rascunho', 'submissao', 'recolhimento', 'decisao', 'reabertura', 'comentario', 'configuracao', 'acesso_negado'];
 const SECOES_LOG = ['objective', 'formula', 'unit', 'ruler', 'area', 'evidence', 'exceptions', 'ciclo', 'bus', 'grupos', 'metas', 'parametros'];
 const PERIODOS = ['7', '30', 'ciclo'];
 // Valida o filtro (valor fora da lista → erro) e devolve os eventos que passam; `porTipo` ignora o filtro de tipo,
@@ -605,7 +605,7 @@ function criarAipGoalsRouter({ dados, agora = () => new Date() } = {}) {
       const secoes = { ...(req.body.secoes || {}), area: card.secoes.area };
       const longos = camposLongos(secoes);
       if (longos.length) return res.status(400).json({ error: 'Texto longo demais.', codigo: 'TAMANHO', campos: longos });
-      await dados.salvarRascunho(card, secoes, ctx.quem);
+      await dados.salvarRascunho(card, secoes, ctx.quem, ctx);
       res.json({ ok: true });
     } catch (err) { falha(res, '/goal-card/rascunho', err, 'Não foi possível salvar o rascunho.'); }
   });
