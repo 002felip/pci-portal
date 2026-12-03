@@ -360,4 +360,4 @@ NODE_ENV=development AIPGOALS_EMAIL_LOCAL=voce@vale.com AIPGOALS_AZURE_SQL_DATAB
 - **Aprovar em massa (D-76):** a T14 ganhou o bloco de aprovação em lote, no desenho do bloco de Exceptions. Só aprova;
   devolver segue card a card. Sem mudança de banco: grava as mesmas linhas da decisão individual, em conjunto
   (`POST /aprovacoes/em-massa` → `aprovarEmLote`, lotes de 50 por transação, UPDATEs e INSERTs em bloco).
-- **Card na página inicial do Portal:** ainda não adicionado.
+- **Card na página inicial do Portal:** adicionado, logo depois do Kaizen (`index.html` da raiz, chave `portal.aipDesc`, ícone de alvo).
