@@ -96,7 +96,7 @@ acesso fica **bloqueado** ("não foi possível validar") até a versão nova ser
 
 ## Página inicial
 
-- Cards: Kaizen, Performance Hub, Stable & Capable, VDT e Cockpit.
+- Cards: Kaizen, AIP Goals, Performance Hub, Stable & Capable, VDT e Cockpit. Kaizen e AIP Goals vêm primeiro (as duas aplicações de cadastro e aprovação); o resto são painéis.
 - Chama `GET /portal/acesso` (mostra a tela de bloqueio quando negado) e `GET /api/me` (nome e cargo
   do usuário, rota do Kaizen).
 - Barra, tema, idioma e formato numérico vêm da skill `setup-dashboards`, com as chaves
