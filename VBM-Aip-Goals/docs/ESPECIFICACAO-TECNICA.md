@@ -352,3 +352,7 @@ Comum às telas prontas: barra em vidro com menu no topo (visível também em te
 ## Action Log — fluxo de aprovação (D-74)
 
 `GET /api/action-log` devolve também `fluxo` (quando não há filtro por `card`): `etapas` (rascunho, submetido, nível N, aprovado, com `n`, `devolvidas`, `parados`, `medio`) e `fichas` (estado, nível atual, dias úteis parada e `trilha` com passos ok/atual/dev/futuro). Montado por `montarFluxo` (aip-goals-api.js) a partir de `dados.fluxoAprovacao` (aip-goals-banco.js: níveis, versões, decisões por nível, rascunhos). Front: `lgRenderFluxo`/`lgRenderFichas` (abas `#lgVisao`).
+
+## Atividade das janelas do ciclo (D-75)
+
+`PM.AIP_CICLO_ETAPA.CD_ATIVIDADE` (script 014): `cascata`, `proposta`, `nivel1`…`nivel9` ou `nenhuma`; vazio = padrão por `CD_ETAPA` (`atividadePadrao`, aip-goals-api.js; espelho `cfAtvPadrao` no front). `GET /api/painel` e `GET /api/metas` devolvem `progresso` (um item por janela: `atividade`, `nivel`, `n`, `t`, `nome`, `inativo`), calculado por `progressoEtapas(cards, etapas, niveisAprov)`; `dados.painel` passa a trazer `niveisAprov` (no, nome, unidades, ativo) e cada card o `nivelUn`. A gravação da aba Ciclo valida `ATIVIDADE` (nível inexistente) e `ATIVIDADE_DUP` (mesma atividade em duas janelas).

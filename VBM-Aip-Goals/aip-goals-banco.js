@@ -19,6 +19,14 @@ const DIAS_PARADO = 3;
 const PESO_TOTAL = 100;
 // Etapas de origem da jornada (D-55): mudam só de nome e não saem; o administrador acrescenta outras (até 8)
 const ETAPAS_FIXAS = ['desdobramento', 'proposta', 'calibracao', 'oficial'];
+// Atividade da janela (D-75): 'nivel3' → { atividade: 'nivel', nivel: 3 }; em branco → {} (a API aplica o padrão da etapa de origem)
+function atividadeDe(cd) {
+  const v = String(cd || '').trim();
+  if (!v) return {};
+  const m = /^nivel([1-9])$/.exec(v);
+  return m ? { atividade: 'nivel', nivel: Number(m[1]) } : { atividade: v, nivel: null };
+}
+const codigoAtividade = (e) => (e.atividade === 'nivel' && e.nivel ? `nivel${Number(e.nivel)}` : ['cascata', 'proposta', 'nenhuma'].includes(e.atividade) ? e.atividade : null);
 const ESTADO_DE = { RASCUNHO: 'rascunho', EM_APROVACAO: 'em_aprovacao', EM_REVISAO: 'em_revisao', APROVADO: 'aprovado' };
 const GRUPO_DE = { CONTRIBUIDOR: 'contribuidor', APROVACAO: 'aprovacao', ADMIN: 'admin' };
 const GRUPO_PARA = { contribuidor: 'CONTRIBUIDOR', aprovacao: 'APROVACAO', admin: 'ADMIN' };
@@ -164,8 +172,10 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
       .sort((a, b) => a.nivel - b.nivel || ordemUn({ nome: a.sigla, escopo: a.pais }, { nome: b.sigla, escopo: b.pais }));
   }
   async function etapasDoCiclo(idCiclo, q = runQuery) {
-    const r = await q('SELECT CD_ETAPA, NM_ETAPA, NM_ETAPA_EN, DT_INICIO, DT_FIM FROM PM.AIP_CICLO_ETAPA WHERE ID_CICLO = @ciclo ORDER BY NO_ORDEM', { ciclo: P.int(idCiclo) });
-    return r.recordset.map((e) => ({ id: e.CD_ETAPA, nome: String(e.NM_ETAPA).trim(), nomeEn: String(e.NM_ETAPA_EN).trim(), fixa: ETAPAS_FIXAS.includes(e.CD_ETAPA), inicio: isoData(e.DT_INICIO), fim: isoData(e.DT_FIM) }));
+    const r = await q('SELECT CD_ETAPA, NM_ETAPA, NM_ETAPA_EN, DT_INICIO, DT_FIM, CD_ATIVIDADE FROM PM.AIP_CICLO_ETAPA WHERE ID_CICLO = @ciclo ORDER BY NO_ORDEM', { ciclo: P.int(idCiclo) });
+    return r.recordset.map((e) => ({ id: e.CD_ETAPA, nome: String(e.NM_ETAPA).trim(), nomeEn: String(e.NM_ETAPA_EN).trim(), fixa: ETAPAS_FIXAS.includes(e.CD_ETAPA), inicio: isoData(e.DT_INICIO), fim: isoData(e.DT_FIM),
+      // Atividade da janela (D-75): cascata, proposta, nivelN (nível de aprovação) ou nenhuma; em branco = padrão pela etapa de origem
+      ...atividadeDe(e.CD_ATIVIDADE) }));
   }
   function cicloObj(c, sites, hoje, etapas) {
     const h = isoData(new Date(Date.UTC(hoje.getFullYear(), hoje.getMonth(), hoje.getDate())));
@@ -229,7 +239,7 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
       // Em aprovação ou devolvido: o nível em que o card aguarda ou parou (D-53)
       estado, nivelAprov: l.ID_NIVEL_APROVACAO && (estado === 'em_aprovacao' || estado === 'em_revisao') ? { id: l.ID_NIVEL_APROVACAO, no: l.NO_NIVEL_APROV, nome: l.NM_AREA_APROVADORA } : null,
       nivel: estado === 'em_aprovacao' && l.ID_NIVEL_APROVACAO ? { atual: l.NO_NIVEL_APROV, nome: l.NM_AREA_APROVADORA } : null,
-      versao: l.NO_VERSAO || null, desde: desdeDe(l), contribuidor: nomeDe(nomes, l.CD_MATRICULA_AUTOR || null),
+      versao: l.NO_VERSAO || null, desde: desdeDe(l), contribuidor: nomeDe(nomes, l.CD_MATRICULA_AUTOR || null), nivelUn: Number(l.NO_NIVEL_UN) || NIVEL_BU,
       editores: l.CD_MATRICULA_AUTOR ? [l.CD_MATRICULA_AUTOR] : [] }; // RN-12 na fila de aprovação
   }
   async function painel(hoje) {
@@ -246,7 +256,10 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
       c.estado = outras.length && outras.every((o) => o.estado === 'aprovado') ? 'aprovado' : 'rascunho';
       c.nivel = null;
     });
-    return { ciclo: cc.ciclo, parametros: { diasParado: DIAS_PARADO, pesoTotal: PESO_TOTAL }, cards };
+    // Níveis de aprovação do ciclo: base do progresso das janelas ligadas a um nível (D-75)
+    const nv = await runQuery('SELECT NO_NIVEL, NM_AREA_APROVADORA, DS_NIVEIS_UNIDADE, SG_ATIVO FROM PM.AIP_NIVEL_APROVACAO WHERE ID_CICLO = @ciclo ORDER BY NO_NIVEL', { ciclo: P.int(cc.linha.ID_CICLO) });
+    const niveisAprov = nv.recordset.map((n) => ({ no: n.NO_NIVEL, nome: String(n.NM_AREA_APROVADORA).trim(), unidades: n.DS_NIVEIS_UNIDADE ? String(n.DS_NIVEIS_UNIDADE).split(',').map(Number) : null, ativo: n.SG_ATIVO === 'S' }));
+    return { ciclo: cc.ciclo, parametros: { diasParado: DIAS_PARADO, pesoTotal: PESO_TOTAL }, cards, niveisAprov };
   }
 
   // ── Metas do ciclo ──
@@ -650,13 +663,13 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
         await q('UPDATE PM.AIP_CICLO SET NO_ANO = @ano, NM_CICLO = @nome WHERE ID_CICLO = @ciclo', { ano: P.sm(d.ano), nome: P.nv(String(d.nome).trim(), 100), ciclo: P.int(idCiclo) });
         // Etapas (D-55): nome em português e inglês, datas e as acrescentadas; só as acrescentadas saem, e só do fim da lista
         const et = d.etapas.map((e, i) => ({ no: i + 1, cd: ETAPAS_FIXAS.includes(e.id) ? e.id : `e${i + 1}`, ini: e.inicio || (d.etapas[i - 1] || {}).fim || null, fim: e.fim,
-          nome: String(e.nome).trim().slice(0, 100), en: String(e.nomeEn || e.nome).trim().slice(0, 100) }));
+          nome: String(e.nome).trim().slice(0, 100), en: String(e.nomeEn || e.nome).trim().slice(0, 100), atv: codigoAtividade(e) }));
         await q(`DELETE FROM PM.AIP_CICLO_ETAPA WHERE ID_CICLO = @ciclo AND NO_ORDEM > @n AND CD_ETAPA NOT IN ('desdobramento', 'proposta', 'calibracao', 'oficial')`, { ciclo: P.int(idCiclo), n: P.sm(et.length) });
         for (const e of et) {
           await q(`IF EXISTS (SELECT 1 FROM PM.AIP_CICLO_ETAPA WHERE ID_CICLO = @ciclo AND NO_ORDEM = @no)
-              UPDATE PM.AIP_CICLO_ETAPA SET NM_ETAPA = @nome, NM_ETAPA_EN = @en, DT_INICIO = @ini, DT_FIM = @fim WHERE ID_CICLO = @ciclo AND NO_ORDEM = @no
-            ELSE INSERT PM.AIP_CICLO_ETAPA (ID_CICLO, NO_ORDEM, CD_ETAPA, NM_ETAPA, NM_ETAPA_EN, DT_INICIO, DT_FIM) VALUES (@ciclo, @no, @cd, @nome, @en, @ini, @fim)`,
-          { ciclo: P.int(idCiclo), no: P.sm(e.no), cd: P.vc(e.cd, 20), nome: P.nv(e.nome, 100), en: P.nv(e.en, 100), ini: P.dt(e.ini), fim: P.dt(e.fim) });
+              UPDATE PM.AIP_CICLO_ETAPA SET NM_ETAPA = @nome, NM_ETAPA_EN = @en, DT_INICIO = @ini, DT_FIM = @fim, CD_ATIVIDADE = @atv WHERE ID_CICLO = @ciclo AND NO_ORDEM = @no
+            ELSE INSERT PM.AIP_CICLO_ETAPA (ID_CICLO, NO_ORDEM, CD_ETAPA, NM_ETAPA, NM_ETAPA_EN, DT_INICIO, DT_FIM, CD_ATIVIDADE) VALUES (@ciclo, @no, @cd, @nome, @en, @ini, @fim, @atv)`,
+          { ciclo: P.int(idCiclo), no: P.sm(e.no), cd: P.vc(e.cd, 20), nome: P.nv(e.nome, 100), en: P.nv(e.en, 100), ini: P.dt(e.ini), fim: P.dt(e.fim), atv: P.vc(e.atv, 10) });
         }
         detalhe = 'alterou o nome e as etapas do ciclo';
       }
@@ -874,8 +887,8 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
       const novo = r.recordset[0].ID, prm = { novo: P.int(novo), origem: P.int(atual.ID_CICLO) };
       // Etapas do ciclo anterior (ordem e nomes, inclusive as acrescentadas); datas em branco (o administrador escolhe na aba Ciclo, D-35)
       // ou, se vierem do pop-up, as escolhidas (a 2ª etapa começa no fim da 1ª)
-      await q(`INSERT PM.AIP_CICLO_ETAPA (ID_CICLO, NO_ORDEM, CD_ETAPA, NM_ETAPA, NM_ETAPA_EN)
-        SELECT @novo, NO_ORDEM, CD_ETAPA, NM_ETAPA, NM_ETAPA_EN FROM PM.AIP_CICLO_ETAPA WHERE ID_CICLO = @origem`, prm);
+      await q(`INSERT PM.AIP_CICLO_ETAPA (ID_CICLO, NO_ORDEM, CD_ETAPA, NM_ETAPA, NM_ETAPA_EN, CD_ATIVIDADE)
+        SELECT @novo, NO_ORDEM, CD_ETAPA, NM_ETAPA, NM_ETAPA_EN, CD_ATIVIDADE FROM PM.AIP_CICLO_ETAPA WHERE ID_CICLO = @origem`, prm);
       if (etapas && etapas.length) {
         for (let i = 0; i < etapas.length; i++) {
           await q('UPDATE PM.AIP_CICLO_ETAPA SET DT_INICIO = @ini, DT_FIM = @fim WHERE ID_CICLO = @novo AND NO_ORDEM = @no',

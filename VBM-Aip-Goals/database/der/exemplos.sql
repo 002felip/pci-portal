@@ -70,3 +70,4 @@ insert into aip_evento_log (id_ciclo, tp_evento, dt_evento, cd_matricula, tp_gru
 insert into aip_notificacao (id_evento, cd_matricula_destino, tp_canal, dt_envio, dt_leitura) values
  (4, 'C410385', 'EMAIL', '2026-11-18 15:21-03', '2026-11-18 16:02-03'),
  (4, 'C410385', 'APP', '2026-11-18 15:21-03', null);
+update aip_ciclo_etapa set cd_atividade = case cd_etapa when 'desdobramento' then 'cascata' when 'proposta' then 'proposta' when 'calibracao' then 'nivel1' when 'oficial' then 'nivel2' else 'nenhuma' end;
