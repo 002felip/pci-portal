@@ -94,7 +94,7 @@
    "grupo": "cic",
    "pos": [
     0,
-    755
+    774
    ],
    "proposito": "Estrutura das unidades do desdobramento (D-40): Presidente › CEO › COO › BUs. A BU é a unidade de nível 4; ID_UNIDADE_ORGANIZACIONAL é o ID_SITE das tabelas do AIP. Substitui a IBP.SITES no AIP. Cadastro na Administração › Unidades organizacionais.",
    "regras": [
@@ -141,7 +141,8 @@
     "NM_ETAPA": "Nome da etapa em português, mostrado nas telas.",
     "NM_ETAPA_EN": "Nome da etapa em inglês.",
     "DT_INICIO": "Início da etapa; vem preenchido com o fim da anterior e pode ser alterado. Vazio no ciclo recém-aberto (D-35).",
-    "DT_FIM": "Fim da etapa; depois do início."
+    "DT_FIM": "Fim da etapa; depois do início.",
+    "CD_ATIVIDADE": "Atividade da janela (D-75), escolhida no combo da Administração: cascata (metas cascateadas), proposta (cards enviados ÷ cadastrados), nivel1…nivel9 (cards aprovados no nível de aprovação com esse código) ou nenhuma (só prazo). Vazio = padrão pela etapa de origem."
    },
    "exemplos": [
     "1 · 2026, Desdobramento COO",
@@ -302,7 +303,7 @@
    "grupo": "cic",
    "pos": [
     0,
-    529
+    548
    ],
    "proposito": "Quem tem papel no ciclo: pontos focais (por BU), aprovadores (por nível de aprovação) e administradores. Quem não está aqui só lê (qualquer usuário do Portal). Os dados da pessoa vêm do MDM.",
    "regras": [
@@ -460,6 +461,13 @@
  },
  "ligacoes": [
   {
+   "filho": "AIP_META",
+   "campo": "ID_META_ORIGEM",
+   "pai": "AIP_META",
+   "chave": "ID_META",
+   "rotulo": "desdobrada de"
+  },
+  {
    "filho": "AIP_CICLO",
    "campo": "ID_CICLO_ORIGEM",
    "pai": "AIP_CICLO",
@@ -500,13 +508,6 @@
    "pai": "AIP_CICLO",
    "chave": "ID_CICLO",
    "rotulo": "meta do"
-  },
-  {
-   "filho": "AIP_META",
-   "campo": "ID_META_ORIGEM",
-   "pai": "AIP_META",
-   "chave": "ID_META",
-   "rotulo": "desdobrada de"
   },
   {
    "filho": "AIP_META_PESO",

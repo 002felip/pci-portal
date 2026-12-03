@@ -344,4 +344,6 @@ NODE_ENV=development AIPGOALS_EMAIL_LOCAL=voce@vale.com AIPGOALS_AZURE_SQL_DATAB
   `BDIBPBMSA_PRD` e trocar `AIPGOALS_AZURE_SQL_DATABASE` no `app.yaml`.
 - **Papéis:** `PM.AIP_PAPEL` do ciclo atual, pela matrícula do usuário no MDM (`CD_EMAIL` → `CD_MATRICULA`, sem zeros à esquerda) (AC-02, AC-03).
 - **Primeira configuração:** todas as abas salvam sozinhas; Metas e pesos aceita soma incompleta (aviso da RN-16, D-31), nunca acima de 100 pts (D-33).
+- **Janelas do ciclo (D-75):** cada janela tem uma Atividade (Cascade, Proposal, Nível N de aprovação ou Nenhuma) que define a contagem da jornada; script `014` antes do deploy.
+- **Action Log (D-74):** funil "onde as fichas estão" e linha do tempo Por Goal Card / Por evento.
 - **Card na página inicial do Portal:** ainda não adicionado.

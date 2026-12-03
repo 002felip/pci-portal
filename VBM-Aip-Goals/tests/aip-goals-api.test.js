@@ -503,3 +503,35 @@ test('Action Log: fluxo de aprovação (D-74) — funil por etapa e trilha de ca
   assert.strictEqual(f.fichas[0].card, 'GC-SAL-01'); // parada primeiro
   assert.deepStrictEqual(montarFluxo(cards, raw, { bu: 'VNL' }, hoje, 5).fichas, []); // filtro por BU
 });
+
+test('Janelas do ciclo ligadas a atividades (D-75): cascata, proposta (só enviados) e níveis de aprovação', () => {
+  const { progressoEtapas, atividadePadrao, validarConfiguracao } = require('../aip-goals-api');
+  const niveis = [{ no: 1, nome: 'P&CI', unidades: [2, 3, 4], ativo: true }, { no: 2, nome: 'HR and ExCo', unidades: [4], ativo: true }, { no: 3, nome: 'DIR COO', unidades: [4], ativo: false }];
+  const C = (estado, extra = {}) => ({ estado, meta: { numero: 1 }, nivelUn: 4, ...extra });
+  const cards = [
+    { estado: 'rascunho', consolidado: true, meta: { numero: 0 } }, C('aprovado', { meta: { numero: 2, cascata: true } }),
+    C('rascunho'), C('rascunho', { semAlteracao: true }), C('em_aprovacao', { nivelAprov: { no: 1 } }),
+    C('em_revisao', { nivelAprov: { no: 2 } }), C('em_aprovacao', { nivelAprov: { no: 2 } }), C('aprovado'), C('aprovado', { nivelUn: 3 }),
+  ];
+  // Padrão das etapas de origem: calibração → primeiro nível ativo, oficial → último nível ativo
+  assert.deepEqual(atividadePadrao({ id: 'oficial' }, niveis), { atividade: 'nivel', nivel: 2 });
+  assert.deepEqual(atividadePadrao({ id: 'e5' }, niveis), { atividade: 'nenhuma', nivel: null });
+  const etapas = [{ id: 'desdobramento' }, { id: 'proposta' }, { id: 'calibracao' }, { id: 'oficial' }, { id: 'e5', atividade: 'nivel', nivel: 3 }, { id: 'e6', atividade: 'nenhuma' }];
+  const p = progressoEtapas(cards, etapas, niveis).map((x) => [x.atividade, x.nivel, x.n, x.t]);
+  assert.deepEqual(p, [
+    ['cascata', null, 2, 2],
+    ['proposta', null, 5, 7], // rascunho (com ou sem edição) não conta como enviado
+    ['nivel', 1, 4, 7], // aprovadas no nível 1 ou além (a devolvida no nível 2 já passou do 1)
+    ['nivel', 2, 1, 6], // só unidades que passam pelo nível 2 (a do COO fica fora)
+    ['nivel', 3, 1, 6], // ficha aprovada já passou por todos os níveis
+    ['nenhuma', null, null, 0],
+  ]);
+  assert.equal(progressoEtapas(cards, etapas, niveis)[4].inativo, true);
+  // Validação: nível inexistente e atividade repetida
+  const et = (lista) => ({ ano: 2026, nome: 'AIP', etapas: ['desdobramento', 'proposta', 'calibracao', 'oficial'].map((id, i) => ({ id, nome: id, inicio: `2026-0${i + 1}-01`, fim: `2026-0${i + 1}-20`, ...(lista[i] || {}) })) });
+  const base = { niveisAprov: niveis };
+  const hoje = new Date('2026-01-10');
+  assert.deepEqual(validarConfiguracao('ciclo', et([{ atividade: 'cascata' }, { atividade: 'proposta' }, { atividade: 'nivel', nivel: 1 }, { atividade: 'nivel', nivel: 2 }]), base, hoje), []);
+  assert.ok(validarConfiguracao('ciclo', et([{}, {}, { atividade: 'nivel', nivel: 1 }, { atividade: 'nivel', nivel: 1 }]), base, hoje).some((e) => e.codigo === 'ATIVIDADE_DUP'));
+  assert.ok(validarConfiguracao('ciclo', et([{}, {}, { atividade: 'nivel', nivel: 7 }]), base, hoje).some((e) => e.codigo === 'ATIVIDADE'));
+});

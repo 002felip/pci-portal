@@ -16,6 +16,7 @@ passa para `BDIBPBMSA_PRD`. A aplicação não tem mais dados de exemplo: os de 
 | `011_pm_corp_affairs_brazil.sql` | Renomeia a unidade "Corporate affairs" para "Corp Affairs Brazil" (D-63). Só troca o nome; cards, papéis, pesos e exceções continuam ligados à unidade. Idempotente | Uma vez no DEV e depois no PRD (pode rodar antes ou depois do deploy) |
 | `012_pm_escopo_jpn.sql` | O escopo de atuação "Ásia" passa a "JPN" (D-67). Só troca o valor gravado nas unidades. Idempotente | Uma vez no DEV e depois no PRD (pode rodar antes ou depois do deploy) |
 | `013_pm_log_rascunho.sql` | Action Log passa a registrar o rascunho (D-69): acrescenta `RASCUNHO` aos tipos de evento. Não altera registros. Idempotente | Uma vez no DEV e depois no PRD, **antes do deploy** (sem ele "Salvar rascunho" falha) |
+| `014_pm_atividade_janela.sql` | Atividade de cada janela do ciclo (D-75): coluna `CD_ATIVIDADE` em `PM.AIP_CICLO_ETAPA` (cascata, proposta, nivel1…9, nenhuma) e preenchimento padrão das janelas existentes. Não apaga nada. Idempotente | Uma vez no DEV e depois no PRD, **antes do deploy** |
 
 ## Ordem de ligação (passo a passo)
 

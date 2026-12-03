@@ -95,6 +95,40 @@ function agregarPainel(cards, ordemBus, limite, hoje = new Date()) {
   return { cards: comIdade, totais, porBu, funil, niveis, parados };
 }
 
+// D-75 — atividade de cada janela do ciclo: cascata, proposta, nível N de aprovação ou nenhuma.
+// Sem escolha gravada vale o padrão da etapa de origem: desdobramento → cascata, proposta → proposta,
+// calibração → 1º nível ativo e oficial → último nível ativo (se houver mais de um); etapas acrescentadas → nenhuma.
+function atividadePadrao(e, niveis) {
+  if (e.atividade) return { atividade: e.atividade, nivel: e.atividade === 'nivel' ? Number(e.nivel) || null : null };
+  const ativos = (niveis || []).filter((n) => n.ativo !== false).map((n) => n.no);
+  if (e.id === 'desdobramento') return { atividade: 'cascata', nivel: null };
+  if (e.id === 'proposta') return { atividade: 'proposta', nivel: null };
+  if (e.id === 'calibracao' && ativos.length) return { atividade: 'nivel', nivel: Math.min(...ativos) };
+  if (e.id === 'oficial' && ativos.length > 1) return { atividade: 'nivel', nivel: Math.max(...ativos) }; // com um nível só, ele já está na calibração
+  return { atividade: 'nenhuma', nivel: null };
+}
+// Progresso de cada janela no recorte de cards (Home e AIP Goals): { atividade, nivel, n, t } ou n = null (sem contagem).
+// Cascata: metas cascateadas do nível acima (meta 0 e desdobradas). Demais contas usam as outras metas:
+// proposta = enviadas (saíram do rascunho) ÷ cadastradas; nível N = aprovadas no nível N (ou já além dele) ÷ as que passam por ele.
+function progressoEtapas(cards, etapas, niveis) {
+  const casc = cards.filter((c) => c.consolidado || (c.meta && c.meta.cascata));
+  const outras = cards.filter((c) => !(c.consolidado || (c.meta && c.meta.cascata)));
+  return (etapas || []).map((e) => {
+    const a = atividadePadrao(e, niveis), r = { atividade: a.atividade, nivel: a.nivel, n: null, t: 0 };
+    if (a.atividade === 'cascata') { r.n = casc.length; r.t = Math.max(casc.length, 1); return r; }
+    if (a.atividade === 'proposta') { r.t = outras.length; r.n = r.t ? outras.filter((c) => c.estado !== 'rascunho').length : null; return r; }
+    if (a.atividade === 'nivel') {
+      const nv = (niveis || []).find((n) => n.no === a.nivel);
+      if (!nv) { r.inexistente = true; return r; }
+      r.nome = nv.nome; if (nv.ativo === false) r.inativo = true;
+      const passa = outras.filter((c) => !nv.unidades || !nv.unidades.length || nv.unidades.includes(c.nivelUn || 4));
+      r.t = passa.length;
+      r.n = r.t ? passa.filter((c) => c.estado === 'aprovado' || (c.nivelAprov && c.nivelAprov.no > a.nivel)).length : null;
+    }
+    return r;
+  });
+}
+
 // T03 — metas de uma BU: quantidade e peso por situação, soma dos pesos e alerta da RN-16.
 function agregarMetas(cards, pesoEsperado, limite, hoje = new Date()) {
   const metas = cards
@@ -314,6 +348,16 @@ function validarConfiguracao(aba, dados, base, hoje = new Date()) {
     et.forEach((e, i) => {
       if (!String(e.nome || '').trim()) erros.push({ campo: `etapas.${i}.nome`, codigo: 'OBRIGATORIO' });
       else if (String(e.nome).length > 100 || String(e.nomeEn || '').length > 100) erros.push({ campo: `etapas.${i}.nome`, codigo: 'TAMANHO' });
+    });
+    // Atividade (D-75): cascata, proposta, nível cadastrado ou nenhuma; cada atividade (menos "nenhuma") em uma janela só
+    const usadas = new Set(), nos = ((base && base.niveisAprov) || []).map((n) => n.no).concat(((d && d.niveis) || []).map((n) => Number(n.no)));
+    et.forEach((e, i) => {
+      if (e.atividade == null || e.atividade === '') return;
+      const ok = ['cascata', 'proposta', 'nenhuma'].includes(e.atividade) || (e.atividade === 'nivel' && nos.includes(Number(e.nivel)));
+      if (!ok) { erros.push({ campo: `etapas.${i}.atividade`, codigo: 'ATIVIDADE' }); return; }
+      const k = e.atividade === 'nivel' ? `nivel${Number(e.nivel)}` : e.atividade;
+      if (k !== 'nenhuma' && usadas.has(k)) erros.push({ campo: `etapas.${i}.atividade`, codigo: 'ATIVIDADE_DUP' });
+      usadas.add(k);
     });
     // Cada etapa tem início (padrão: fim da etapa anterior) e fim depois do início; os inícios seguem a ordem das etapas
     let iniAnt = null;
@@ -605,7 +649,7 @@ function criarAipGoalsRouter({ dados, agora = () => new Date() } = {}) {
       if (bu && !base.ciclo.bus.some((b) => b.sigla === bu && (!pais || b.pais === pais))) return res.status(400).json({ error: 'BU inválida.', codigo: 'FILTRO' });
       const filtrados = base.cards.filter((c) => (!pais || c.bu.pais === pais) && (!bu || c.bu.sigla === bu));
       const ordem = base.ciclo.bus.filter((b) => (!pais || b.pais === pais) && (!bu || b.sigla === bu));
-      res.json({ ciclo: base.ciclo, parametros: { diasParado: limite }, filtro: { pais, bu }, ...agregarPainel(filtrados, ordem, limite, ctx.hoje), atualizadoEm: ctx.hoje.toISOString(), ...marca() });
+      res.json({ ciclo: base.ciclo, parametros: { diasParado: limite }, filtro: { pais, bu }, ...agregarPainel(filtrados, ordem, limite, ctx.hoje), progresso: progressoEtapas(filtrados, base.ciclo.etapas, base.niveisAprov), atualizadoEm: ctx.hoje.toISOString(), ...marca() });
     } catch (err) { falha(res, '/painel', err, 'Não foi possível carregar o painel.'); }
   });
 
@@ -621,8 +665,8 @@ function criarAipGoalsRouter({ dados, agora = () => new Date() } = {}) {
       const sigla = String(req.query.bu || (minha ? minha.bu : bus[0].sigla));
       const bu = bus.find((b) => b.sigla === sigla);
       if (!bu) return res.status(404).json({ error: 'Não encontrado.', codigo: 'NAO_ENCONTRADO' });
-      const ag = agregarMetas(base.cards.filter((c) => c.bu.sigla === bu.sigla), pesoTotal, limite, ctx.hoje);
-      res.json({ ciclo: base.ciclo, bu, bus, parametros: { diasParado: limite, pesoTotal: ag.totais.pesoEsperado }, ...ag, atualizadoEm: ctx.hoje.toISOString(), ...marca() });
+      const daBu = base.cards.filter((c) => c.bu.sigla === bu.sigla), ag = agregarMetas(daBu, pesoTotal, limite, ctx.hoje);
+      res.json({ ciclo: base.ciclo, bu, bus, parametros: { diasParado: limite, pesoTotal: ag.totais.pesoEsperado }, ...ag, progresso: progressoEtapas(daBu, base.ciclo.etapas, base.niveisAprov), atualizadoEm: ctx.hoje.toISOString(), ...marca() });
     } catch (err) { falha(res, '/metas', err, 'Não foi possível carregar as metas.'); }
   });
 
@@ -853,4 +897,4 @@ function criarAipGoalsRouter({ dados, agora = () => new Date() } = {}) {
   return router;
 }
 
-module.exports = { montarFluxo, ehDecisor, corrigivelNoNivel1, direcionadoA, validarConfiguracao, LIMITES_CAMPO, camposLongos, validarNovoCiclo, filaAprovacao, IDADES, MAX_COMENTARIO, criarAipGoalsRouter, camposObrigatorios, validarDecisao, modoDoCard, podeDecidir, linhaDoCard, ehAprovador, contribuidorDe, ehAdmin, podeEditar, OBRIGATORIOS, LIMITE_COMENTARIO, agregarPainel, agregarMetas, agregarDesdobramento, diasUteisEntre, ESTADOS, validarConfiguracao, somaPesosPorNivel, unidadesAtivas, ABAS_CONFIG, GRUPOS, dataValida, filtrarEventos, TIPOS_EVENTO, SECOES_LOG, PERIODOS };
+module.exports = { progressoEtapas, atividadePadrao, montarFluxo, ehDecisor, corrigivelNoNivel1, direcionadoA, validarConfiguracao, LIMITES_CAMPO, camposLongos, validarNovoCiclo, filaAprovacao, IDADES, MAX_COMENTARIO, criarAipGoalsRouter, camposObrigatorios, validarDecisao, modoDoCard, podeDecidir, linhaDoCard, ehAprovador, contribuidorDe, ehAdmin, podeEditar, OBRIGATORIOS, LIMITE_COMENTARIO, agregarPainel, agregarMetas, agregarDesdobramento, diasUteisEntre, ESTADOS, validarConfiguracao, somaPesosPorNivel, unidadesAtivas, ABAS_CONFIG, GRUPOS, dataValida, filtrarEventos, TIPOS_EVENTO, SECOES_LOG, PERIODOS };

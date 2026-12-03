@@ -10,6 +10,7 @@ function criarFonteExemplo({ papeisDe = (email, hoje) => ex.pendenciasExemplo(ho
     const base = ex.painelExemplo(hoje);
     // Editores de cada card (RN-12 na fila de aprovação)
     base.cards.forEach((c) => { const g = ex.goalCardExemplo(c.card, hoje); c.editores = g ? g.editores : []; });
+    base.niveisAprov = ex.configuracaoExemplo(hoje).niveisAprov.map((n) => ({ no: n.no, nome: n.nome, unidades: n.unidades, ativo: n.ativo }));
     return base;
   };
   return {

@@ -45,10 +45,12 @@ create table aip_ciclo_etapa (
   nm_etapa_en varchar(100) not null,
   dt_inicio date,
   dt_fim date,
+  cd_atividade varchar(10),
   constraint uq_aip_ciclo_etapa_ordem unique (id_ciclo, no_ordem),
   constraint uq_aip_ciclo_etapa_cd unique (id_ciclo, cd_etapa),
   constraint ck_aip_ciclo_etapa_ordem check (no_ordem between 1 and 8),
-  constraint ck_aip_ciclo_etapa_datas check (dt_inicio is null or dt_fim is null or dt_inicio < dt_fim)
+  constraint ck_aip_ciclo_etapa_datas check (dt_inicio is null or dt_fim is null or dt_inicio < dt_fim),
+  constraint ck_aip_ciclo_etapa_atividade check (cd_atividade is null or cd_atividade in ('cascata', 'proposta', 'nenhuma') or cd_atividade ~ '^nivel[1-9]$')
 );
 
 
