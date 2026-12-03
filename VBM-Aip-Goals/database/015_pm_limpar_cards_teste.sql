@@ -1,14 +1,13 @@
 /* =====================================================================================================================
    AIP Goals — LIMPEZA PARA BATERIA DE TESTES (uso manual, NÃO faz parte do deploy; rodar só no DEV).
-   Zera o cadastro e as aprovações dos Goal Cards que passam pela área aprovadora @AREA (padrão: P&CI, nível 1) em UM
-   ciclo — os que aguardam ou foram devolvidos nesse nível e os que já tiveram decisão dele (inclusive já aprovados):
+   Zera o conteúdo e as aprovações dos Goal Cards da unidade @UNIDADE (padrão: P&CI) em UM ciclo, para subir as fichas de novo:
      • apaga as versões enviadas (AIP_GOAL_CARD_VERSAO) e as decisões por nível (AIP_DECISAO_NIVEL);
-     • volta cada Goal Card para o estado inicial: Rascunho, sem edição salva, sem nível de aprovação, sem versão oficial.
-   NÃO apaga: ciclo, janelas, metas, pesos, unidades, níveis de aprovação, papéis/aprovadores nem os próprios Goal Cards
-   (as fichas continuam existindo, vazias). O histórico do Action Log é imutável (trigger) e, por padrão, fica como está.
+     • volta cada Goal Card da unidade para o estado inicial: Rascunho, sem edição salva, sem nível de aprovação, sem versão oficial.
+   NÃO apaga: as METAS e os pesos da unidade, ciclo, janelas, outras unidades, níveis de aprovação, papéis/aprovadores nem os
+   próprios Goal Cards (as fichas continuam existindo, vazias). O histórico do Action Log é imutável (trigger) e, por padrão, fica como está.
 
    Como usar:
-     1) ajuste @ANO (ciclo), @AREA (área aprovadora, como em Approval levels) e, se quiser, @UNIDADE (NULL = todas);
+     1) confira @ANO (ciclo) e @UNIDADE (nome exato da unidade, como no seletor; NULL = todas as unidades do ciclo);
      2) rode como está: com @CONFIRMAR = 0 ele só MOSTRA o que seria apagado e desfaz tudo (ensaio);
      3) conferiu? troque @CONFIRMAR para 1 e rode de novo.
    @LIMPAR_LOG = 1 também apaga os eventos do Action Log e as notificações dos cards afetados (desliga a trava de
@@ -18,30 +17,26 @@ SET NOCOUNT ON;
 SET XACT_ABORT ON;
 
 DECLARE @ANO        SMALLINT      = 2027;   -- ciclo a limpar
-DECLARE @AREA       NVARCHAR(100) = N'P&CI'; -- área aprovadora (nível de aprovação) cujas fichas serão limpas
-DECLARE @UNIDADE    NVARCHAR(100) = NULL;   -- NULL = todas as unidades; ou o nome exato (ex.: N'Salobo')
+DECLARE @UNIDADE    NVARCHAR(100) = N'P&CI'; -- unidade a limpar (nome exato); NULL = todas as unidades do ciclo
 DECLARE @CONFIRMAR  BIT           = 0;      -- 0 = ensaio (desfaz); 1 = apaga de verdade
 DECLARE @LIMPAR_LOG BIT           = 0;      -- 1 = apaga também o Action Log dos cards afetados
 
 DECLARE @ciclo INT = (SELECT ID_CICLO FROM PM.AIP_CICLO WHERE NO_ANO = @ANO);
 IF @ciclo IS NULL BEGIN RAISERROR('Ciclo %d não encontrado.', 16, 1, @ANO); RETURN; END
 
-DECLARE @nivel INT = (SELECT ID_NIVEL_APROVACAO FROM PM.AIP_NIVEL_APROVACAO WHERE ID_CICLO = @ciclo AND NM_AREA_APROVADORA = @AREA);
-IF @nivel IS NULL BEGIN RAISERROR('Área aprovadora "%s" não encontrada no ciclo %d.', 16, 1, @AREA, @ANO); RETURN; END
+IF @UNIDADE IS NOT NULL AND NOT EXISTS (SELECT 1 FROM PM.UNIDADE_ORGANIZACIONAL WHERE NM_UNIDADE_ORGANIZACIONAL = @UNIDADE)
+BEGIN RAISERROR('Unidade "%s" não encontrada.', 16, 1, @UNIDADE); RETURN; END
 
--- Cards afetados: do ciclo, no nível da área (aguardando/devolvidos nele ou com decisão dele), e da unidade se informada
+-- Cards afetados: os do ciclo, da unidade informada (todas se NULL)
 DECLARE @cards TABLE (ID_GOAL_CARD INT PRIMARY KEY);
 INSERT @cards
 SELECT gc.ID_GOAL_CARD
 FROM PM.AIP_GOAL_CARD gc
 JOIN PM.AIP_META m ON m.ID_META = gc.ID_META AND m.ID_CICLO = @ciclo
 JOIN PM.UNIDADE_ORGANIZACIONAL u ON u.ID_UNIDADE_ORGANIZACIONAL = gc.ID_SITE
-WHERE (@UNIDADE IS NULL OR u.NM_UNIDADE_ORGANIZACIONAL = @UNIDADE)
-  AND (gc.ID_NIVEL_APROVACAO = @nivel
-       OR EXISTS (SELECT 1 FROM PM.AIP_GOAL_CARD_VERSAO v JOIN PM.AIP_DECISAO_NIVEL d ON d.ID_VERSAO = v.ID_VERSAO
-                  WHERE v.ID_GOAL_CARD = gc.ID_GOAL_CARD AND d.ID_NIVEL_APROVACAO = @nivel));
+WHERE @UNIDADE IS NULL OR u.NM_UNIDADE_ORGANIZACIONAL = @UNIDADE;
 
-PRINT CONCAT('Ciclo ', @ANO, ' · área: ', @AREA, ' · unidade: ', COALESCE(@UNIDADE, 'todas'));
+PRINT CONCAT('Ciclo ', @ANO, ' · unidade: ', COALESCE(@UNIDADE, 'todas'));
 SELECT 'Goal Cards afetados' AS ITEM, COUNT(*) AS QTDE FROM @cards
 UNION ALL SELECT 'Versões enviadas a apagar', COUNT(*) FROM PM.AIP_GOAL_CARD_VERSAO v JOIN @cards c ON c.ID_GOAL_CARD = v.ID_GOAL_CARD
 UNION ALL SELECT 'Decisões por nível a apagar', COUNT(*) FROM PM.AIP_DECISAO_NIVEL d JOIN PM.AIP_GOAL_CARD_VERSAO v ON v.ID_VERSAO = d.ID_VERSAO JOIN @cards c ON c.ID_GOAL_CARD = v.ID_GOAL_CARD
