@@ -62,6 +62,11 @@ function bancoSimulado(papeis = [{ TP_GRUPO: 'ADMIN', NM_SITE: null }]) {
     if (/FROM PM\.AIP_EVENTO_LOG e/.test(sql)) return rs([{ ID_EVENTO: 9, TP_EVENTO: 'SUBMISSAO', DT_EVENTO: new Date('2026-11-18T12:00:00Z'), CD_MATRICULA: 'C2', TP_GRUPO: 'CONTRIBUIDOR', CD_SECAO: null, DS_COMENTARIO: 'resubmeteu como v2', CD_GOAL_CARD: 'GC-SAL-01', NO_META: 1, NM_TITULO: 'BU Working Capital', NM_SITE: 'Salobo' },
       { ID_EVENTO: 1, TP_EVENTO: 'CICLO_ABERTO', DT_EVENTO: new Date('2026-11-02T12:00:00Z'), CD_MATRICULA: 'C1', TP_GRUPO: 'ADMIN', CD_SECAO: 'ciclo', DS_COMENTARIO: 'abriu', DS_DEPOIS: 'Aberto' }]);
     if (/FROM PM\.AIP_CICLO_ETAPA WHERE ID_CICLO = @ciclo ORDER BY NO_ORDEM/.test(sql)) return rs(ETAPAS);
+    // Fluxo de aprovação (D-74): um card com v1 devolvida no nível 1 e v2 aprovada no nível 1
+    if (/SELECT NO_NIVEL, NM_AREA_APROVADORA, DS_NIVEIS_UNIDADE FROM/.test(sql)) return rs([{ NO_NIVEL: 1, NM_AREA_APROVADORA: 'Área reguladora das metas', DS_NIVEIS_UNIDADE: null }]);
+    if (/SELECT gc\.CD_GOAL_CARD, v\.NO_VERSAO, v\.TP_MOTIVO/.test(sql)) return rs([{ CD_GOAL_CARD: 'GC-SAL-01', NO_VERSAO: 1, TP_MOTIVO: 'SUBMISSAO', DT_VERSAO: new Date('2026-11-10T12:00:00Z'), CD_MATRICULA_AUTOR: 'C2' }, { CD_GOAL_CARD: 'GC-SAL-01', NO_VERSAO: 2, TP_MOTIVO: 'RESUBMISSAO', DT_VERSAO: new Date('2026-11-18T12:00:00Z'), CD_MATRICULA_AUTOR: 'C2' }]);
+    if (/FROM PM\.AIP_DECISAO_NIVEL d JOIN PM\.AIP_GOAL_CARD_VERSAO v/.test(sql)) return rs([{ CD_GOAL_CARD: 'GC-SAL-01', NO_VERSAO: 1, NO_NIVEL: 1, NM_AREA_APROVADORA: 'Área reguladora das metas', TP_DECISAO: 'DEVOLVIDO', DT_DECISAO: new Date('2026-11-12T12:00:00Z'), CD_MATRICULA_DECISAO: 'C1', DS_COMENTARIO_DECISAO: 'Ajustar a fórmula' }]);
+    if (/TP_EVENTO = 'RASCUNHO' GROUP BY/.test(sql)) return rs([{ CD_GOAL_CARD: 'GC-SAL-01', DT_PRIMEIRO: new Date('2026-11-09T12:00:00Z'), DT_ULTIMO: new Date('2026-11-17T12:00:00Z') }]);
     if (/AS C, \(SELECT MAX\(ID_EVENTO\)/.test(sql)) return rs([{ C: '2026-12-02T10:00:00', E: 77, P: 3, T: 40 }]);
     // Exceção por meta (D-62): cards da meta 1 em Salobo (com texto próprio) e em VNL
     if (/SELECT gc\.ID_GOAL_CARD, gc\.ID_SITE, gc\.DS_EXCECAO, m\.NO_META/.test(sql)) return rs([{ ID_GOAL_CARD: 2, ID_SITE: 11, DS_EXCECAO: 'Só nesta meta', NO_META: 1, NM_TITULO: 'BU Working Capital' }, { ID_GOAL_CARD: 5, ID_SITE: 12, DS_EXCECAO: null, NO_META: 1, NM_TITULO: 'BU Working Capital' }]);
@@ -322,4 +327,13 @@ test('banco: níveis de aprovação por ciclo (D-53) — leitura, gravação e d
 test('banco: marca do que mudou para atualizar as telas dos outros usuários (D-68)', async () => {
   const { fonte } = bancoSimulado();
   assert.strictEqual(await fonte.sinal(), '2026-12-02T10:00:00|77|3|40');
+});
+
+test('banco: dados do fluxo de aprovação — níveis, versões, decisões por nível e rascunhos (D-74)', async () => {
+  const { fonte } = bancoSimulado();
+  const f = await fonte.fluxoAprovacao(HOJE);
+  assert.deepStrictEqual(f.niveis.map((n) => [n.no, n.nome]), [[1, 'Área reguladora das metas']]);
+  assert.deepStrictEqual(f.versoes.map((v) => [v.card, v.no, v.motivo]), [['GC-SAL-01', 1, 'submissao'], ['GC-SAL-01', 2, 'resubmissao']]);
+  assert.deepStrictEqual(f.decisoes.map((d) => [d.versao, d.nivel.no, d.decisao, d.comentario]), [[1, 1, 'devolvido', 'Ajustar a fórmula']]);
+  assert.strictEqual(f.rascunhos[0].card, 'GC-SAL-01');
 });

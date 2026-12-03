@@ -21,6 +21,15 @@ function criarFonteExemplo({ papeisDe = (email, hoje) => ex.pendenciasExemplo(ho
     goalCard: async (codigo, hoje) => ex.goalCardExemplo(codigo, hoje),
     versoes: async (codigo, hoje) => ex.versoesExemplo(codigo, hoje),
     actionLog: async (hoje) => ex.actionLogExemplo(hoje),
+    // Fluxo de aprovação (exemplo): um nível; cards enviados ganham a versão, e os aprovados a decisão
+    fluxoAprovacao: async (hoje) => {
+      const base = painel(hoje), iso = (d) => `${d}T10:00:00`;
+      const env = base.cards.filter((c) => c.estado !== 'rascunho' && !c.consolidado);
+      return { niveis: [{ no: 1, nome: 'Grupo de aprovação', unidades: null }],
+        versoes: env.map((c) => ({ card: c.card, no: c.versao || 1, motivo: 'submissao', quando: iso(c.desde), quem: c.contribuidor || '' })),
+        decisoes: env.filter((c) => c.estado === 'aprovado' || c.estado === 'em_revisao').map((c) => ({ card: c.card, versao: c.versao || 1, nivel: { no: 1, nome: 'Grupo de aprovação' }, decisao: c.estado === 'aprovado' ? 'aprovado' : 'devolvido', quando: iso(c.desde), quem: 'Gabriela Lima', comentario: c.estado === 'aprovado' ? '' : 'Ajustar a régua' })),
+        rascunhos: [] };
+    },
     configuracao: async (hoje) => ex.configuracaoExemplo(hoje),
     salvarRascunho: async () => ({ simulado: true }),
     submeter: async (card) => ({ simulado: true, estado: 'em_aprovacao', versao: (card.versao || 0) + 1 }),
