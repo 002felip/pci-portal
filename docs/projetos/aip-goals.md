@@ -370,6 +370,9 @@ NODE_ENV=development AIPGOALS_EMAIL_LOCAL=voce@vale.com AIPGOALS_AZURE_SQL_DATAB
   tamanho mínimo.
 - **Action Log diz o que mudou (03/12/2026):** a submissão grava no evento as seções alteradas em relação à versão
   anterior (`DS_ANTES`/`DS_DEPOIS`), e a tela mostra "v2 → v3 · Objetivo, Régua" com os nomes das seções.
+- **Números com separador de milhar nos campos (03/12/2026):** a régua do Goal Card (mínimo, meta, excepcional)
+  usa `type="text"` com `inputmode="decimal"`, não `type="number"` — o campo nativo recusa "2.000". Em foco mostra
+  o número cru, para digitar; ao sair, formata no padrão das Configurações. O valor gravado é sempre o cru.
 - **Aprovar em massa (D-76):** a T14 ganhou o bloco de aprovação em lote, no desenho do bloco de Exceptions. Só aprova;
   devolver segue card a card. Sem mudança de banco: grava as mesmas linhas da decisão individual, em conjunto
   (`POST /aprovacoes/em-massa` → `aprovarEmLote`, lotes de 50 por transação, UPDATEs e INSERTs em bloco).
