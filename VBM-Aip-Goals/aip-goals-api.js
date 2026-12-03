@@ -194,7 +194,14 @@ function direcionadoA(card, papeis) {
   if (papeis.some((p) => p.papel === 'admin' || p.papel === 'pci_coo')) return true;
   const n = card.nivelAprov;
   if (!n) return ehAprovador(papeis);
-  return papeis.some((p) => p.papel === 'aprovador' && (p.nivel == null || p.nivel === n.id) && (p.unidade == null || p.unidade === card.bu.sigla));
+  // Quem aprova vê SÓ a fila do próprio nível (03/12/2026): tendo um papel de
+  // aprovação com nível cadastrado, é ele que vale — um papel sem nível (de
+  // cadastro antigo) não abre a fila dos outros níveis. Sem nenhum papel com
+  // nível, continua valendo o papel solto, senão a pessoa ficaria sem fila.
+  const meus = papeis.filter((p) => p.papel === 'aprovador');
+  const comNivel = meus.filter((p) => p.nivel != null);
+  const valem = comNivel.length ? comNivel : meus;
+  return valem.some((p) => (p.nivel == null || p.nivel === n.id) && (p.unidade == null || p.unidade === card.bu.sigla));
 }
 // Só o ponto focal da unidade edita e submete (D-71); aprovadores e administrador não editam fichas: aprovam, devolvem, comentam e (administrador) reabrem
 const podeEditar = (papeis, sigla) => contribuidorDe(papeis, sigla);
@@ -239,13 +246,18 @@ function camposObrigatorios(secoes) {
   return OBRIGATORIOS.map((id) => ({ id, ok: ok[id] }));
 }
 
-// Decisão do grupo de aprovação (nível único, D-09): Devolver exige comentário e uma seção Ajustar (RN-08); Negar, justificativa (RN-09).
+// Decisão do grupo de aprovação (D-09): Devolver exige ao menos uma seção marcada para Ajustar, com o comentário de cada uma (RN-08).
+// O comentário geral do rodapé é opcional desde 03/12/2026; se vier, vale o tamanho mínimo.
 function validarDecisao({ decisao, comentario, revisao, ajustes } = {}) {
   const erros = [];
   const marcadas = Object.keys(revisao || {}).filter((k) => revisao[k] === 'ajustar');
   if (!['aprovar', 'devolver'].includes(decisao)) erros.push('decisao');
   const txt = String(comentario || '').trim();
-  if (decisao === 'devolver' && txt.length < LIMITE_COMENTARIO) erros.push('comentario');
+  // O comentário geral do rodapé é OPCIONAL ao devolver (03/12/2026): quem
+  // devolve já escreve o que precisa ser ajustado em cada seção marcada, e
+  // exigir o texto de novo no rodapé só repetia o trabalho. Quando vier, ainda
+  // precisa dizer alguma coisa — texto de uma ou duas letras não é comentário.
+  if (decisao === 'devolver' && txt && txt.length < LIMITE_COMENTARIO) erros.push('comentario');
   if (decisao === 'devolver' && !marcadas.length) erros.push('secaoAjustar');
   // Cada item marcado para ajuste exige o seu comentário; aprovar não combina com item marcado para ajuste
   if (decisao === 'devolver' && marcadas.some((k) => !String((ajustes || {})[k] || '').trim())) erros.push('ajusteSemComentario');

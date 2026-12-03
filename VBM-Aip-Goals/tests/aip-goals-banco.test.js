@@ -73,7 +73,9 @@ function bancoSimulado(papeis = [{ TP_GRUPO: 'ADMIN', NM_SITE: null }]) {
     if (/SELECT gc\.ID_GOAL_CARD, gc\.ID_SITE, gc\.DS_EXCECAO, m\.NO_META/.test(sql)) return rs([{ ID_GOAL_CARD: 2, ID_SITE: 11, DS_EXCECAO: 'Só nesta meta', NO_META: 1, NM_TITULO: 'BU Working Capital' }, { ID_GOAL_CARD: 5, ID_SITE: 12, DS_EXCECAO: null, NO_META: 1, NM_TITULO: 'BU Working Capital' }]);
     // Níveis de aprovação do ciclo (D-53): um único nível, a Área reguladora das metas
     if (/SELECT na\.\*, \(SELECT COUNT/.test(sql)) return rs([{ ID_NIVEL_APROVACAO: 1, NO_NIVEL: 1, NM_AREA_APROVADORA: 'Área reguladora das metas', DS_NIVEIS_UNIDADE: null, SG_ATIVO: 'S', APROVADORES: 1, AGUARDANDO: 1, DECISOES: 0 }]);
-    if (/SELECT na\.ID_NIVEL_APROVACAO, na\.NO_NIVEL, na\.NM_AREA_APROVADORA, d\.TP_DECISAO/.test(sql)) return rs([{ ID_NIVEL_APROVACAO: 1, NO_NIVEL: 1, NM_AREA_APROVADORA: 'Área reguladora das metas', TP_DECISAO: null }]);
+    if (/SELECT na\.ID_NIVEL_APROVACAO, na\.NO_NIVEL, na\.NM_AREA_APROVADORA, et\./.test(sql)) return rs([{ ID_NIVEL_APROVACAO: 1, NO_NIVEL: 1, NM_AREA_APROVADORA: 'Área reguladora das metas', ID_CICLO_ETAPA: 3, NO_ORDEM_ET: 3, NM_ETAPA: '1st Approval | P&CI and COO', DT_INICIO_ET: new Date('2026-12-07T00:00:00Z'), DT_FIM_ET: new Date('2026-12-15T00:00:00Z'), TP_DECISAO: null }]);
+    // Versão anterior, para o evento de submissão dizer o que mudou (03/12/2026)
+    if (/SELECT TOP \(1\) DS_CAMPOS FROM PM\.AIP_GOAL_CARD_VERSAO/.test(sql)) return rs([{ DS_CAMPOS: JSON.stringify({ objective: 'antigo', formula: 'f' }) }]);
     if (/SELECT TOP \(1\) na\.ID_NIVEL_APROVACAO FROM/.test(sql)) return rs([{ ID_NIVEL_APROVACAO: 1 }]);
     if (/SELECT TOP \(1\) na\.ID_NIVEL_APROVACAO, na\.NM_AREA_APROVADORA/.test(sql)) return rs([]); // não há nível seguinte: a aprovação é final
     if (/SELECT ID_NIVEL_APROVACAO, NO_NIVEL FROM PM\.AIP_NIVEL_APROVACAO WHERE ID_CICLO/.test(sql)) return rs([{ ID_NIVEL_APROVACAO: 1, NO_NIVEL: 1 }]);
