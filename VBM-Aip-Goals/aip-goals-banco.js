@@ -416,6 +416,14 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
   }
 
   // ── Action Log (T07) ──
+  // Papel mostrado (D-77): administrador só quando a ação usa o privilégio de administrador. Rascunho e envio são do ponto focal e
+  // decisão é do grupo de aprovação; registros antigos gravados como ADMIN nesses tipos (a pessoa tinha os dois papéis) são corrigidos na leitura.
+  const papelDoEvento = (e) => {
+    if (!e.TP_GRUPO) return 'leitor';
+    if (e.TP_GRUPO === 'ADMIN' && ['RASCUNHO', 'SUBMISSAO'].includes(e.TP_EVENTO)) return 'contribuidor';
+    if (e.TP_GRUPO === 'ADMIN' && e.TP_EVENTO === 'DECISAO') return 'aprovador';
+    return PAPEL_DE[e.TP_GRUPO];
+  };
   async function actionLog(hoje) {
     const cc = await cicloCompleto(hoje);
     if (!cc) return null;
@@ -431,7 +439,7 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
     const eventos = r.recordset.map((e) => {
       const v = /v(\d+)/.exec(e.DS_COMENTARIO || '');
       return { id: `EV-${String(e.ID_EVENTO).padStart(4, '0')}`, tipo: tipo(e.TP_EVENTO), quando: isoHora(e.DT_EVENTO), quem: nomeDe(nomes, e.CD_MATRICULA),
-        papel: e.TP_GRUPO ? PAPEL_DE[e.TP_GRUPO] : 'leitor', bu: e.NM_SITE ? String(e.NM_SITE).trim() : null,
+        papel: papelDoEvento(e), bu: e.NM_SITE ? String(e.NM_SITE).trim() : null,
         meta: e.NO_META != null ? { numero: e.NO_META, titulo: e.NO_META === 0 ? TITULO_RESULTADO : e.NM_TITULO } : null,
         card: e.CD_GOAL_CARD || null, secao: e.CD_SECAO || null, versao: (e.TP_EVENTO === 'SUBMISSAO' || e.TP_EVENTO === 'DECISAO') && v ? Number(v[1]) : null,
         detalhe: e.DS_COMENTARIO || '', antes: e.DS_ANTES, depois: e.DS_DEPOIS,
@@ -532,7 +540,15 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
       com: P.nv(e.comentario == null ? null : String(e.comentario).slice(0, 4000)), pai: P.int(e.pai || null), antes: P.max(e.antes == null ? null : e.antes), depois: P.max(e.depois == null ? null : e.depois) });
     return r.recordset[0].ID;
   }
-  const grupoDoUsuario = (papeis) => (papeis.some((p) => p.papel === 'admin') ? 'ADMIN' : papeis.some((p) => p.papel === 'aprovador') ? 'APROVACAO' : papeis.some((p) => p.papel === 'contribuidor') ? 'CONTRIBUIDOR' : null);
+  // Grupo com que a pessoa agiu (D-77): o privilégio realmente usado na ação, não o "maior" que ela tem.
+  // 'editar' (rascunho, envio) → ponto focal; 'decidir' → aprovação; sem ação (comentário, acesso negado) → aprovação, ponto focal e, por último, administrador.
+  // Reabrir card e configurar o ciclo usam 'ADMIN' direto.
+  const grupoDoUsuario = (papeis, acao) => {
+    const tem = (...rs) => papeis.some((p) => rs.includes(p.papel));
+    const g = { admin: tem('admin') && 'ADMIN', aprov: tem('aprovador', 'pci_coo') && 'APROVACAO', contrib: tem('contribuidor') && 'CONTRIBUIDOR' };
+    const ordem = acao === 'editar' ? ['contrib', 'aprov', 'admin'] : acao === 'admin' ? ['admin', 'aprov', 'contrib'] : ['aprov', 'contrib', 'admin'];
+    return ordem.map((k) => g[k]).find(Boolean) || null;
+  };
   const conflito = (msg) => Object.assign(new Error(msg), { status: 409, codigo: 'ESTADO' });
 
   // Só conta como edição o que o usuário escreve (D-52): ficha toda vazia não vira rascunho
@@ -543,7 +559,7 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
       WHERE ID_GOAL_CARD = @id AND TP_ESTADO IN ('RASCUNHO', 'EM_REVISAO')`, { ds: P.max(temEdicao(secoes) ? JSON.stringify(secoes) : null), mat: P.vc(quem), id: P.int(card.id) });
     if (!r.rowsAffected[0]) throw conflito('O card não está em edição.');
     // Action Log (D-69): cada vez que o ponto focal salva a ficha como rascunho
-    await evento(runQuery, { ciclo: card.idCiclo, tipo: 'RASCUNHO', quem, grupo: grupoDoUsuario((ctx && ctx.papeis) || []), card: card.id,
+    await evento(runQuery, { ciclo: card.idCiclo, tipo: 'RASCUNHO', quem, grupo: grupoDoUsuario((ctx && ctx.papeis) || [], 'editar'), card: card.id,
       comentario: temEdicao(secoes) ? 'salvou o rascunho' : 'limpou o rascunho (ficha vazia)' });
   }
   async function submeter(card, secoes, ctx) {
@@ -571,7 +587,7 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
       // o Action Log poder dizer mais do que "resubmeteu como vN".
       const ant = n > 1 ? await q('SELECT TOP (1) DS_CAMPOS FROM PM.AIP_GOAL_CARD_VERSAO WHERE ID_GOAL_CARD = @id AND NO_VERSAO < @n ORDER BY NO_VERSAO DESC', { id: P.int(card.id), n: P.sm(n) }) : null;
       const mudou = secoesQueMudaram(ant && ant.recordset[0] ? json(ant.recordset[0].DS_CAMPOS, {}) : null, secoes);
-      await evento(q, { ciclo: card.idCiclo, tipo: 'SUBMISSAO', quem: ctx.quem, grupo: grupoDoUsuario(ctx.papeis), card: card.id,
+      await evento(q, { ciclo: card.idCiclo, tipo: 'SUBMISSAO', quem: ctx.quem, grupo: grupoDoUsuario(ctx.papeis, 'editar'), card: card.id,
         comentario: corr ? `corrigiu e reenviou como v${n}, antes da decisão do 1º nível` : n > 1 ? `resubmeteu como v${n}` : 'submeteu a v1',
         antes: n > 1 ? `v${n - 1}` : null, depois: mudou.length ? `v${n}: ${mudou.join(', ')}` : `v${n}` });
       return { estado: 'em_aprovacao', versao: n };
@@ -618,7 +634,7 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
       { estado: P.vc(!aprovar ? 'EM_REVISAO' : proximo ? 'EM_APROVACAO' : 'APROVADO'), oficial: P.sm(aprovar && !proximo ? ver.NO_VERSAO : null),
         nivel: P.int(!aprovar ? card.nivelAprov.id : proximo ? proximo.ID_NIVEL_APROVACAO : null), id: P.int(card.id) });
       if (!u.rowsAffected[0]) throw conflito('O card não está em aprovação.');
-      const grupo = grupoDoUsuario(ctx.papeis), area = card.nivelAprov.nome;
+      const grupo = grupoDoUsuario(ctx.papeis, 'decidir'), area = card.nivelAprov.nome;
       const idDec = await evento(q, { ciclo: card.idCiclo, tipo: 'DECISAO', quem: ctx.quem, grupo, card: card.id, secao: marcadas[0] || null,
         comentario: aprovar ? (proximo ? `aprovou a v${ver.NO_VERSAO} no nível ${card.nivelAprov.no} (${area}); segue para ${proximo.NM_AREA_APROVADORA}` : `aprovou a v${ver.NO_VERSAO} no nível ${card.nivelAprov.no} (${area}); versão oficial`)
           : (String(corpo.comentario || '').trim() || `devolveu a v${ver.NO_VERSAO} para ajuste no nível ${card.nivelAprov.no} (${area})`),
@@ -652,7 +668,7 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
 
   async function aprovarEmLote(cards, comentario, ctx) {
     const com = String(comentario || '').trim() || null;
-    const grupo = grupoDoUsuario(ctx.papeis);
+    const grupo = grupoDoUsuario(ctx.papeis, 'decidir');
     const aprovados = [];
     // Card sem nível de aprovação (dado antigo) é pulado aqui, antes do lote:
     // decidir() recusa um desses, e um card assim não pode derrubar os outros.
