@@ -34,12 +34,14 @@
  *   POST /goal-card/reabrir   { card }           só o administrador; card aprovado volta a Rascunho
  *   POST /goal-card/decisao   { card, decisao, comentario, revisao }   RN-06, RN-08, RN-09, RN-12 (usada pela fila de aprovação, T14)
  *   POST /goal-card/comentario { card, secao, texto }   comentário ancorado a uma seção (§7.3, RN-13); só o grupo de aprovação, na T14
+ *   POST /aprovacoes/em-massa { cards[], comentario }   aprova de uma vez os cards marcados na fila (T14);
+ *                      mesmas travas da decisão individual, card a card: o que não passa é PULADO, com o motivo
  *   GET  /configuracao · POST /configuracao/salvar { aba, dados } · POST /configuracao/ciclo { acao, ano }   T11, só admin
  *   GET  /pessoas?q=   busca no MDM (CI.KZN_MDM_HIERARQUIA) para o autopreenchimento; só admin
  *   GET  /aprovacoes?pais=&bu=&idade=   T14 — fila do grupo de aprovação (AC-08: demais perfis, 403):
  *                      { ciclo, parametros, filtro, itens[], total }
  *                      `itens` = cards Em aprovação, os mais antigos primeiro, com a idade em dias úteis,
- *                      se é resubmissão e se o usuário pode decidir (RN-12).
+ *                      se é resubmissão, o nível da unidade e se o usuário pode decidir (RN-12).
  */
 const express = require('express');
 
@@ -198,6 +200,7 @@ function direcionadoA(card, papeis) {
 const podeEditar = (papeis, sigla) => contribuidorDe(papeis, sigla);
 const LIMITE_COMENTARIO = 10; // RN-08/RN-09 (limite definido na aplicação)
 const MAX_COMENTARIO = 2000;  // tamanho máximo de um comentário de seção
+const MAX_LOTE_APROVACAO = 200; // Goal Cards por chamada da aprovação em massa (T14)
 const SECOES_CARD = ['objective', 'formula', 'unit', 'ruler', 'area', 'evidence', 'exceptions'];
 const IDADES = ['todas', '3', '5']; // filtro de idade da T14: todas, há 3+ ou 5+ dias úteis na fila
 
@@ -209,7 +212,9 @@ function filaAprovacao(cards, filtro, hoje, podeDecidirCard, direciona) {
   const itens = pend
     .filter((c) => (!f.pais || c.bu.pais === f.pais) && (!f.bu || c.bu.sigla === f.bu))
     .map((c) => ({ card: c.card, bu: c.bu, meta: c.meta, versao: c.versao, desde: c.desde, idade: diasUteisEntre(c.desde, hoje),
-      resubmissao: (c.versao || 0) > 1, contribuidor: c.contribuidor || null, nivelAprov: c.nivelAprov || null, podeDecidir: podeDecidirCard(c) }))
+      resubmissao: (c.versao || 0) > 1, contribuidor: c.contribuidor || null, nivelAprov: c.nivelAprov || null,
+      // Nível da UNIDADE na hierarquia (4 = BU): a aprovação em massa agrupa a fila por ele, como o bloco de Exceptions
+      nivelUn: c.nivelUn || null, podeDecidir: podeDecidirCard(c) }))
     .filter((it) => it.idade >= min)
     .sort((a, b) => b.idade - a.idade || a.card.localeCompare(b.card));
   return { itens, total: pend.length };
@@ -761,6 +766,46 @@ function criarAipGoalsRouter({ dados, agora = () => new Date() } = {}) {
       const r = await dados.decidir(card, req.body, ctx);
       res.json({ ok: true, ...r });
     } catch (err) { falha(res, '/goal-card/decisao', err, 'Não foi possível registrar a decisão.'); }
+  });
+
+  // Aprovação em massa (T14): aprova de uma vez os cards marcados na fila.
+  //
+  // Só APROVAR. Devolver exige seção marcada para ajuste e o comentário de
+  // cada uma — isso é decisão card a card, na ficha.
+  //
+  // Cada card passa pelas MESMAS travas de /goal-card/decisao (estado, nível
+  // de direcionamento e RN-12). A diferença é o que acontece quando um card
+  // não passa: aqui ele é PULADO e a resposta diz por quê, em vez de derrubar
+  // o lote inteiro — numa fila de dezenas, um card decidido por outra pessoa
+  // no meio do caminho não pode anular o trabalho todo.
+  //
+  // Os cards saem de dados.painel(), a mesma fonte da fila (e já em cache):
+  // nada de uma leitura de ficha por card.
+  router.post('/aprovacoes/em-massa', express.json({ limit: '50kb' }), async (req, res) => {
+    try {
+      const ctx = await contexto(req, res); if (!ctx) return;
+      if (!ehDecisor(ctx.papeis)) return negar(res, ctx, 'Decisão restrita aos aprovadores.', 'tentou aprovar em massa sem ser aprovador');
+      const pedidos = [...new Set((Array.isArray(req.body.cards) ? req.body.cards : []).map(String))].filter((c) => /^GC-[A-Z]{2,3}-\d{2}$/.test(c));
+      if (!pedidos.length) return res.status(400).json({ error: 'Nenhum Goal Card marcado.', codigo: 'VALIDACAO', erros: ['cards'] });
+      if (pedidos.length > MAX_LOTE_APROVACAO) return res.status(400).json({ error: `São aceitos no máximo ${MAX_LOTE_APROVACAO} Goal Cards por vez.`, codigo: 'LOTE' });
+      const comentario = String(req.body.comentario || '').trim().slice(0, MAX_COMENTARIO);
+      const base = await dados.painel(ctx.hoje); if (!base) return semCiclo(res);
+      const porCodigo = new Map(base.cards.map((c) => [c.card, c]));
+
+      const aptos = [], pulados = [];
+      for (const cod of pedidos) {
+        const c = porCodigo.get(cod);
+        if (!c || c.consolidado) { pulados.push({ card: cod, motivo: 'NAO_ENCONTRADO' }); continue; }
+        if (c.estado !== 'em_aprovacao') { pulados.push({ card: cod, motivo: 'ESTADO' }); continue; }
+        if (!direcionadoA(c, ctx.papeis)) { pulados.push({ card: cod, motivo: 'NIVEL' }); continue; }
+        if (!podeDecidir({ ...c, editores: c.editores || [] }, ctx.papeis, ctx.quem)) { pulados.push({ card: cod, motivo: 'RN12' }); continue; }
+        aptos.push(c);
+      }
+      if (!aptos.length) return res.json({ ok: true, aprovados: 0, cards: [], pulados });
+
+      const r = await dados.aprovarEmLote(aptos, comentario, ctx);
+      res.json({ ok: true, aprovados: r.aprovados, cards: r.cards, pulados: pulados.concat(r.pulados || []), ...(dados.exemplo ? { simulado: true } : {}) });
+    } catch (err) { falha(res, '/aprovacoes/em-massa', err, 'Não foi possível aprovar os Goal Cards marcados.'); }
   });
 
   // Comentário ancorado a uma seção (§7.3, RN-13): feito na T14 pelo grupo de aprovação; não muda o estado do card.

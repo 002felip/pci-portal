@@ -319,6 +319,46 @@ test('T06 Versões: rascunho sem versão; versões mais recentes primeiro; ofici
   } finally { s.close(); }
 });
 
+test('POST /aprovacoes/em-massa (T14): aprova os marcados e pula o que não passa nas travas', async () => {
+  const s = await servidor(criarAipGoalsRouter({ agora: () => HOJE, papeisDe: () => [{ papel: 'aprovador', nivel: null, unidade: null }, { papel: 'contribuidor', bu: 'Salobo' }] }));
+  try {
+    const h = { 'X-Forwarded-Email': 'pessoa@vale.com' };
+    const fila = (await pedir(s, '/api/aprovacoes', h)).corpo.itens;
+    const podem = fila.filter((it) => it.podeDecidir).map((it) => it.card);
+    const naoPode = fila.filter((it) => !it.podeDecidir).map((it) => it.card); // Salobo: RN-12
+    assert.ok(podem.length && naoPode.length, 'a fila de exemplo precisa ter dos dois tipos');
+
+    // Sem identidade, 401; sem lista, 400
+    assert.strictEqual((await enviar(s, '/api/aprovacoes/em-massa', { cards: podem })).status, 401);
+    assert.strictEqual((await enviar(s, '/api/aprovacoes/em-massa', { cards: [] }, h)).status, 400);
+    // Código fora do formato não vira consulta: cai no mesmo 400 de lista vazia
+    assert.strictEqual((await enviar(s, '/api/aprovacoes/em-massa', { cards: ["GC-X'; DROP TABLE--"] }, h)).status, 400);
+
+    // O que a pessoa pode decidir é aprovado; o resto é pulado COM o motivo,
+    // em vez de derrubar o lote inteiro
+    const r = await enviar(s, '/api/aprovacoes/em-massa', { cards: podem.concat(naoPode, ['GC-ZZZ-99']), comentario: 'Alinhado em comitê' }, h);
+    assert.strictEqual(r.status, 200);
+    assert.strictEqual(r.corpo.aprovados, podem.length);
+    assert.deepStrictEqual(r.corpo.cards.map((c) => c.card).sort(), podem.slice().sort());
+    const motivos = {};
+    r.corpo.pulados.forEach((p) => { motivos[p.card] = p.motivo; });
+    naoPode.forEach((c) => assert.strictEqual(motivos[c], 'RN12'));
+    assert.strictEqual(motivos['GC-ZZZ-99'], 'NAO_ENCONTRADO');
+
+    // Teto por chamada
+    // 201 códigos DISTINTOS (a rota tira os repetidos antes de contar)
+    const muitos = [];
+    ['VNL', 'SAL', 'ONC'].forEach((p) => { for (let i = 0; i < 100 && muitos.length < 201; i++) muitos.push(`GC-${p}-${String(i).padStart(2, '0')}`); });
+    assert.strictEqual((await enviar(s, '/api/aprovacoes/em-massa', { cards: muitos }, h)).corpo.codigo, 'LOTE');
+  } finally { s.close(); }
+
+  // Quem não aprova não usa a rota (AC-08)
+  const outros = await servidor(criarAipGoalsRouter({ agora: () => HOJE, papeisDe: () => [{ papel: 'contribuidor', bu: 'Salobo' }] }));
+  try {
+    assert.strictEqual((await enviar(outros, '/api/aprovacoes/em-massa', { cards: ['GC-VNL-04'] }, { 'X-Forwarded-Email': 'contrib@vale.com' })).status, 403);
+  } finally { outros.close(); }
+});
+
 test('GET /aprovacoes (T14): só o grupo de aprovação; fila Em aprovação com filtros e RN-12', async () => {
   const s = await servidor(criarAipGoalsRouter({ agora: () => HOJE, papeisDe: () => [{ papel: 'aprovador', nivel: null, unidade: null }, { papel: 'contribuidor', bu: 'Salobo' }] }));
   try {

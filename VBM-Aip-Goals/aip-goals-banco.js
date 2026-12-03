@@ -588,6 +588,146 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
       return { estado: !aprovar ? 'em_revisao' : proximo ? 'em_aprovacao' : 'aprovado', proximoNivel: proximo ? proximo.NM_AREA_APROVADORA : null };
     });
   }
+  // ── Aprovação em massa (T14) ──
+  // Mesma decisão de decidir(), só que para vários cards de uma vez. O que
+  // muda não é a regra, é a FORMA: em vez de 4 ou 5 idas ao banco por card,
+  // cada lote faz um punhado de comandos em conjunto — a lista de cards entra
+  // por uma tabela de parâmetros (IN (...)), não por um laço.
+  //
+  // Só APROVAR entra aqui. Devolver exige seção marcada e comentário de cada
+  // uma, que é decisão card a card.
+  const LOTE_APROVACAO = 50; // cards por transação: segura o bloqueio curto
+
+  /** Lista de inteiros como parâmetros nomeados (@c0, @c1, …), para o IN.
+   *  Nunca interpolar id direto no texto do SQL, mesmo vindo de número. */
+  function listaInt(ids, prefixo) {
+    const nomes = ids.map((_, i) => `@${prefixo}${i}`);
+    const params = {};
+    ids.forEach((v, i) => { params[`${prefixo}${i}`] = P.int(v); });
+    return { sql: nomes.join(', '), params };
+  }
+
+  async function aprovarEmLote(cards, comentario, ctx) {
+    const com = String(comentario || '').trim() || null;
+    const grupo = grupoDoUsuario(ctx.papeis);
+    const aprovados = [];
+    // Card sem nível de aprovação (dado antigo) é pulado aqui, antes do lote:
+    // decidir() recusa um desses, e um card assim não pode derrubar os outros.
+    const pulados = cards.filter((c) => !c.nivelAprov).map((c) => ({ card: c.card, motivo: 'SEM_NIVEL' }));
+    const fila = cards.filter((c) => c.nivelAprov);
+    for (let i = 0; i < fila.length; i += LOTE_APROVACAO) {
+      const lote = fila.slice(i, i + LOTE_APROVACAO);
+      // eslint-disable-next-line no-await-in-loop
+      const r = await aprovarUmLote(lote, com, grupo, ctx);
+      aprovados.push(...r.aprovados);
+      pulados.push(...r.pulados);
+    }
+    return { aprovados: aprovados.length, cards: aprovados, pulados };
+  }
+
+  async function aprovarUmLote(lote, com, grupo, ctx) {
+    return transacao(async (q) => {
+      const ids = lote.map((c) => c.id);
+      const porId = new Map(lote.map((c) => [c.id, c]));
+      const pulados = [];
+
+      // 1) Última versão de cada card, numa consulta só
+      const lv = listaInt(ids, 'c');
+      const vs = await q(`SELECT v.ID_GOAL_CARD, v.ID_VERSAO, v.NO_VERSAO, v.TP_DECISAO
+        FROM PM.AIP_GOAL_CARD_VERSAO v
+        JOIN (SELECT ID_GOAL_CARD, MAX(NO_VERSAO) AS NO FROM PM.AIP_GOAL_CARD_VERSAO
+               WHERE ID_GOAL_CARD IN (${lv.sql}) GROUP BY ID_GOAL_CARD) u
+          ON u.ID_GOAL_CARD = v.ID_GOAL_CARD AND u.NO = v.NO_VERSAO`, lv.params);
+      const versaoDe = new Map(vs.recordset.map((v) => [v.ID_GOAL_CARD, v]));
+
+      // 2) Próximo nível ativo depois deste, por par (nível atual, nível da
+      //    unidade). São poucos pares: uma consulta por par, não por card.
+      const prox = new Map();
+      for (const chave of new Set(lote.map((c) => `${c.nivelAprov.no}|${c.nivelUn || NIVEL_BU}`))) {
+        const [no, un] = chave.split('|').map(Number);
+        // eslint-disable-next-line no-await-in-loop
+        const pr = await q(`SELECT TOP (1) na.ID_NIVEL_APROVACAO, na.NM_AREA_APROVADORA FROM PM.AIP_NIVEL_APROVACAO na
+          WHERE na.ID_CICLO = @ciclo AND na.SG_ATIVO = 'S' AND na.NO_NIVEL > @no AND ${NIVEL_APLICA('na', '@un')} ORDER BY na.NO_NIVEL`,
+        { ciclo: P.int(ctx.idCiclo), no: P.int(no), un: P.int(un) });
+        prox.set(chave, pr.recordset[0] || null);
+      }
+
+      // 3) Separa o que dá para aprovar agora. Versão já decidida por outra
+      //    pessoa entre a abertura da tela e o clique vira "pulado", não erro:
+      //    o lote inteiro não pode cair por causa de um card.
+      const aptos = [];
+      for (const c of lote) {
+        const v = versaoDe.get(c.id);
+        if (!v) { pulados.push({ card: c.card, motivo: 'SEM_VERSAO' }); continue; }
+        if (v.TP_DECISAO) { pulados.push({ card: c.card, motivo: 'JA_DECIDIDO' }); continue; }
+        aptos.push({ c, v, proximo: prox.get(`${c.nivelAprov.no}|${c.nivelUn || NIVEL_BU}`) || null });
+      }
+      if (!aptos.length) return { aprovados: [], pulados };
+
+      // 4) Decisão deste nível (D-53): uma linha por card, num INSERT só
+      const rev = JSON.stringify({ revisao: {}, ajustes: {} });
+      const valores = [], pIns = {};
+      aptos.forEach((a, i) => {
+        valores.push(`(@v${i}, @n${i}, 'APROVADO', @com, @rev, @mat)`);
+        pIns[`v${i}`] = P.int(a.v.ID_VERSAO);
+        pIns[`n${i}`] = P.int(a.c.nivelAprov.id);
+      });
+      pIns.com = P.nv(com); pIns.rev = P.max(rev); pIns.mat = P.vc(ctx.quem);
+      await q(`INSERT PM.AIP_DECISAO_NIVEL (ID_VERSAO, ID_NIVEL_APROVACAO, TP_DECISAO, DS_COMENTARIO_DECISAO, DS_REVISAO_SECOES, CD_MATRICULA_DECISAO)
+        VALUES ${valores.join(', ')}`, pIns);
+
+      // 5) Quem fecha a versão (último nível) e quem segue para o próximo
+      const finais = aptos.filter((a) => !a.proximo);
+      if (finais.length) {
+        const lf = listaInt(finais.map((a) => a.v.ID_VERSAO), 'v');
+        // O WHERE TP_DECISAO IS NULL é a mesma trava de decidir(): se alguém
+        // decidiu no meio do caminho, a linha não casa e nada é sobrescrito.
+        const d = await q(`UPDATE PM.AIP_GOAL_CARD_VERSAO SET TP_DECISAO = 'APROVADO', DS_COMENTARIO_DECISAO = @com,
+            DS_REVISAO_SECOES = @rev, DT_DECISAO = SYSDATETIME(), CD_MATRICULA_DECISAO = @mat
+          WHERE ID_VERSAO IN (${lf.sql}) AND TP_DECISAO IS NULL`,
+        { ...lf.params, com: P.nv(com), rev: P.max(rev), mat: P.vc(ctx.quem) });
+        if (d.rowsAffected[0] !== finais.length) throw conflito('Uma das versões foi decidida por outra pessoa. Atualize a fila e tente de novo.');
+        // Versão oficial = a que foi aprovada; como o número varia por card,
+        // sai do próprio registro (JOIN), sem um UPDATE por card.
+        const lc = listaInt(finais.map((a) => a.c.id), 'g');
+        const u = await q(`UPDATE g SET g.TP_ESTADO = 'APROVADO', g.NO_VERSAO_OFICIAL = v.NO_VERSAO, g.ID_NIVEL_APROVACAO = NULL, g.DT_ATUALIZACAO = SYSDATETIME()
+          FROM PM.AIP_GOAL_CARD g JOIN PM.AIP_GOAL_CARD_VERSAO v ON v.ID_GOAL_CARD = g.ID_GOAL_CARD AND v.TP_DECISAO = 'APROVADO'
+            AND v.NO_VERSAO = (SELECT MAX(NO_VERSAO) FROM PM.AIP_GOAL_CARD_VERSAO x WHERE x.ID_GOAL_CARD = g.ID_GOAL_CARD)
+          WHERE g.ID_GOAL_CARD IN (${lc.sql}) AND g.TP_ESTADO = 'EM_APROVACAO'`, lc.params);
+        if (u.rowsAffected[0] !== finais.length) throw conflito('Um dos cards saiu da aprovação. Atualize a fila e tente de novo.');
+      }
+      // Os que seguem: um UPDATE por nível de destino (são poucos)
+      for (const idNivel of new Set(aptos.filter((a) => a.proximo).map((a) => a.proximo.ID_NIVEL_APROVACAO))) {
+        const doNivel = aptos.filter((a) => a.proximo && a.proximo.ID_NIVEL_APROVACAO === idNivel);
+        const ln = listaInt(doNivel.map((a) => a.c.id), 'g');
+        // eslint-disable-next-line no-await-in-loop
+        const u = await q(`UPDATE PM.AIP_GOAL_CARD SET ID_NIVEL_APROVACAO = @nivel, DT_ATUALIZACAO = SYSDATETIME()
+          WHERE ID_GOAL_CARD IN (${ln.sql}) AND TP_ESTADO = 'EM_APROVACAO'`, { ...ln.params, nivel: P.int(idNivel) });
+        if (u.rowsAffected[0] !== doNivel.length) throw conflito('Um dos cards saiu da aprovação. Atualize a fila e tente de novo.');
+      }
+
+      // 6) Action Log: uma linha por card, num INSERT só. Aqui não se usa o
+      //    evento() porque ele devolve o ID de uma linha — e nada aqui precisa
+      //    do ID (aprovar não gera comentário de seção).
+      const ev = [], pEv = { ciclo: P.int(ctx.idCiclo), mat: P.vc(ctx.quem), grupo: P.vc(grupo || null) };
+      aptos.forEach((a, i) => {
+        const area = a.c.nivelAprov.nome;
+        const texto = a.proximo
+          ? `aprovou a v${a.v.NO_VERSAO} no nível ${a.c.nivelAprov.no} (${area}); segue para ${a.proximo.NM_AREA_APROVADORA}`
+          : `aprovou a v${a.v.NO_VERSAO} no nível ${a.c.nivelAprov.no} (${area}); versão oficial`;
+        ev.push(`(@ciclo, 'DECISAO', @mat, @grupo, @k${i}, NULL, @t${i}, NULL, @a${i}, @d${i})`);
+        pEv[`k${i}`] = P.int(a.c.id);
+        pEv[`t${i}`] = P.nv(`${texto}${com ? ' — ' + com : ''}`.slice(0, 4000));
+        pEv[`a${i}`] = P.max('Em aprovação');
+        pEv[`d${i}`] = P.max(a.proximo ? 'Em aprovação' : 'Aprovado');
+      });
+      await q(`INSERT PM.AIP_EVENTO_LOG (ID_CICLO, TP_EVENTO, CD_MATRICULA, TP_GRUPO, ID_GOAL_CARD, CD_SECAO, DS_COMENTARIO, ID_EVENTO_PAI, DS_ANTES, DS_DEPOIS)
+        VALUES ${ev.join(', ')}`, pEv);
+
+      return { aprovados: aptos.map((a) => ({ card: a.c.card, estado: a.proximo ? 'em_aprovacao' : 'aprovado', proximoNivel: a.proximo ? a.proximo.NM_AREA_APROVADORA : null })), pulados };
+    });
+  }
+
   async function comentar(card, secao, texto, ctx) {
     const id = await transacao((q) => evento(q, { ciclo: card.idCiclo, tipo: 'COMENTARIO', quem: ctx.quem, grupo: grupoDoUsuario(ctx.papeis), card: card.id, secao, comentario: texto }));
     return { id: `EV-${id}`, secao, autor: ctx.nome, papel: 'aprovador', quando: isoDia(new Date()), texto, respostas: [] };
@@ -959,7 +1099,7 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
     },
     contexto, ciclo: async (hoje) => { const cc = await cicloCompleto(hoje); return cc ? cc.ciclo : null; },
     painel, desdobramento, goalCard, versoes, actionLog, configuracao,
-    buscarPessoas, hierarquiaMdm, salvarRascunho, submeter, reabrir, decidir, comentar, registrarNegado, salvarConfiguracao, acaoCiclo,
+    buscarPessoas, hierarquiaMdm, salvarRascunho, submeter, reabrir, decidir, aprovarEmLote, comentar, registrarNegado, salvarConfiguracao, acaoCiclo,
     _sql: { SQL_CARDS }, // exposto para o teste de sintaxe
   };
 }

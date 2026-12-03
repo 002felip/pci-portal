@@ -174,6 +174,14 @@ demais perfis o item não aparece no menu e a API responde 403 (a tela mostra a 
 
 - **Topo** no padrão do Action Log (título "Aprovações", atualizar e tela cheia); **filtros** País › BU (`.unit`) e
   tempo na fila (qualquer, 3+ ou 5+ dias úteis), na URL.
+- **Aprovar em massa** (D-76), acima da fila, no mesmo desenho do bloco de Exceptions da Administração (reaproveita as
+  classes `.cf-*`): nível da unidade (CEO › COO › Business Unit…, só quando a fila tem mais de um), caixas por unidade
+  com a contagem e "Marcar todos", "Aplicar a: todas as metas da unidade na fila / só as metas marcadas" (a lista de
+  metas é vertical, uma por linha, com número e título) e um comentário opcional que vale para todos. Só **aprovar**:
+  devolver exige seção marcada e comentário de cada uma, e continua card a card. O bloco só mostra o que a pessoa pode
+  decidir (RN-12 e nível de direcionamento) e some quando não há nada. Confirmação antes de enviar, com a contagem por
+  unidade. Rota `POST /aprovacoes/em-massa` (até 200 por chamada); a resposta diz quantos foram aprovados e quais foram
+  **pulados**, com o motivo — card decidido por outra pessoa entre a abertura da tela e o clique não derruba o lote.
 - **Fila** à esquerda, fixa ao rolar: as fichas Em aprovação, das mais antigas para as mais novas, com BU, código,
   meta, versão, ponto focal, data de entrada e idade em dias úteis (âmbar a partir do limite `diasParado`); etiqueta
   "Resubmissão" (v2+) e "Você editou" quando o usuário editou ou submeteu o card (RN-12).
@@ -226,7 +234,10 @@ demais perfis o item não aparece no menu e a API responde 403 (a tela mostra a 
 - **Parâmetros:** aba descontinuada (D-22); os pontos herdados se editam em Metas e pesos.
 - **Ciclo:** barra do ciclo no cartão Identificação (lista, situação, Fechar, Reabrir e Abrir novo ciclo), resumo da jornada
   calculado das janelas, início editável em cada etapa (padrão: fim da anterior) e barra de salvar só com alterações; tela renomeada para Administração; lista de ciclos no campo Ano, um ciclo aberto por vez, Fechar, Reabrir e
-  Abrir novo ciclo; janelas desativadas em ciclo fechado. Abrir novo ciclo: pop-up só com o ano (maior que o atual e sem ciclo); o ciclo nasce com a estrutura do anterior e janelas em branco, escolhidas na aba, com datas só no ano atual ou no seguinte (calendário limitado e validação na tela e no servidor, D-35). O calendário abre com um clique (D-32).
+  Abrir novo ciclo; janelas desativadas em ciclo fechado. Na linha de cada etapa, **De** e **até** formam um par
+  (vão de 0,65rem entre eles) e a **Atividade** vem depois de um vão maior (1,75rem), para o período não se
+  confundir com ela; os três campos têm a mesma altura e as datas, largura fixa, então as colunas das etapas
+  ficam alinhadas uma embaixo da outra. Abrir novo ciclo: pop-up só com o ano (maior que o atual e sem ciclo); o ciclo nasce com a estrutura do anterior e janelas em branco, escolhidas na aba, com datas só no ano atual ou no seguinte (calendário limitado e validação na tela e no servidor, D-35). O calendário abre com um clique (D-32).
 - **Grupos:** seções por grupo e BU com cards de pessoa e popup Novo usuário com busca no diretório (MDM).
 - **Unidades organizacionais (D-40):** a aba Business Units virou Unidades organizacionais: estrutura (Presidente › CEO › COO) e as BUs (nível 4) agrupadas pelo escopo de atuação, com área e responsável do ciclo, pontos focais, metas, pontos, cards e "No AIP". Pop-up de unidade: nível e unidade pai (nível acima), nome com exemplo por nível, escopo em lista fixa, área e responsável (texto) preenchidos pela busca na hierarquia N<nível> do MDM (`GET /hierarquia?nivel=&q=`) e, para BU, participa do ciclo (D-41). Goal Cards para todos os níveis (CEO, COO, BU e N5+), listados na AIP Goals (D-44). Tabela `PM.UNIDADE_ORGANIZACIONAL`; o AIP não usa mais a `IBP.SITES` nem o MDM para o diretor.
 - **Exceções por nível e por meta (D-62):** a aba Exceções tem seletor de nível (CEO, COO, BU e abaixo da BU) e a opção de aplicar o texto só a metas escolhidas; o Goal Card mostra o texto da meta ou, sem ele, o padrão da unidade. Banco: coluna `DS_EXCECAO` em `AIP_GOAL_CARD` (script `010_pm_excecao_por_meta.sql`).
@@ -346,4 +357,7 @@ NODE_ENV=development AIPGOALS_EMAIL_LOCAL=voce@vale.com AIPGOALS_AZURE_SQL_DATAB
 - **Primeira configuração:** todas as abas salvam sozinhas; Metas e pesos aceita soma incompleta (aviso da RN-16, D-31), nunca acima de 100 pts (D-33).
 - **Janelas do ciclo (D-75):** cada janela tem uma Atividade (Cascade, Proposal, Nível N de aprovação ou Nenhuma) que define a contagem da jornada; script `014` antes do deploy.
 - **Action Log (D-74):** funil "onde as fichas estão" e linha do tempo Por Goal Card / Por evento.
+- **Aprovar em massa (D-76):** a T14 ganhou o bloco de aprovação em lote, no desenho do bloco de Exceptions. Só aprova;
+  devolver segue card a card. Sem mudança de banco: grava as mesmas linhas da decisão individual, em conjunto
+  (`POST /aprovacoes/em-massa` → `aprovarEmLote`, lotes de 50 por transação, UPDATEs e INSERTs em bloco).
 - **Card na página inicial do Portal:** adicionado, logo depois do Kaizen (`index.html` da raiz, chave `portal.aipDesc`, ícone de alvo).
