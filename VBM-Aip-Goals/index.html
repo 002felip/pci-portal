@@ -1371,10 +1371,17 @@ textarea.cf-in { resize: vertical; line-height: 1.5; }
 .cf-add-etapa .ico { width: 0.9rem; height: 0.9rem; }
 .cf-jan-tit { margin: 0; font: 600 0.86rem var(--font-display); color: var(--ink-strong); }
 .cf-jan-atual { margin-left: 0.35rem; padding: 1px 0.5rem; border-radius: 999px; background: color-mix(in srgb, var(--accent-strong) 12%, transparent); color: var(--accent-strong); font: 600 0.62rem var(--font-ui); vertical-align: middle; }
-.cf-jan-datas { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.5rem 1rem; font-size: 0.76rem; color: var(--text-soft); }
+/* Uma linha com dois grupos: o PERÍODO (de/até, que andam juntos) e a
+   ATIVIDADE. O espaço entre eles é maior que o de dentro do par, senão os
+   três campos lêem como três coisas soltas e fica difícil achar o começo e
+   o fim da etapa. */
+.cf-jan-datas { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.5rem 1.75rem; font-size: 0.76rem; color: var(--text-soft); }
+.cf-jan-par { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.5rem 0.65rem; min-width: 0; }
 .cf-jan-datas label { display: flex; flex-direction: column; align-items: flex-start; gap: 0.3rem; min-width: 0; } /* padrão COO: rótulo em itálico em cima do campo */
 .cf-jan-datas label > span { font: italic 400 0.74rem var(--font-display); color: var(--text-soft); }
-.cf-jan-datas .cf-in { width: auto; min-height: 2rem; }
+/* Mesma altura do select de Atividade e largura fixa: assim as colunas das
+   quatro etapas ficam alinhadas uma embaixo da outra. */
+.cf-jan-datas .cf-in { width: 9.5rem; max-width: 100%; height: 37px; min-height: 0; box-sizing: border-box; }
 .cf-jan-de b { color: var(--text); font-weight: 600; }
 .cf-jan-atv .cf-in { width: 15rem; max-width: 100%; height: 37px; box-sizing: border-box; }
 .cf-jan-dur { margin-left: auto; align-self: flex-end; line-height: 37px; font: 500 0.72rem var(--font-ui); color: var(--text-soft); font-variant-numeric: tabular-nums; }
@@ -4423,8 +4430,12 @@ window.VBMSetup = (function () {
           (!fechado ? '<button type="button" class="dash-acao cf-jan-edit" data-et-edit="' + i + '" aria-haspopup="dialog" title="' + esc(S.t('cf.etEditar', { n: i + 1 })) + '" aria-label="' + esc(S.t('cf.etEditar', { n: i + 1 })) + '">' + ico('i-pen') + '</button>' : '') +
           (!fechado && ultima && !e.fixa ? '<button type="button" class="dash-acao cf-rem cf-jan-rem" data-et-rem="' + i + '" title="' + esc(S.t('cf.remEtapa', { n: i + 1 })) + '" aria-label="' + esc(S.t('cf.remEtapa', { n: i + 1 })) + '">' + ico('i-x') + '</button>' : '') + '</div>' +
         '<div class="cf-jan-datas">' +
-          '<label><span>' + esc(S.t('cf.de')) + '</span><input type="date" class="cf-in' + (padrao ? ' is-padrao' : '') + '" data-cf="ini" data-i="' + i + '" id="cfIni' + i + '" value="' + esc(ini || '') + '"' + cfMinMax() + dis + (erroI ? ' aria-invalid="true"' : '') + (padrao ? ' title="' + esc(S.t('cf.iniPadrao')) + '"' : '') + '></label>' +
-          '<label><span>' + esc(S.t('cf.ate')) + '</span><input type="date" class="cf-in" data-cf="fim" data-i="' + i + '" id="cfFim' + i + '" value="' + esc(e.fim || '') + '"' + cfMinMax() + dis + (erroF ? ' aria-invalid="true"' : '') + '></label>' +
+          // De e até são um par (o período da etapa): ficam juntos, e a
+          // Atividade — que é outra coisa — entra depois de um respiro maior
+          '<div class="cf-jan-par">' +
+            '<label><span>' + esc(S.t('cf.de')) + '</span><input type="date" class="cf-in' + (padrao ? ' is-padrao' : '') + '" data-cf="ini" data-i="' + i + '" id="cfIni' + i + '" value="' + esc(ini || '') + '"' + cfMinMax() + dis + (erroI ? ' aria-invalid="true"' : '') + (padrao ? ' title="' + esc(S.t('cf.iniPadrao')) + '"' : '') + '></label>' +
+            '<label><span>' + esc(S.t('cf.ate')) + '</span><input type="date" class="cf-in" data-cf="fim" data-i="' + i + '" id="cfFim' + i + '" value="' + esc(e.fim || '') + '"' + cfMinMax() + dis + (erroF ? ' aria-invalid="true"' : '') + '></label>' +
+          '</div>' +
           atvSel +
           '<span class="cf-jan-dur">' + (dur != null ? esc(S.t(dur === 1 ? 'cf.du1' : 'cf.du', { n: dur })) : '') + '</span>' +
         '</div>' + ((erroF || erroI || erroN || erroA) ? '<p class="cf-erro">' + esc(erroI || erroF || erroN || erroA) + '</p>' : '') + '</div></li>';
