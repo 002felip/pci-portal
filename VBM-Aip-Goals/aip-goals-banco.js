@@ -60,6 +60,23 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
   const NIVEL_BU = 4;
   // Nível de aprovação vale para o nível da unidade? (DS_NIVEIS_UNIDADE vazio = todos) (D-53)
   const NIVEL_APLICA = (a, un) => `(${a}.DS_NIVEIS_UNIDADE IS NULL OR ',' + ${a}.DS_NIVEIS_UNIDADE + ',' LIKE '%,' + CAST(${un} AS VARCHAR(3)) + ',%')`;
+
+  /* A JANELA do ciclo manda no fluxo de aprovação (03/12/2026).
+   *
+   * Antes, a ordem e a existência dos níveis saíam de AIP_NIVEL_APROVACAO
+   * (NO_NIVEL + SG_ATIVO). Agora saem das etapas cadastradas em
+   * Administração > Ciclo: cada etapa cuja atividade é 'nivel<N>' é a janela
+   * daquele nível. Nível sem janela não entra no fluxo, e a ordem é a das
+   * janelas (NO_ORDEM) — é o calendário do ciclo que decide quem aprova antes
+   * de quem, não a numeração do cadastro de níveis. */
+  const JUNTA_JANELA = (a) => `JOIN PM.AIP_CICLO_ETAPA et ON et.ID_CICLO = ${a}.ID_CICLO
+      AND et.CD_ATIVIDADE = 'nivel' + CAST(${a}.NO_NIVEL AS VARCHAR(2))`;
+  const CAMPOS_JANELA = 'et.ID_CICLO_ETAPA, et.NO_ORDEM AS NO_ORDEM_ET, et.NM_ETAPA, et.DT_INICIO AS DT_INICIO_ET, et.DT_FIM AS DT_FIM_ET';
+  /** Ordem da janela de um nível, para comparar "vem antes/depois". */
+  const ORDEM_DA_JANELA = `(SELECT e2.NO_ORDEM FROM PM.AIP_CICLO_ETAPA e2
+      WHERE e2.ID_CICLO = @ciclo AND e2.CD_ATIVIDADE = 'nivel' + CAST(@no AS VARCHAR(2)))`;
+  /** A janela, como a tela a mostra: Goal Card e timeline usam ela no lugar do nível. */
+  const janelaDe = (r) => (r && r.ID_CICLO_ETAPA ? { id: r.ID_CICLO_ETAPA, ordem: r.NO_ORDEM_ET, nome: String(r.NM_ETAPA || '').trim() || null, ini: isoDia(r.DT_INICIO_ET), fim: isoDia(r.DT_FIM_ET) } : null);
   const SITES = `(SELECT ID_UNIDADE_ORGANIZACIONAL AS ID_SITE, NM_UNIDADE_ORGANIZACIONAL AS NM_SITE, NM_ESCOPO_ATUACAO AS NM_PAIS,
     NO_NIVEL_HIERARQUIA, ID_UNIDADE_PAI, NM_AREA, NM_RESPONSAVEL_AREA FROM PM.UNIDADE_ORGANIZACIONAL)`;
   // Card que prende a BU no ciclo (contagem "Cards submetidos" e trava do Excluir): já submetido, de meta ativa e com peso
@@ -208,7 +225,7 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
   }
 
   // ── Goal Cards do ciclo (T02, T03, T13, T14) ──
-  const SQL_CARDS = `SELECT gc.ID_NIVEL_APROVACAO, na.NO_NIVEL AS NO_NIVEL_APROV, na.NM_AREA_APROVADORA, gc.ID_GOAL_CARD, gc.CD_GOAL_CARD, gc.TP_ESTADO, CASE WHEN gc.DS_RASCUNHO IS NULL THEN 0 ELSE 1 END AS TEM_RASCUNHO, gc.CD_MATRICULA, gc.DT_ATUALIZACAO, gc.ID_SITE,
+  const SQL_CARDS = `SELECT gc.ID_NIVEL_APROVACAO, na.NO_NIVEL AS NO_NIVEL_APROV, na.NM_AREA_APROVADORA, ${CAMPOS_JANELA}, gc.ID_GOAL_CARD, gc.CD_GOAL_CARD, gc.TP_ESTADO, CASE WHEN gc.DS_RASCUNHO IS NULL THEN 0 ELSE 1 END AS TEM_RASCUNHO, gc.CD_MATRICULA, gc.DT_ATUALIZACAO, gc.ID_SITE,
       m.NO_META, m.NM_TITULO, m.TP_META, m.TP_ORIENTACAO, m.ID_META_ORIGEM, ${NOME_SITE('s')} AS NM_SITE, s.NM_PAIS, s.NO_NIVEL_HIERARQUIA AS NO_NIVEL_UN,
       CASE WHEN m.CD_NIVEL IN ('CEO', 'COO') OR (m.NO_META = 0 AND m.CD_NIVEL <> 'BU') THEN m.VL_PESO WHEN m.NO_META = 0 THEN c.QTDE_PONTOS_HERDADOS_BU ELSE mp.VL_PESO END AS VL_PESO,
       v.NO_VERSAO, v.DT_VERSAO, v.CD_MATRICULA_AUTOR, v.DT_DECISAO
@@ -216,6 +233,7 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
     JOIN PM.AIP_META m ON m.ID_META = gc.ID_META AND m.SG_ATIVA = 'S'
     JOIN PM.AIP_CICLO c ON c.ID_CICLO = m.ID_CICLO
     LEFT JOIN PM.AIP_NIVEL_APROVACAO na ON na.ID_NIVEL_APROVACAO = gc.ID_NIVEL_APROVACAO
+    LEFT JOIN PM.AIP_CICLO_ETAPA et ON et.ID_CICLO = na.ID_CICLO AND et.CD_ATIVIDADE = 'nivel' + CAST(na.NO_NIVEL AS VARCHAR(2))
     JOIN PM.AIP_CICLO_SITE cs ON cs.ID_CICLO = c.ID_CICLO AND cs.ID_SITE = gc.ID_SITE AND cs.SG_ATIVA = 'S'
     JOIN ${SITES} s ON s.ID_SITE = gc.ID_SITE
     LEFT JOIN PM.AIP_META_PESO mp ON mp.ID_META = m.ID_META AND mp.ID_SITE = gc.ID_SITE
@@ -237,7 +255,8 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
       // Card recém-criado, ninguém mexeu na ficha (sem rascunho salvo e sem versão): a lista mostra "—" no lugar de Rascunho (D-49)
       ...(l.TP_ESTADO === 'RASCUNHO' && !l.TEM_RASCUNHO && !l.NO_VERSAO ? { semAlteracao: true } : {}),
       // Em aprovação ou devolvido: o nível em que o card aguarda ou parou (D-53)
-      estado, nivelAprov: l.ID_NIVEL_APROVACAO && (estado === 'em_aprovacao' || estado === 'em_revisao') ? { id: l.ID_NIVEL_APROVACAO, no: l.NO_NIVEL_APROV, nome: l.NM_AREA_APROVADORA } : null,
+      // A fila e as telas mostram a JANELA do ciclo, não o número do nível
+      estado, nivelAprov: l.ID_NIVEL_APROVACAO && (estado === 'em_aprovacao' || estado === 'em_revisao') ? { id: l.ID_NIVEL_APROVACAO, no: l.NO_NIVEL_APROV, nome: l.NM_AREA_APROVADORA, janela: janelaDe(l) } : null,
       nivel: estado === 'em_aprovacao' && l.ID_NIVEL_APROVACAO ? { atual: l.NO_NIVEL_APROV, nome: l.NM_AREA_APROVADORA } : null,
       versao: l.NO_VERSAO || null, desde: desdeDe(l), contribuidor: nomeDe(nomes, l.CD_MATRICULA_AUTOR || null), nivelUn: Number(l.NO_NIVEL_UN) || NIVEL_BU,
       editores: l.CD_MATRICULA_AUTOR ? [l.CD_MATRICULA_AUTOR] : [] }; // RN-12 na fila de aprovação
@@ -291,6 +310,19 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
   }
 
   // ── Goal Card (T04), Versões (T06) ──
+  /* O que mudou de uma versão para a outra (03/12/2026).
+   *
+   * O Action Log mostrava só "resubmeteu como v3", sem dizer o que, de fato,
+   * mudou. Aqui as seções das duas versões são comparadas e os nomes das que
+   * mudaram vão para DS_ANTES/DS_DEPOIS do evento — a tela lê de lá. Compara
+   * o JSON de cada seção: é o mesmo formato que a ficha grava. */
+  const CAMPOS_SECAO = ['objective', 'formula', 'unit', 'ruler', 'area', 'evidence', 'exceptions'];
+  function secoesQueMudaram(antes, depois) {
+    if (!antes) return [];
+    const igual = (a, b) => JSON.stringify(a == null ? '' : a) === JSON.stringify(b == null ? '' : b);
+    return CAMPOS_SECAO.filter((k) => !igual(antes[k], depois[k]));
+  }
+
   const secoesVazias = () => ({ objective: '', formula: '', unit: '', ruler: { min: '', meta: '', exc: '' }, area: { area: '', responsavel: '' }, evidence: '', exceptions: { padrao: '', bu: '' } });
   function mesclarSecoes(base, s) {
     const x = s || {};
@@ -318,9 +350,10 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
     const versoes = vr.recordset;
     // Fluxo de aprovação do card: níveis do ciclo que valem para o nível da unidade, com a decisão da última versão (D-53)
     const ultimaV = versoes[versoes.length - 1];
-    const fluxoR = await runQuery(`SELECT na.ID_NIVEL_APROVACAO, na.NO_NIVEL, na.NM_AREA_APROVADORA, d.TP_DECISAO, d.CD_MATRICULA_DECISAO, d.DT_DECISAO
-      FROM PM.AIP_NIVEL_APROVACAO na LEFT JOIN PM.AIP_DECISAO_NIVEL d ON d.ID_NIVEL_APROVACAO = na.ID_NIVEL_APROVACAO AND d.ID_VERSAO = @ver
-      WHERE na.ID_CICLO = @ciclo AND na.SG_ATIVO = 'S' AND ${NIVEL_APLICA('na', '@un')} ORDER BY na.NO_NIVEL`,
+    const fluxoR = await runQuery(`SELECT na.ID_NIVEL_APROVACAO, na.NO_NIVEL, na.NM_AREA_APROVADORA, ${CAMPOS_JANELA}, d.TP_DECISAO, d.CD_MATRICULA_DECISAO, d.DT_DECISAO
+      FROM PM.AIP_NIVEL_APROVACAO na ${JUNTA_JANELA('na')}
+      LEFT JOIN PM.AIP_DECISAO_NIVEL d ON d.ID_NIVEL_APROVACAO = na.ID_NIVEL_APROVACAO AND d.ID_VERSAO = @ver
+      WHERE na.ID_CICLO = @ciclo AND na.SG_ATIVO = 'S' AND ${NIVEL_APLICA('na', '@un')} ORDER BY et.NO_ORDEM`,
     { ciclo: P.int(cc.linha.ID_CICLO), ver: P.int(ultimaV ? ultimaV.ID_VERSAO : 0), un: P.int(l.NO_NIVEL_UN || NIVEL_BU) });
     const nomes = await pessoas([l.CD_MATRICULA].concat(fluxoR.recordset.map((f) => f.CD_MATRICULA_DECISAO)).concat(versoes.map((v) => v.CD_MATRICULA_AUTOR), versoes.map((v) => v.CD_MATRICULA_DECISAO), ev.recordset.map((e) => e.CD_MATRICULA)));
     return { cc, l, versoes, eventos: ev.recordset, nomes, fluxo: fluxoR.recordset };
@@ -346,8 +379,11 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
     const desde = desdeDe({ TP_ESTADO: l.TP_ESTADO, DT_VERSAO: ultima && ultima.DT_VERSAO, DT_DECISAO: ultima && ultima.DT_DECISAO, DT_ATUALIZACAO: l.DT_ATUALIZACAO });
     return {
       ciclo: cc.ciclo, card: l.CD_GOAL_CARD, id: l.ID_GOAL_CARD, idCiclo: cc.linha.ID_CICLO, cicloAberto: cc.linha.SG_STATUS === 'S', idSite: l.ID_SITE, nivelUn: Number(l.NO_NIVEL_UN) || NIVEL_BU,
-      nivelAprov: l.ID_NIVEL_APROVACAO && (estado === 'em_aprovacao' || estado === 'em_revisao') ? { id: l.ID_NIVEL_APROVACAO, no: l.NO_NIVEL_APROV, nome: l.NM_AREA_APROVADORA } : null,
-      niveisAprov: (fluxo || []).map((f) => ({ id: f.ID_NIVEL_APROVACAO, no: f.NO_NIVEL, nome: f.NM_AREA_APROVADORA, decisao: f.TP_DECISAO ? (f.TP_DECISAO === 'APROVADO' ? 'aprovado' : 'devolvido') : null,
+      // O card e a linha do tempo mostram a JANELA do ciclo (nome e datas),
+      // não o número do nível: é a etapa cadastrada em Administração > Ciclo.
+      nivelAprov: l.ID_NIVEL_APROVACAO && (estado === 'em_aprovacao' || estado === 'em_revisao')
+        ? { id: l.ID_NIVEL_APROVACAO, no: l.NO_NIVEL_APROV, nome: l.NM_AREA_APROVADORA, janela: janelaDe((fluxo || []).find((f) => f.ID_NIVEL_APROVACAO === l.ID_NIVEL_APROVACAO)) } : null,
+      niveisAprov: (fluxo || []).map((f) => ({ id: f.ID_NIVEL_APROVACAO, no: f.NO_NIVEL, nome: f.NM_AREA_APROVADORA, janela: janelaDe(f), decisao: f.TP_DECISAO ? (f.TP_DECISAO === 'APROVADO' ? 'aprovado' : 'devolvido') : null,
         quem: f.CD_MATRICULA_DECISAO ? nomeDe(nomes, f.CD_MATRICULA_DECISAO) : null, quando: f.DT_DECISAO ? isoDia(f.DT_DECISAO) : null })),
       // Recém-criado, sem nenhuma edição salva e sem versão: a linha do tempo não marca Rascunho (D-52)
       semAlteracao: l.TP_ESTADO === 'RASCUNHO' && !l.DS_RASCUNHO && !versoes.length,
@@ -519,10 +555,11 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
       // Nível em que o card entra (D-53): o primeiro nível ativo que vale para a unidade; devolvido, volta ao nível que pediu a correção
       // (ou ao primeiro nível seguinte, se aquele saiu do fluxo)
       const minNo = card.estado === 'em_revisao' && card.nivelAprov ? card.nivelAprov.no : 0;
-      const alvo = await q(`SELECT TOP (1) na.ID_NIVEL_APROVACAO FROM PM.AIP_NIVEL_APROVACAO na
-        WHERE na.ID_CICLO = @ciclo AND na.SG_ATIVO = 'S' AND na.NO_NIVEL >= @min AND ${NIVEL_APLICA('na', '@un')} ORDER BY na.NO_NIVEL`,
-      { ciclo: P.int(card.idCiclo), min: P.int(minNo), un: P.int(card.nivelUn || NIVEL_BU) });
-      if (!alvo.recordset[0]) throw conflito('Não há nível de aprovação cadastrado para esta unidade neste ciclo. Peça ao administrador (Administração › Níveis de aprovação).');
+      const alvo = await q(`SELECT TOP (1) na.ID_NIVEL_APROVACAO FROM PM.AIP_NIVEL_APROVACAO na ${JUNTA_JANELA('na')}
+        WHERE na.ID_CICLO = @ciclo AND na.SG_ATIVO = 'S' AND ${NIVEL_APLICA('na', '@un')}
+          AND (@no = 0 OR et.NO_ORDEM >= ${ORDEM_DA_JANELA}) ORDER BY et.NO_ORDEM`,
+      { ciclo: P.int(card.idCiclo), no: P.int(minNo), un: P.int(card.nivelUn || NIVEL_BU) });
+      if (!alvo.recordset[0]) throw conflito('Nenhuma janela de aprovação cadastrada para esta unidade neste ciclo. Peça ao administrador: em Administração > Ciclo, a etapa precisa ter a atividade "Nível N".');
       const u = await q(`UPDATE PM.AIP_GOAL_CARD SET TP_ESTADO = 'EM_APROVACAO', NO_VERSAO_OFICIAL = NULL, DS_RASCUNHO = NULL, ID_NIVEL_APROVACAO = @nivel, CD_MATRICULA = @mat, DT_ATUALIZACAO = SYSDATETIME()
         WHERE ID_GOAL_CARD = @id AND (TP_ESTADO IN ('RASCUNHO', 'EM_REVISAO')
           OR (@corr = 1 AND TP_ESTADO = 'EM_APROVACAO' AND (ID_NIVEL_APROVACAO = @atual OR (@atual IS NULL AND ID_NIVEL_APROVACAO IS NULL))))`,
@@ -530,7 +567,13 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
       if (!u.rowsAffected[0]) throw conflito(corr ? 'O 1º nível de aprovação acabou de analisar esta ficha: a correção não foi enviada.' : 'O card não está em edição.');
       await q(`INSERT PM.AIP_GOAL_CARD_VERSAO (ID_GOAL_CARD, NO_VERSAO, TP_MOTIVO, DS_CAMPOS, CD_MATRICULA_AUTOR) VALUES (@id, @n, @motivo, @ds, @mat)`,
         { id: P.int(card.id), n: P.sm(n), motivo: P.vc(motivo), ds: P.max(JSON.stringify(secoes)), mat: P.vc(ctx.quem) });
-      await evento(q, { ciclo: card.idCiclo, tipo: 'SUBMISSAO', quem: ctx.quem, grupo: grupoDoUsuario(ctx.papeis), card: card.id, comentario: corr ? `corrigiu e reenviou como v${n}, antes da decisão do 1º nível` : n > 1 ? `resubmeteu como v${n}` : 'submeteu a v1' });
+      // O que mudou em relação à versão anterior: vai no próprio evento, para
+      // o Action Log poder dizer mais do que "resubmeteu como vN".
+      const ant = n > 1 ? await q('SELECT TOP (1) DS_CAMPOS FROM PM.AIP_GOAL_CARD_VERSAO WHERE ID_GOAL_CARD = @id AND NO_VERSAO < @n ORDER BY NO_VERSAO DESC', { id: P.int(card.id), n: P.sm(n) }) : null;
+      const mudou = secoesQueMudaram(ant && ant.recordset[0] ? json(ant.recordset[0].DS_CAMPOS, {}) : null, secoes);
+      await evento(q, { ciclo: card.idCiclo, tipo: 'SUBMISSAO', quem: ctx.quem, grupo: grupoDoUsuario(ctx.papeis), card: card.id,
+        comentario: corr ? `corrigiu e reenviou como v${n}, antes da decisão do 1º nível` : n > 1 ? `resubmeteu como v${n}` : 'submeteu a v1',
+        antes: n > 1 ? `v${n - 1}` : null, depois: mudou.length ? `v${n}: ${mudou.join(', ')}` : `v${n}` });
       return { estado: 'em_aprovacao', versao: n };
     });
   }
@@ -559,8 +602,8 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
       // Próximo nível ativo que vale para a unidade, depois deste
       let proximo = null;
       if (aprovar) {
-        const pr = await q(`SELECT TOP (1) na.ID_NIVEL_APROVACAO, na.NM_AREA_APROVADORA FROM PM.AIP_NIVEL_APROVACAO na
-          WHERE na.ID_CICLO = @ciclo AND na.SG_ATIVO = 'S' AND na.NO_NIVEL > @no AND ${NIVEL_APLICA('na', '@un')} ORDER BY na.NO_NIVEL`,
+        const pr = await q(`SELECT TOP (1) na.ID_NIVEL_APROVACAO, na.NM_AREA_APROVADORA, ${CAMPOS_JANELA} FROM PM.AIP_NIVEL_APROVACAO na ${JUNTA_JANELA('na')}
+          WHERE na.ID_CICLO = @ciclo AND na.SG_ATIVO = 'S' AND et.NO_ORDEM > ${ORDEM_DA_JANELA} AND ${NIVEL_APLICA('na', '@un')} ORDER BY et.NO_ORDEM`,
         { ciclo: P.int(card.idCiclo), no: P.int(card.nivelAprov.no), un: P.int(card.nivelUn || NIVEL_BU) });
         proximo = pr.recordset[0] || null;
       }
@@ -646,8 +689,8 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
       for (const chave of new Set(lote.map((c) => `${c.nivelAprov.no}|${c.nivelUn || NIVEL_BU}`))) {
         const [no, un] = chave.split('|').map(Number);
         // eslint-disable-next-line no-await-in-loop
-        const pr = await q(`SELECT TOP (1) na.ID_NIVEL_APROVACAO, na.NM_AREA_APROVADORA FROM PM.AIP_NIVEL_APROVACAO na
-          WHERE na.ID_CICLO = @ciclo AND na.SG_ATIVO = 'S' AND na.NO_NIVEL > @no AND ${NIVEL_APLICA('na', '@un')} ORDER BY na.NO_NIVEL`,
+        const pr = await q(`SELECT TOP (1) na.ID_NIVEL_APROVACAO, na.NM_AREA_APROVADORA, ${CAMPOS_JANELA} FROM PM.AIP_NIVEL_APROVACAO na ${JUNTA_JANELA('na')}
+          WHERE na.ID_CICLO = @ciclo AND na.SG_ATIVO = 'S' AND et.NO_ORDEM > ${ORDEM_DA_JANELA} AND ${NIVEL_APLICA('na', '@un')} ORDER BY et.NO_ORDEM`,
         { ciclo: P.int(ctx.idCiclo), no: P.int(no), un: P.int(un) });
         prox.set(chave, pr.recordset[0] || null);
       }

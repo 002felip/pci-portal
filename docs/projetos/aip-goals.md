@@ -181,7 +181,7 @@ demais perfis o item não aparece no menu e a API responde 403 (a tela mostra a 
   devolver exige seção marcada e comentário de cada uma, e continua card a card. O bloco só mostra o que a pessoa pode
   decidir (RN-12 e nível de direcionamento) e some quando não há nada. Confirmação antes de enviar, com a contagem por
   unidade. Rota `POST /aprovacoes/em-massa` (até 200 por chamada); a resposta diz quantos foram aprovados e quais foram
-  **pulados**, com o motivo — card decidido por outra pessoa entre a abertura da tela e o clique não derruba o lote.
+  **pulados**, com o motivo — card decidido por outra pessoa entre a abertura da tela e o clique não derruba o lote. Desde 03/12/2026 as opções abrem num **pop-up**: na fila fica só o botão.
 - **Fila** à esquerda, fixa ao rolar: as fichas Em aprovação, das mais antigas para as mais novas, com BU, código,
   meta, versão, ponto focal, data de entrada e idade em dias úteis (âmbar a partir do limite `diasParado`); etiqueta
   "Resubmissão" (v2+) e "Você editou" quando o usuário editou ou submeteu o card (RN-12).
@@ -357,6 +357,19 @@ NODE_ENV=development AIPGOALS_EMAIL_LOCAL=voce@vale.com AIPGOALS_AZURE_SQL_DATAB
 - **Primeira configuração:** todas as abas salvam sozinhas; Metas e pesos aceita soma incompleta (aviso da RN-16, D-31), nunca acima de 100 pts (D-33).
 - **Janelas do ciclo (D-75):** cada janela tem uma Atividade (Cascade, Proposal, Nível N de aprovação ou Nenhuma) que define a contagem da jornada; script `014` antes do deploy.
 - **Action Log (D-74):** funil "onde as fichas estão" e linha do tempo Por Goal Card / Por evento.
+- **A janela manda no fluxo (D-77, 03/12/2026):** a ordem e a existência dos níveis de aprovação saem das etapas
+  cadastradas em Administração › Ciclo — cada etapa com atividade `nivel<N>` é a janela daquele nível. Nível sem
+  janela não entra no fluxo, e a ordem é a das janelas (`NO_ORDEM`), não a numeração do cadastro de níveis. Goal
+  Card, fila e linha do tempo mostram o **nome da etapa** ("1st Approval | P&CI and COO"), com o nível e as datas
+  na dica. Sem mudança de banco: `AIP_CICLO_ETAPA.CD_ATIVIDADE` já guardava `nivel<N>`.
+- **Fila só do próprio nível (03/12/2026):** quem tem papel de aprovação com nível cadastrado vê apenas os cards
+  daquele nível; um papel sem nível (cadastro antigo) não abre mais a fila dos outros. Administrador continua
+  acompanhando tudo, sem decidir.
+- **Comentário do rodapé opcional ao devolver (03/12/2026):** o que ajustar já é escrito em cada seção marcada
+  (RN-08 continua exigindo seção marcada e o comentário de cada uma). Se o comentário geral vier, ainda vale o
+  tamanho mínimo.
+- **Action Log diz o que mudou (03/12/2026):** a submissão grava no evento as seções alteradas em relação à versão
+  anterior (`DS_ANTES`/`DS_DEPOIS`), e a tela mostra "v2 → v3 · Objetivo, Régua" com os nomes das seções.
 - **Aprovar em massa (D-76):** a T14 ganhou o bloco de aprovação em lote, no desenho do bloco de Exceptions. Só aprova;
   devolver segue card a card. Sem mudança de banco: grava as mesmas linhas da decisão individual, em conjunto
   (`POST /aprovacoes/em-massa` → `aprovarEmLote`, lotes de 50 por transação, UPDATEs e INSERTs em bloco).
