@@ -17,7 +17,7 @@ passa para `BDIBPBMSA_PRD`. A aplicação não tem mais dados de exemplo: os de 
 | `012_pm_escopo_jpn.sql` | O escopo de atuação "Ásia" passa a "JPN" (D-67). Só troca o valor gravado nas unidades. Idempotente | Uma vez no DEV e depois no PRD (pode rodar antes ou depois do deploy) |
 | `013_pm_log_rascunho.sql` | Action Log passa a registrar o rascunho (D-69): acrescenta `RASCUNHO` aos tipos de evento. Não altera registros. Idempotente | Uma vez no DEV e depois no PRD, **antes do deploy** (sem ele "Salvar rascunho" falha) |
 | `014_pm_atividade_janela.sql` | Atividade de cada janela do ciclo (D-75): coluna `CD_ATIVIDADE` em `PM.AIP_CICLO_ETAPA` (cascata, proposta, nivel1…9, nenhuma) e preenchimento padrão das janelas existentes. Não apaga nada. Idempotente | Uma vez no DEV e depois no PRD, **antes do deploy** |
-| `015_pm_limpar_cards_teste.sql` | **Só para teste, no DEV, uso manual (não é deploy):** zera o cadastro dos Goal Cards e as aprovações de um ciclo (versões e decisões; as fichas voltam a Rascunho vazio). Com `@CONFIRMAR = 0` só mostra o que apagaria; `@LIMPAR_LOG = 1` também apaga o Action Log dos cards | Quando for repetir a bateria de testes |
+| `015_pm_limpar_cards_teste.sql` | **Só para teste, no DEV, uso manual (não é deploy):** zera o cadastro e as aprovações das fichas que passam pela área aprovadora `@AREA` (padrão P&CI, nível 1) em um ciclo (versões e decisões; as fichas voltam a Rascunho vazio). Com `@CONFIRMAR = 0` só mostra o que apagaria; `@LIMPAR_LOG = 1` também apaga o Action Log dos cards | Quando for repetir a bateria de testes |
 
 ## Ordem de ligação (passo a passo)
 
