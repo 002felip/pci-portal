@@ -174,6 +174,14 @@ demais perfis o item não aparece no menu e a API responde 403 (a tela mostra a 
 
 - **Topo** no padrão do Action Log (título "Aprovações", atualizar e tela cheia); **filtros** País › BU (`.unit`) e
   tempo na fila (qualquer, 3+ ou 5+ dias úteis), na URL.
+- **Aprovar em massa** (D-76), acima da fila, no mesmo desenho do bloco de Exceptions da Administração (reaproveita as
+  classes `.cf-*`): nível da unidade (CEO › COO › Business Unit…, só quando a fila tem mais de um), caixas por unidade
+  com a contagem e "Marcar todos", "Aplicar a: todas as metas da unidade na fila / só as metas marcadas" (a lista de
+  metas é vertical, uma por linha, com número e título) e um comentário opcional que vale para todos. Só **aprovar**:
+  devolver exige seção marcada e comentário de cada uma, e continua card a card. O bloco só mostra o que a pessoa pode
+  decidir (RN-12 e nível de direcionamento) e some quando não há nada. Confirmação antes de enviar, com a contagem por
+  unidade. Rota `POST /aprovacoes/em-massa` (até 200 por chamada); a resposta diz quantos foram aprovados e quais foram
+  **pulados**, com o motivo — card decidido por outra pessoa entre a abertura da tela e o clique não derruba o lote.
 - **Fila** à esquerda, fixa ao rolar: as fichas Em aprovação, das mais antigas para as mais novas, com BU, código,
   meta, versão, ponto focal, data de entrada e idade em dias úteis (âmbar a partir do limite `diasParado`); etiqueta
   "Resubmissão" (v2+) e "Você editou" quando o usuário editou ou submeteu o card (RN-12).
@@ -346,4 +354,7 @@ NODE_ENV=development AIPGOALS_EMAIL_LOCAL=voce@vale.com AIPGOALS_AZURE_SQL_DATAB
 - **Primeira configuração:** todas as abas salvam sozinhas; Metas e pesos aceita soma incompleta (aviso da RN-16, D-31), nunca acima de 100 pts (D-33).
 - **Janelas do ciclo (D-75):** cada janela tem uma Atividade (Cascade, Proposal, Nível N de aprovação ou Nenhuma) que define a contagem da jornada; script `014` antes do deploy.
 - **Action Log (D-74):** funil "onde as fichas estão" e linha do tempo Por Goal Card / Por evento.
+- **Aprovar em massa (D-76):** a T14 ganhou o bloco de aprovação em lote, no desenho do bloco de Exceptions. Só aprova;
+  devolver segue card a card. Sem mudança de banco: grava as mesmas linhas da decisão individual, em conjunto
+  (`POST /aprovacoes/em-massa` → `aprovarEmLote`, lotes de 50 por transação, UPDATEs e INSERTs em bloco).
 - **Card na página inicial do Portal:** ainda não adicionado.

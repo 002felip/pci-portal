@@ -36,6 +36,9 @@ function criarFonteExemplo({ papeisDe = (email, hoje) => ex.pendenciasExemplo(ho
     submeter: async (card) => ({ simulado: true, estado: 'em_aprovacao', versao: (card.versao || 0) + 1 }),
     reabrir: async () => ({ simulado: true, estado: 'rascunho' }),
     decidir: async (card, corpo) => ({ simulado: true, estado: { aprovar: 'aprovado', devolver: 'em_revisao' }[corpo.decisao] }),
+    // Aprovação em massa (T14): a rota já peneirou estado, nível e RN-12; aqui
+    // todos passam, como no simulado da decisão individual.
+    aprovarEmLote: async (cards) => ({ aprovados: cards.length, cards: cards.map((c) => ({ card: c.card, estado: 'aprovado', proximoNivel: null })), pulados: [] }),
     comentar: async (card, secao, texto, ctx) => ({ id: `${card.card}-n${Date.now()}`, secao, autor: ctx.nome, papel: 'aprovador', quando: new Date().toISOString().slice(0, 10), texto, respostas: [] }),
     salvarConfiguracao: async () => ({ simulado: true }),
     acaoCiclo: async (acao) => ({ simulado: true, ...(acao === 'novo' ? { novoCiclo: { id: 'AIP-2028', nome: 'AIP 2028', ano: 2028 } } : {}) }),
