@@ -913,6 +913,29 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
 
   return {
     fonte: 'banco', exemplo: false,
+    // Fluxo de aprovação (D-74): dados brutos para o funil e a trilha de cada ficha — níveis do ciclo, versões, decisões por nível e primeiro/último rascunho
+    fluxoAprovacao: async (hoje) => {
+      const cc = await cicloCompleto(hoje); if (!cc) return null;
+      const prm = { ciclo: P.int(cc.linha.ID_CICLO) };
+      const [nv, vs, ds, rs] = [
+        await runQuery('SELECT NO_NIVEL, NM_AREA_APROVADORA, DS_NIVEIS_UNIDADE FROM PM.AIP_NIVEL_APROVACAO WHERE ID_CICLO = @ciclo AND SG_ATIVO = \'S\' ORDER BY NO_NIVEL', prm),
+        await runQuery(`SELECT gc.CD_GOAL_CARD, v.NO_VERSAO, v.TP_MOTIVO, v.DT_VERSAO, v.CD_MATRICULA_AUTOR FROM PM.AIP_GOAL_CARD_VERSAO v
+          JOIN PM.AIP_GOAL_CARD gc ON gc.ID_GOAL_CARD = v.ID_GOAL_CARD JOIN PM.AIP_META m ON m.ID_META = gc.ID_META WHERE m.ID_CICLO = @ciclo ORDER BY gc.CD_GOAL_CARD, v.NO_VERSAO`, prm),
+        await runQuery(`SELECT gc.CD_GOAL_CARD, v.NO_VERSAO, na.NO_NIVEL, na.NM_AREA_APROVADORA, d.TP_DECISAO, d.DT_DECISAO, d.CD_MATRICULA_DECISAO, d.DS_COMENTARIO_DECISAO
+          FROM PM.AIP_DECISAO_NIVEL d JOIN PM.AIP_GOAL_CARD_VERSAO v ON v.ID_VERSAO = d.ID_VERSAO JOIN PM.AIP_GOAL_CARD gc ON gc.ID_GOAL_CARD = v.ID_GOAL_CARD
+          JOIN PM.AIP_META m ON m.ID_META = gc.ID_META JOIN PM.AIP_NIVEL_APROVACAO na ON na.ID_NIVEL_APROVACAO = d.ID_NIVEL_APROVACAO WHERE m.ID_CICLO = @ciclo ORDER BY gc.CD_GOAL_CARD, v.NO_VERSAO, na.NO_NIVEL`, prm),
+        await runQuery(`SELECT gc.CD_GOAL_CARD, MIN(e.DT_EVENTO) AS DT_PRIMEIRO, MAX(e.DT_EVENTO) AS DT_ULTIMO FROM PM.AIP_EVENTO_LOG e JOIN PM.AIP_GOAL_CARD gc ON gc.ID_GOAL_CARD = e.ID_GOAL_CARD
+          WHERE e.ID_CICLO = @ciclo AND e.TP_EVENTO = 'RASCUNHO' GROUP BY gc.CD_GOAL_CARD`, prm),
+      ];
+      const nomes = await pessoas(vs.recordset.map((x) => x.CD_MATRICULA_AUTOR).concat(ds.recordset.map((x) => x.CD_MATRICULA_DECISAO)));
+      return {
+        niveis: nv.recordset.map((n) => ({ no: n.NO_NIVEL, nome: String(n.NM_AREA_APROVADORA).trim(), unidades: n.DS_NIVEIS_UNIDADE ? String(n.DS_NIVEIS_UNIDADE).split(',').map(Number) : null })),
+        versoes: vs.recordset.map((v) => ({ card: v.CD_GOAL_CARD, no: v.NO_VERSAO, motivo: String(v.TP_MOTIVO || '').toLowerCase(), quando: isoHora(v.DT_VERSAO), quem: nomeDe(nomes, v.CD_MATRICULA_AUTOR) })),
+        decisoes: ds.recordset.map((d) => ({ card: d.CD_GOAL_CARD, versao: d.NO_VERSAO, nivel: { no: d.NO_NIVEL, nome: String(d.NM_AREA_APROVADORA).trim() }, decisao: d.TP_DECISAO === 'APROVADO' ? 'aprovado' : 'devolvido',
+          quando: isoHora(d.DT_DECISAO), quem: nomeDe(nomes, d.CD_MATRICULA_DECISAO), comentario: d.DS_COMENTARIO_DECISAO || '' })),
+        rascunhos: rs.recordset.map((r) => ({ card: r.CD_GOAL_CARD, primeiro: isoHora(r.DT_PRIMEIRO), ultimo: isoHora(r.DT_ULTIMO) })),
+      };
+    },
     // Marca barata do que mudou no ciclo (D-68): última atualização dos cards, último evento do log e quantos cards esperam aprovação;
     // as telas abertas consultam de tempos em tempos e se atualizam sozinhas quando ela muda
     sinal: async () => {

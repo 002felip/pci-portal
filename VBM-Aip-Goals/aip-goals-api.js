@@ -437,6 +437,57 @@ function validarConfiguracao(aba, dados, base, hoje = new Date()) {
   return erros;
 }
 
+// Fluxo de aprovação do Action Log (D-74): funil do que está em cada etapa e a trilha de cada ficha (rascunho → versões → decisões por nível → aprovado).
+// `cards` vêm do painel; `raw` da fonte (níveis, versões, decisões, rascunhos); filtro por BU e meta (listas).
+const ESTADO_ORDEM = { em_aprovacao: 0, em_revisao: 1, rascunho: 2, aprovado: 3 };
+function montarFluxo(cards, raw, f, hoje, limiteDias) {
+  const listaF = (v) => String(v || '').split(',').filter(Boolean);
+  const bus = listaF(f.bu), metas = listaF(f.meta), niveis = (raw && raw.niveis) || [];
+  const dias = (a, b) => Math.max(0, Math.round(((new Date(b) - new Date(a)) / 86400000) * 10) / 10);
+  const fichas = [], medias = {};
+  cards.filter((c) => !c.consolidado && (!bus.length || bus.includes(c.bu.sigla)) && (!metas.length || metas.includes(String(c.meta.numero)))).forEach((c) => {
+    const vs = raw.versoes.filter((v) => v.card === c.card), ds = raw.decisoes.filter((d) => d.card === c.card), rs = raw.rascunhos.find((r) => r.card === c.card);
+    const trilha = [];
+    let ant = null;
+    const passo = (p) => { trilha.push(p); if (p.quando) ant = p.quando; };
+    if (rs) passo({ id: 'rascunho', rot: 'rascunho', quando: rs.primeiro, quem: c.contribuidor || '', est: 'ok' });
+    vs.forEach((v) => {
+      passo({ id: 'v' + v.no, rot: v.no === 1 ? 'submetido' : v.motivo === 'reabertura' ? 'reaberto' : 'reenviado', versao: v.no, quando: v.quando, quem: v.quem, est: 'ok', dias: ant ? dias(ant, v.quando) : null });
+      ds.filter((d) => d.versao === v.no).sort((a, b) => a.nivel.no - b.nivel.no).forEach((d) => {
+        const dd = ant ? dias(ant, d.quando) : null;
+        if (d.decisao === 'aprovado' && dd != null) (medias[d.nivel.no] = medias[d.nivel.no] || []).push(dd);
+        passo({ id: `d${v.no}n${d.nivel.no}`, rot: d.decisao === 'aprovado' ? 'nivel' : 'devolvido', nivel: d.nivel, versao: v.no, quando: d.quando, quem: d.quem, est: d.decisao === 'aprovado' ? 'ok' : 'dev', dias: dd, comentario: d.decisao === 'devolvido' ? d.comentario : '' });
+      });
+    });
+    let paradoDias = 0;
+    const desde = c.desde ? `${c.desde}T00:00:00` : ant;
+    if (c.estado === 'em_aprovacao') {
+      const atual = c.nivelAprov ? c.nivelAprov.no : null;
+      const restam = niveis.filter((n) => atual == null || n.no >= atual);
+      restam.forEach((n, i) => {
+        if (i === 0) { paradoDias = diasUteisEntre(c.desde || String(desde).slice(0, 10), hoje); passo({ id: 'n' + n.no, rot: 'aguarda', nivel: { no: n.no, nome: n.nome }, est: 'atual', dias: dias(desde, hoje) }); }
+        else trilha.push({ id: 'n' + n.no, rot: 'nivel', nivel: { no: n.no, nome: n.nome }, est: 'futuro' });
+      });
+      if (!restam.length) trilha.push({ id: 'aguarda', rot: 'aguarda', est: 'atual', dias: dias(desde, hoje) });
+      trilha.push({ id: 'aprovado', rot: 'aprovado', est: 'futuro' });
+    } else if (c.estado === 'em_revisao') trilha.push({ id: 'corrigir', rot: 'corrigir', est: 'atual', dias: dias(desde, hoje) });
+    else if (c.estado === 'aprovado') trilha.push({ id: 'aprovado', rot: 'aprovado', est: 'ok', quando: desde, versao: c.versao });
+    else if (!trilha.length) trilha.push({ id: 'rascunho', rot: 'rascunho', est: c.semAlteracao ? 'futuro' : 'atual', quem: c.contribuidor || '' });
+    fichas.push({ card: c.card, bu: c.bu.sigla, meta: { numero: c.meta.numero, titulo: c.meta.titulo }, estado: c.estado, semAlteracao: !!c.semAlteracao, versao: c.versao, pontoFocal: c.contribuidor || '', nivel: c.nivelAprov || null,
+      parado: c.estado === 'em_aprovacao' && paradoDias > limiteDias, paradoDias, trilha });
+  });
+  const cont = (fn) => fichas.filter(fn).length;
+  const etapas = [
+    { id: 'rascunho', n: cont((x) => x.estado === 'rascunho' && !x.semAlteracao) },
+    { id: 'submetido', n: cont((x) => x.estado !== 'rascunho') },
+    ...niveis.map((n) => ({ id: 'nivel', nivel: n, n: cont((x) => x.estado === 'em_aprovacao' && x.nivel && x.nivel.no === n.no), devolvidas: cont((x) => x.estado === 'em_revisao' && x.nivel && x.nivel.no === n.no),
+      parados: cont((x) => x.parado && x.nivel && x.nivel.no === n.no), medio: medias[n.no] ? Math.round(medias[n.no].reduce((t, v) => t + v, 0) / medias[n.no].length * 10) / 10 : null })),
+    { id: 'aprovado', n: cont((x) => x.estado === 'aprovado') },
+  ];
+  fichas.sort((a, b) => (b.parado - a.parado) || (ESTADO_ORDEM[a.estado] - ESTADO_ORDEM[b.estado]) || (b.paradoDias - a.paradoDias) || a.card.localeCompare(b.card));
+  return { etapas, fichas, limiteDias };
+}
+
 // ── T07 Action Log (§7.3): filtros BU, Meta, Seção, Tipo, Período e Goal Card; leitura aberta a quem tem papel no ciclo ──
 const TIPOS_EVENTO = ['rascunho', 'submissao', 'recolhimento', 'decisao', 'reabertura', 'comentario', 'configuracao', 'acesso_negado'];
 const SECOES_LOG = ['objective', 'formula', 'unit', 'ruler', 'area', 'evidence', 'exceptions', 'ciclo', 'bus', 'grupos', 'metas', 'parametros'];
@@ -776,7 +827,13 @@ function criarAipGoalsRouter({ dados, agora = () => new Date() } = {}) {
       const tamanho = 40, total = r.lista.length;
       const pagina = Math.max(1, Math.min(Math.ceil(total / tamanho) || 1, parseInt(req.query.pagina, 10) || 1));
       const eventos = req.query.tudo === '1' ? r.lista : r.lista.slice((pagina - 1) * tamanho, pagina * tamanho);
-      res.json({ ciclo: base.ciclo, filtro: r.filtro, eventos, total, pagina, paginas: Math.ceil(total / tamanho) || 1, porTipo: r.porTipo, totalSemTipo: r.totalSemTipo,
+      // Fluxo de aprovação (D-74): funil e trilha por ficha, só no Action Log geral e se a fonte oferece os dados
+      let fluxo = null;
+      if (!req.query.card && typeof dados.fluxoAprovacao === 'function') {
+        const [pn, raw] = [await dados.painel(ctx.hoje), await dados.fluxoAprovacao(ctx.hoje)];
+        if (pn && raw) fluxo = montarFluxo(pn.cards, raw, r.filtro, ctx.hoje, Number(pn.parametros.diasParado) || 5);
+      }
+      res.json({ ciclo: base.ciclo, filtro: r.filtro, fluxo, eventos, total, pagina, paginas: Math.ceil(total / tamanho) || 1, porTipo: r.porTipo, totalSemTipo: r.totalSemTipo,
         opcoes: { bus: base.bus, metas: base.metas, secoes: SECOES_LOG, tipos: TIPOS_EVENTO }, atualizadoEm: ctx.hoje.toISOString(), ...marca() });
     } catch (err) { falha(res, '/action-log', err, 'Não foi possível carregar o Action Log.'); }
   });
@@ -796,4 +853,4 @@ function criarAipGoalsRouter({ dados, agora = () => new Date() } = {}) {
   return router;
 }
 
-module.exports = { ehDecisor, corrigivelNoNivel1, direcionadoA, validarConfiguracao, LIMITES_CAMPO, camposLongos, validarNovoCiclo, filaAprovacao, IDADES, MAX_COMENTARIO, criarAipGoalsRouter, camposObrigatorios, validarDecisao, modoDoCard, podeDecidir, linhaDoCard, ehAprovador, contribuidorDe, ehAdmin, podeEditar, OBRIGATORIOS, LIMITE_COMENTARIO, agregarPainel, agregarMetas, agregarDesdobramento, diasUteisEntre, ESTADOS, validarConfiguracao, somaPesosPorNivel, unidadesAtivas, ABAS_CONFIG, GRUPOS, dataValida, filtrarEventos, TIPOS_EVENTO, SECOES_LOG, PERIODOS };
+module.exports = { montarFluxo, ehDecisor, corrigivelNoNivel1, direcionadoA, validarConfiguracao, LIMITES_CAMPO, camposLongos, validarNovoCiclo, filaAprovacao, IDADES, MAX_COMENTARIO, criarAipGoalsRouter, camposObrigatorios, validarDecisao, modoDoCard, podeDecidir, linhaDoCard, ehAprovador, contribuidorDe, ehAdmin, podeEditar, OBRIGATORIOS, LIMITE_COMENTARIO, agregarPainel, agregarMetas, agregarDesdobramento, diasUteisEntre, ESTADOS, validarConfiguracao, somaPesosPorNivel, unidadesAtivas, ABAS_CONFIG, GRUPOS, dataValida, filtrarEventos, TIPOS_EVENTO, SECOES_LOG, PERIODOS };

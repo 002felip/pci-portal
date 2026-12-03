@@ -485,3 +485,21 @@ test('Action Log: filtros aceitam vários valores separados por vírgula (D-73)'
     assert.ok(bus.corpo.eventos.length && bus.corpo.eventos.every((e) => ['Salobo', 'VNL'].includes(e.bu)));
   } finally { s.close(); }
 });
+
+test('Action Log: fluxo de aprovação (D-74) — funil por etapa e trilha de cada ficha', async () => {
+  const { montarFluxo } = require('../aip-goals-api');
+  const hoje = new Date('2026-12-10T12:00:00Z');
+  const niveis = [{ no: 1, nome: 'P&CI' }, { no: 2, nome: 'DIR BUs' }];
+  const card = (codigo, estado, extra = {}) => ({ card: codigo, estado, bu: { sigla: 'Salobo' }, meta: { numero: 1, titulo: 'M' }, versao: 1, desde: '2026-12-01', contribuidor: 'Elisa', ...extra });
+  const cards = [card('GC-SAL-01', 'em_aprovacao', { nivelAprov: { no: 2, nome: 'DIR BUs' } }), card('GC-SAL-02', 'aprovado'), card('GC-SAL-03', 'rascunho'), card('GC-SAL-04', 'em_aprovacao', { nivelAprov: { no: 1, nome: 'P&CI' }, desde: '2026-12-09' })];
+  const raw = { niveis, rascunhos: [], versoes: ['GC-SAL-01', 'GC-SAL-02', 'GC-SAL-04'].map((c) => ({ card: c, no: 1, motivo: 'submissao', quando: '2026-11-30T09:00:00', quem: 'Elisa' })),
+    decisoes: [{ card: 'GC-SAL-01', versao: 1, nivel: niveis[0], decisao: 'aprovado', quando: '2026-12-01T09:00:00', quem: 'Gabriela', comentario: '' }] };
+  const f = montarFluxo(cards, raw, {}, hoje, 5);
+  assert.deepStrictEqual(f.etapas.map((e) => [e.id, e.nivel ? e.nivel.no : null, e.n]), [['rascunho', null, 1], ['submetido', null, 3], ['nivel', 1, 1], ['nivel', 2, 1], ['aprovado', null, 1]]);
+  assert.strictEqual(f.etapas[3].parados, 1); // GC-SAL-01 está no nível 2 desde 01/12 (6 dias úteis) > 5
+  assert.strictEqual(f.etapas[2].medio, 1); // o nível 1 levou 1 dia
+  const f1 = f.fichas.find((x) => x.card === 'GC-SAL-01');
+  assert.deepStrictEqual(f1.trilha.map((p) => [p.rot, p.est]), [['submetido', 'ok'], ['nivel', 'ok'], ['aguarda', 'atual'], ['aprovado', 'futuro']]);
+  assert.strictEqual(f.fichas[0].card, 'GC-SAL-01'); // parada primeiro
+  assert.deepStrictEqual(montarFluxo(cards, raw, { bu: 'VNL' }, hoje, 5).fichas, []); // filtro por BU
+});
