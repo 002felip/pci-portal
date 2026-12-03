@@ -942,6 +942,16 @@ body.is-largo .secao { background: color-mix(in srgb, var(--panel) 45%, var(--ca
 .cf-exc-qtd { font-size: 0.7rem; color: var(--accent-strong); margin-top: 0.1rem; }
 .cf-exc-uso-cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; }
 .cf-exc-busca { max-width: 22rem; }
+/* Aprovação em massa (T14): reaproveita as classes .cf-* do bloco de Exceptions;
+   aqui só o que é próprio da tela — largura cheia acima da fila e o rodapé de ação. */
+.ap-massa { margin-bottom: 1rem; }
+.ap-massa-cab { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.5rem 1rem; }
+.ap-massa-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; margin-top: 0.25rem; }
+.ap-massa-conta { font-size: 0.78rem; color: var(--text-soft); }
+.ap-massa-conta b { color: var(--accent-strong); font-variant-numeric: tabular-nums; }
+.ap-massa-vazio { margin: 0; font-size: 0.8rem; color: var(--text-soft); }
+.ap-massa-pulados { margin: 0.4rem 0 0; font-size: 0.76rem; color: var(--text-soft); }
+.ap-massa-coment { max-width: 44rem; }
 .cf-exc-meta-linha th, .cf-exc-meta-linha td { background: color-mix(in srgb, var(--accent) 3%, transparent); }
 .cf-exc-meta-nome { padding-left: 2.2rem; font-size: 0.8rem; color: var(--text-soft); font-weight: 500; }
 .dd-alerta-linha { display: flex; justify-content: flex-end; margin: 0.5rem 0 0.4rem; }
@@ -2718,6 +2728,14 @@ body.is-largo .page:has(#vistaAprov:not([hidden])) { padding-inline: clamp(0.75r
       </div>
     </div>
 
+    <!-- Aprovação em massa: mesmo desenho do bloco de Exceptions da Administração
+         (nível › unidades marcadas › aplicar a todas as metas ou só às marcadas).
+         Aparece só para quem tem card decidível na fila; o conteúdo é montado
+         em apRenderMassa(). -->
+    <section class="secao ap-massa" id="apMassa" hidden aria-labelledby="apMassaTit">
+      <div class="cf-card" id="apMassaCard"></div>
+    </section>
+
     <div class="ap-corpo" id="apCorpo">
       <section class="secao ap-fila" aria-labelledby="apTitFila">
         <div class="secao-head">
@@ -3018,6 +3036,38 @@ window.VBMSetup = (function () {
       'est.construcaoTit': 'Tela em construção', 'est.construcaoTxt': 'Esta tela faz parte do MVP e ainda não foi publicada.',
       'est.voltar': 'Voltar para o início',
       'gc.linhaAria': "Linha do tempo do Goal Card", 'gc.exemplo': "Dados de exemplo — ações validadas e simuladas, nada é gravado (P-12)", 'gc.bu.edicao': "Editando a BU", 'gc.bu.analise': "Analisando a BU", 'gc.bu.leitura': "Visualizando a BU", 'gc.erroTit': "Não foi possível carregar o Goal Card", 'gc.naoEncontradoTit': "Goal Card não encontrado", 'gc.naoEncontradoTxt': "O endereço não corresponde a um Goal Card do ciclo ativo, ou seu usuário não tem papel no ciclo.", 'gc.irMetas': "Ir para AIP Goals", 'gc.voltar': "AIP Goals · {b}", 'gc.modo.edicao': "Edição — pontos focais da BU", 'gc.modo.analise': "Análise — grupo de aprovação", 'gc.modo.leitura': "Somente leitura", 'gc.pol.maior': "Maior é melhor", 'gc.pol.menor': "Menor é melhor", 'gc.grupoAprov': "Grupo de aprovação (nível único)", 'gc.passo.rascunho': "Rascunho", 'gc.passo.submetido': "Submetido", 'gc.passo.em_aprovacao': "Em aprovação", 'gc.passo.aprovado': "Aprovado", 'gc.passo.negado': "Negado", 'gc.passo.em_revisao': "Devolvido para ajuste", 'gc.peso': "Peso", 'gc.origem': "Origem", 'gc.desdobramento': "Desdobramento do COO (somente leitura)", 'gc.ajustar': "Ajustar", 'gc.alterada': "Alterada desde a v{v}", 'gc.completa': "Completa", 'gc.pendente': "Obrigatório", 'gc.revisaoAria': "Revisão da seção {s}", 'gc.rev.ok': "OK", 'gc.rev.ajustar': "Ajustar", 'gc.com1': "1 comentário", 'gc.coms': "{n} comentários", 'gc.semCom': "Comentar", 'gc.naoPreenchido': "Não preenchido", 'gc.caracteres': "{n} caracteres", 'gc.caracteresDe': "{n} de {t} caracteres", 'gc.regua.min': "Mínimo", 'gc.regua.meta': "Meta", 'gc.regua.exc': "Excepcional", 'gc.area': "Área", 'gc.responsavel': "Responsável", 'gc.textoPadrao': "Texto definido pela administração (não editável)", 'gc.excecoesBu': "Exceções da BU", 'gc.papel.aprovador': "Grupo de aprovação", 'gc.papel.contribuidor': "Ponto focal", 'gc.novoCom': "Escreva um comentário nesta seção", 'gc.publicar': "Publicar", 'gc.semPermCom': "O grupo de consulta não comenta.", 'gc.obrigatorios': "Campos obrigatórios", 'gc.deObrig': "de {t} preenchidos", 'gc.faltam': "Falta preencher:", 'gc.de': "de {t} itens", 'gc.salvoLocal': "Salvo às {h} neste navegador", 'gc.semAlteracao': "Sem alterações", 'gc.submeterDica': "Submeter fica ativo com todos os campos obrigatórios preenchidos.", 'gc.decisao': "Decisão", 'gc.decisaoSub': "Marque cada seção como OK ou Ajustar. A decisão do grupo é final.", 'gc.semAnalise': "sem análise", 'gc.alteradasResumo': "Alteradas desde a v{v}: {l}", 'gc.comentario': "Comentário da decisão", 'gc.minimo': "Mínimo de {n} caracteres para devolver ou negar", 'gc.erro.comentario': "Escreva um comentário com pelo menos {n} caracteres.", 'gc.erro.secaoAjustar': "Para devolver, marque ao menos uma seção como Ajustar.", 'gc.erro.obrigatorios': "Há campos obrigatórios sem preencher.", 'gc.acao.submeter': "Submeter", 'gc.acao.reabrir': "Reabrir para edição", 'gc.conf.reabrir.tit': "Reabrir o Goal Card aprovado?", 'gc.conf.reabrir.txt': "O card volta para Rascunho e pode ser editado e submetido de novo; a v{v} aprovada continua no histórico.", 'gc.feito.reabrir': "Goal Card reaberto para edição", 'gc.leitura.aprovadoAdmin': "Versão oficial aprovada. Como administrador, você pode reabrir o card para edição.", 'gc.erro.ajusteSemComentario': "Escreva o comentário de cada item marcado para ajuste.", 'gc.erro.aprovarComAjuste': "Há itens marcados para ajuste: devolva o card ou desmarque os itens.", 'ap.ajustarItem': "Marcar para ajuste", 'ap.ajusteDe': "Ajuste · {s}", 'ap.ajObrig': "Escreva o que precisa ser ajustado para marcar o item.", 'ap.ajRemover': "Remover marcação", 'ap.ajSalvar': "Salvar ajuste", 'ap.ajPendente': "Ajuste sem texto", 'ap.ajTxt': "O que precisa ser ajustado", 'ap.ajPh': "Explique o ajuste esperado neste item", 'ap.nMarcadas': "{n} item(ns) marcado(s) para ajuste", 'ap.marqueAjuste': "Use o lápis para marcar os itens que precisam de ajuste", 'gc.acao.aprovar': "Aprovar", 'gc.acao.devolver': "Devolver", 'gc.acao.negar': "Negar", 'gc.confirmar': "Confirmar", 'gc.cancelar': "Cancelar", 'gc.conf.submeter.tit': "Submeter o Goal Card?", 'gc.conf.submeter.txt': "Gera a versão v{v} e envia ao grupo de aprovação.", 'gc.conf.aprovar.tit': "Aprovar o Goal Card?", 'gc.conf.aprovar.txt': "A v{v} vira a versão oficial e o card fica travado.", 'gc.conf.devolver.tit': "Devolver para ajuste?", 'gc.conf.devolver.txt': "O card volta aos pontos focais nas seções marcadas Ajustar.", 'gc.conf.negar.tit': "Negar a meta?", 'gc.conf.negar.txt': "A meta não será usada no ciclo. Só o administrador reabre.", 'gc.feito.submeter': "Goal Card submetido", 'gc.feito.aprovar': "Goal Card aprovado", 'gc.feito.devolver': "Goal Card devolvido", 'gc.feito.negar': "Meta negada", 'gc.resumo': "Resumo", 'gc.somenteLeitura': "Somente leitura", 'gc.submetidoPor': "Submetido por", 'gc.rn12': "Você editou ou submeteu este card: a decisão fica com os demais membros do grupo (RN-12).", 'gc.leituraDica': "Edição e envio só pelos pontos focais da BU; os aprovadores só aprovam ou devolvem.", 'gc.selo.desdobramento': 'Desdobramento', 'gc.selo.ciclo': 'Definido pela administração', 'gc.polaridade': 'Direção da meta', 'gc.leg.travado': 'Vem do desdobramento ou do ciclo (somente leitura)', 'gc.leg.bu': 'Preenchido pela BU', 'gc.leg.obrig': 'obrigatório', 'gc.meta': 'Meta:', 'gc.ant': 'Meta anterior', 'gc.prox': 'Próxima meta', 'gc.acao.salvar': 'Salvar rascunho', 'gc.salvoToast': 'Rascunho salvo', 'gc.verComs': '{n} comentário(s) em {s} — ver', 'gc.comsDe': 'Comentários · {s}', 'gc.fechar': 'Fechar', 'gc.leitura.rascunho': 'Rascunho: só os pontos focais da BU editam.', 'gc.leitura.em_revisao': 'Devolvido para ajuste: só os pontos focais da BU editam.', 'gc.leitura.em_aprovacao': 'Em aprovação: a decisão é feita pelo grupo de aprovação, na fila de aprovação.', 'gc.leitura.aprovado': 'Versão oficial: travada (reabertura só na janela inicial do ciclo, RN-17).', 'gc.leitura.negado': 'Meta negada: só o administrador reabre.', 'gc.ph.ruler.min': 'Mínimo', 'gc.ph.ruler.meta': 'Meta', 'gc.ph.ruler.exc': 'Excepcional', 'gc.ph.objective': 'Descreva o que a meta quer alcançar', 'gc.ph.formula': 'Ex.: produção realizada ÷ produção orçada', 'gc.ph.area.area': 'Área responsável', 'gc.ph.area.responsavel': 'Nome do responsável', 'gc.ph.evidence': 'Documento ou relatório que comprova o resultado', 'gc.ph.exceptions.bu': 'Exceções específicas da BU (opcional)', 'nav.aprovacoes': 'Aprovações', 'tela.aprovacoes': 'Aprovações', "gc.voce": "Você", 'gc.comPublicado': "Comentário publicado", 'ap.titulo': 'Aprovações', 'ap.atualizar': 'Atualizar fila', 'ap.idade': 'Na fila há:', 'ap.idade.todas': 'Qualquer tempo', 'ap.idade.3': '3+ dias úteis', 'ap.idade.5': '5+ dias úteis', 'ap.fila': 'Fila de aprovação', 'ap.filaSub': 'Os mais antigos primeiro · qualquer membro do grupo decide (RN-06)', 'ap.erroTit': 'Não foi possível carregar a fila de aprovação', 'ap.vazioTit': 'Nenhum Goal Card aguardando decisão', 'ap.vazioTxt': 'Quando uma BU submeter um Goal Card, ele aparece aqui.', 'ap.vazioFiltroTxt': 'Nada na fila com este filtro. Troque a BU ou o tempo na fila.', 'ap.dias': '{n} d', 'ap.diasFull': 'Na fila há {n} dias úteis', 'ap.hoje': 'hoje', 'ap.resub': 'Resubmissão', 'ap.voceEditou': 'Você editou', 'ap.rn12Curto': 'Você editou ou submeteu este card: decide outro membro do grupo (RN-12)', 'ap.selecione': 'Selecione um Goal Card na fila para analisar.', 'ap.carregando': 'Carregando o Goal Card…', 'ap.erroCard': 'Não foi possível carregar este Goal Card.', 'ap.abrirCard': 'Abrir Goal Card', 'ap.historico': 'Histórico', 'ap.progresso': '{n} de {t} seções analisadas', 'ap.nAjustar': '{n} para ajustar', 'ap.antes': 'Antes (v{v})', 'ap.alteradas': 'Alteradas desde a v{v}: {l}. As seções alteradas estão destacadas.', 'ap.semAlteracao': 'Primeira submissão (v1): não há versão anterior para comparar.', 'ap.secaoRev': 'Revisão de {s}', 'ap.comentar': 'Comentar', 'ap.comentarSecao': 'Comentar em {s}', 'ap.novoCom': 'Comentário nesta seção (visível para a BU)', 'ap.publicar': 'Publicar', 'ap.cancelar': 'Cancelar', 'ap.confirmarDev': 'Confirmar devolução', 'ap.decisaoTit': 'Decisão do grupo de aprovação', 'ap.decisaoSub': 'Itens sem o lápis marcado são aprovados. Devolver exige ao menos um item marcado para ajuste, com o comentário de cada um, e o comentário da decisão. A decisão é final (nível único).', 'ap.restantes': '{n} restantes na fila', 'ap.restante1': '1 restante na fila', 'ap.filaVazia': 'Fila concluída', 'ap.submetidoPor': 'Submetido por {p}', 'ap.desde': 'desde {d}', 'ap.peso': '{n} pts', 'ap.marcarTodas': 'Marcar as não analisadas como OK', 'ap.limpar': 'Limpar revisão',
+      /* Aprovação em massa (T14): mesmo desenho do bloco de Exceptions */
+      'ap.massaTit': 'Aprovar em massa',
+      'ap.massaAjuda': 'Escolha o nível, marque as unidades e aprove: vale para todas as metas da unidade que estão na fila ou só para as metas marcadas. Devolver continua sendo feito card a card, na ficha.',
+      'ap.massaNivelAria': 'Nível da unidade',
+      'ap.massaUnidades': 'Unidades na fila',
+      'ap.massaFila': '{n} na fila que você pode decidir',
+      'ap.massaTodasMetas': 'Todas as metas da unidade na fila',
+      'ap.massaSoMetas': 'Só as metas marcadas',
+      'ap.massaSemMetas': 'Nenhuma meta das unidades marcadas está na fila.',
+      'ap.massaComentario': 'Comentário da aprovação',
+      'ap.massaComentarioPh': 'Vale para todos os Goal Cards aprovados agora (aparece no Action Log).',
+      'ap.massaAprovar': 'Aprovar os marcados ({n})',
+      'ap.massaEnviando': 'Aprovando…',
+      'ap.massaMarcados': 'Goal Card(s) marcado(s)',
+      'ap.massaMarqueAlgo': 'Marque ao menos uma unidade.',
+      'ap.massaMarqueMeta': 'Marque ao menos uma meta.',
+      'ap.massaMetasN': '{n} meta(s) na fila das unidades marcadas',
+      'ap.massaConfTit': 'Aprovar {n} Goal Card(s)?',
+      'ap.massaConfTxt': 'A decisão é final neste nível: cada card segue para o próximo nível de aprovação ou vira versão oficial.',
+      'ap.massaConfN': '{n} Goal Card(s)',
+      'ap.massaConfOk': 'Aprovar os {n}',
+      'ap.massaOkTit': '{n} Goal Card(s) aprovado(s)',
+      'ap.massaPulados': '{n} não entrou(ram):',
+      'ap.massaMot.estado': 'saiu da aprovação',
+      'ap.massaMot.ja_decidido': 'já decidido',
+      'ap.massaMot.nivel': 'é de outro nível',
+      'ap.massaMot.rn12': 'você editou ou submeteu (RN-12)',
+      'ap.massaMot.sem_nivel': 'sem nível de aprovação',
+      'ap.massaMot.sem_versao': 'sem versão submetida',
+      'ap.massaMot.nao_encontrado': 'não encontrado na fila',
+      'ap.massaMot.outro': 'não pôde ser aprovado',
+
       'nav.desdobramento': 'Goals Matrix', 'tela.desdobramento': 'Goals Matrix', 'ini.dDesd': 'Do scorecard do COO às metas e pesos de cada Business Unit.',
       'dd.titulo': 'Goals Matrix', 'dd.nivel1': 'Scorecard do COO', 'dd.atualizar': 'Atualizar desdobramento', 'dd.matriz': 'Desdobramento para as Business Units',
       'dd.exemplo': 'Dados de exemplo — estrutura do material de referência 2027 (draft); situação dos cards simulada',
@@ -3113,6 +3163,37 @@ window.VBMSetup = (function () {
       'est.construcaoTit': 'Screen under construction', 'est.construcaoTxt': 'This screen is part of the MVP and has not been published yet.',
       'est.voltar': 'Back to home',
       'gc.linhaAria': "Goal Card timeline", 'gc.exemplo': "Sample data — actions validated and simulated, nothing is saved (P-12)", 'gc.bu.edicao': "Editing BU", 'gc.bu.analise': "Reviewing BU", 'gc.bu.leitura': "Viewing BU", 'gc.erroTit': "Could not load the Goal Card", 'gc.naoEncontradoTit': "Goal Card not found", 'gc.naoEncontradoTxt': "The address does not match a Goal Card of the active cycle, or your user has no role in the cycle.", 'gc.irMetas': "Go to AIP Goals", 'gc.voltar': "AIP Goals · {b}", 'gc.modo.edicao': "Editing — BU focal points", 'gc.modo.analise': "Review — approval group", 'gc.modo.leitura': "Read only", 'gc.pol.maior': "Higher is better", 'gc.pol.menor': "Lower is better", 'gc.grupoAprov': "Approval group (single level)", 'gc.passo.rascunho': "Draft", 'gc.passo.submetido': "Submitted", 'gc.passo.em_aprovacao': "Pending approval", 'gc.passo.aprovado': "Approved", 'gc.passo.negado': "Denied", 'gc.passo.em_revisao': "Returned for changes", 'gc.peso': "Weight", 'gc.origem': "Source", 'gc.desdobramento': "COO cascade (read only)", 'gc.ajustar': "Adjust", 'gc.alterada': "Changed since v{v}", 'gc.completa': "Complete", 'gc.pendente': "Required", 'gc.revisaoAria': "Review of section {s}", 'gc.rev.ok': "OK", 'gc.rev.ajustar': "Adjust", 'gc.com1': "1 comment", 'gc.coms': "{n} comments", 'gc.semCom': "Comment", 'gc.naoPreenchido': "Not filled in", 'gc.caracteres': "{n} characters", 'gc.caracteresDe': "{n} of {t} characters", 'gc.regua.min': "Minimum", 'gc.regua.meta': "Target", 'gc.regua.exc': "Exceptional", 'gc.area': "Area", 'gc.responsavel': "Owner", 'gc.textoPadrao': "Text set by the administration (not editable)", 'gc.excecoesBu': "BU exceptions", 'gc.papel.aprovador': "Approval group", 'gc.papel.contribuidor': "Focal Point", 'gc.novoCom': "Write a comment on this section", 'gc.publicar': "Post", 'gc.semPermCom': "The read-only group does not comment.", 'gc.obrigatorios': "Required fields", 'gc.deObrig': "of {t} filled in", 'gc.faltam': "Still to fill in:", 'gc.de': "of {t} items", 'gc.salvoLocal': "Saved at {h} in this browser", 'gc.semAlteracao': "No changes", 'gc.submeterDica': "Submit becomes active when every required field is filled in.", 'gc.decisao': "Decision", 'gc.decisaoSub': "Mark each section as OK or Adjust. The group decision is final.", 'gc.semAnalise': "not reviewed", 'gc.alteradasResumo': "Changed since v{v}: {l}", 'gc.comentario': "Decision comment", 'gc.minimo': "At least {n} characters to return or deny", 'gc.erro.comentario': "Write a comment with at least {n} characters.", 'gc.erro.secaoAjustar': "To return, mark at least one section as Adjust.", 'gc.erro.obrigatorios': "There are required fields not filled in.", 'gc.acao.submeter': "Submit", 'gc.acao.reabrir': "Reopen for editing", 'gc.conf.reabrir.tit': "Reopen the approved Goal Card?", 'gc.conf.reabrir.txt': "The card goes back to Draft and can be edited and submitted again; the approved v{v} stays in the history.", 'gc.feito.reabrir': "Goal Card reopened for editing", 'gc.leitura.aprovadoAdmin': "Approved official version. As administrator, you can reopen the card for editing.", 'gc.erro.ajusteSemComentario': "Write the comment for each item marked for adjustment.", 'gc.erro.aprovarComAjuste': "Some items are marked for adjustment: return the card or unmark them.", 'ap.ajustarItem': "Mark for adjustment", 'ap.ajusteDe': "Adjustment · {s}", 'ap.ajObrig': "Write what needs adjusting to mark the item.", 'ap.ajRemover': "Remove mark", 'ap.ajSalvar': "Save adjustment", 'ap.ajPendente': "Adjustment without text", 'ap.ajTxt': "What needs to be adjusted", 'ap.ajPh': "Explain the expected adjustment for this item", 'ap.nMarcadas': "{n} item(s) marked for adjustment", 'ap.marqueAjuste': "Use the pencil to mark the items that need adjustment", 'gc.acao.aprovar': "Approve", 'gc.acao.devolver': "Return", 'gc.acao.negar': "Deny", 'gc.confirmar': "Confirm", 'gc.cancelar': "Cancel", 'gc.conf.submeter.tit': "Submit the Goal Card?", 'gc.conf.submeter.txt': "Creates version v{v} and sends it to the approval group.", 'gc.conf.aprovar.tit': "Approve the Goal Card?", 'gc.conf.aprovar.txt': "v{v} becomes the official version and the card is locked.", 'gc.conf.devolver.tit': "Return for changes?", 'gc.conf.devolver.txt': "The card goes back to the focal points on the sections marked Adjust.", 'gc.conf.negar.tit': "Deny the goal?", 'gc.conf.negar.txt': "The goal will not be used in the cycle. Only the administrator can reopen it.", 'gc.feito.submeter': "Goal Card submitted", 'gc.feito.aprovar': "Goal Card approved", 'gc.feito.devolver': "Goal Card returned", 'gc.feito.negar': "Goal denied", 'gc.resumo': "Summary", 'gc.somenteLeitura': "Read only", 'gc.submetidoPor': "Submitted by", 'gc.rn12': "You edited or submitted this card: the decision stays with the other group members (RN-12).", 'gc.leituraDica': "Only BU focal points edit and submit; approvers only approve or return.", 'gc.selo.desdobramento': 'Cascade', 'gc.selo.ciclo': 'Set by the administration', 'gc.polaridade': 'Goal direction', 'gc.leg.travado': 'Comes from the cascade or the cycle (read only)', 'gc.leg.bu': 'Filled in by the BU', 'gc.leg.obrig': 'required', 'gc.meta': 'Goal:', 'gc.ant': 'Previous goal', 'gc.prox': 'Next goal', 'gc.acao.salvar': 'Save draft', 'gc.salvoToast': 'Draft saved', 'gc.verComs': '{n} comment(s) on {s} — view', 'gc.comsDe': 'Comments · {s}', 'gc.fechar': 'Close', 'gc.leitura.rascunho': 'Draft: only the BU focal points edit.', 'gc.leitura.em_revisao': 'Returned for changes: only the BU focal points edit.', 'gc.leitura.em_aprovacao': 'Pending approval: the approval group decides in the approval queue.', 'gc.leitura.aprovado': 'Official version: locked (reopening only in the initial cycle window, RN-17).', 'gc.leitura.negado': 'Goal denied: only the administrator reopens.', 'gc.ph.ruler.min': 'Minimum', 'gc.ph.ruler.meta': 'Target', 'gc.ph.ruler.exc': 'Exceptional', 'gc.ph.objective': 'Describe what the goal aims to achieve', 'gc.ph.formula': 'E.g. actual production ÷ budgeted production', 'gc.ph.area.area': 'Responsible area', 'gc.ph.area.responsavel': 'Owner name', 'gc.ph.evidence': 'Document or report that proves the result', 'gc.ph.exceptions.bu': 'BU-specific exceptions (optional)', 'nav.aprovacoes': 'Approvals', 'tela.aprovacoes': 'Approvals', "gc.voce": "You", 'gc.comPublicado': "Comment posted", 'ap.titulo': 'Approvals', 'ap.atualizar': 'Refresh queue', 'ap.idade': 'In the queue for:', 'ap.idade.todas': 'Any time', 'ap.idade.3': '3+ business days', 'ap.idade.5': '5+ business days', 'ap.fila': 'Approval queue', 'ap.filaSub': 'Oldest first · any group member decides (RN-06)', 'ap.erroTit': 'Could not load the approval queue', 'ap.vazioTit': 'No Goal Card waiting for a decision', 'ap.vazioTxt': 'When a BU submits a Goal Card, it shows up here.', 'ap.vazioFiltroTxt': 'Nothing in the queue with this filter. Change the BU or the time in the queue.', 'ap.dias': '{n} d', 'ap.diasFull': 'In the queue for {n} business days', 'ap.hoje': 'today', 'ap.resub': 'Resubmission', 'ap.voceEditou': 'You edited', 'ap.rn12Curto': 'You edited or submitted this card: another group member decides (RN-12)', 'ap.selecione': 'Select a Goal Card in the queue to review.', 'ap.carregando': 'Loading the Goal Card…', 'ap.erroCard': 'Could not load this Goal Card.', 'ap.abrirCard': 'Open Goal Card', 'ap.historico': 'History', 'ap.progresso': '{n} of {t} sections reviewed', 'ap.nAjustar': '{n} to adjust', 'ap.antes': 'Before (v{v})', 'ap.alteradas': 'Changed since v{v}: {l}. Changed sections are highlighted.', 'ap.semAlteracao': 'First submission (v1): there is no previous version to compare.', 'ap.secaoRev': 'Review of {s}', 'ap.comentar': 'Comment', 'ap.comentarSecao': 'Comment on {s}', 'ap.novoCom': 'Comment on this section (visible to the BU)', 'ap.publicar': 'Post', 'ap.cancelar': 'Cancel', 'ap.confirmarDev': 'Confirm return', 'ap.decisaoTit': 'Approval group decision', 'ap.decisaoSub': 'Items without the pencil are approved. Returning needs at least one item marked for adjustment, with its comment, plus the decision comment. The decision is final (single level).', 'ap.restantes': '{n} left in the queue', 'ap.restante1': '1 left in the queue', 'ap.filaVazia': 'Queue completed', 'ap.submetidoPor': 'Submitted by {p}', 'ap.desde': 'since {d}', 'ap.peso': '{n} pts', 'ap.marcarTodas': 'Mark unreviewed sections as OK', 'ap.limpar': 'Clear review',
+      'ap.massaTit': 'Bulk approve',
+      'ap.massaAjuda': 'Pick the level, tick the units and approve: it applies to every goal of the unit in the queue, or only to the ticked goals. Returning a card is still done one by one, on the card itself.',
+      'ap.massaNivelAria': 'Unit level',
+      'ap.massaUnidades': 'Units in the queue',
+      'ap.massaFila': '{n} in the queue you can decide',
+      'ap.massaTodasMetas': 'All goals of the unit in the queue',
+      'ap.massaSoMetas': 'Only the ticked goals',
+      'ap.massaSemMetas': 'No goal of the ticked units is in the queue.',
+      'ap.massaComentario': 'Approval comment',
+      'ap.massaComentarioPh': 'Applies to every Goal Card approved now (it shows in the Action Log).',
+      'ap.massaAprovar': 'Approve ticked ({n})',
+      'ap.massaEnviando': 'Approving…',
+      'ap.massaMarcados': 'Goal Card(s) ticked',
+      'ap.massaMarqueAlgo': 'Tick at least one unit.',
+      'ap.massaMarqueMeta': 'Tick at least one goal.',
+      'ap.massaMetasN': '{n} goal(s) in the queue for the ticked units',
+      'ap.massaConfTit': 'Approve {n} Goal Card(s)?',
+      'ap.massaConfTxt': 'The decision is final at this level: each card moves to the next approval level or becomes the official version.',
+      'ap.massaConfN': '{n} Goal Card(s)',
+      'ap.massaConfOk': 'Approve the {n}',
+      'ap.massaOkTit': '{n} Goal Card(s) approved',
+      'ap.massaPulados': '{n} did not go through:',
+      'ap.massaMot.estado': 'left the approval queue',
+      'ap.massaMot.ja_decidido': 'already decided',
+      'ap.massaMot.nivel': 'belongs to another level',
+      'ap.massaMot.rn12': 'you edited or submitted it (RN-12)',
+      'ap.massaMot.sem_nivel': 'no approval level',
+      'ap.massaMot.sem_versao': 'no submitted version',
+      'ap.massaMot.nao_encontrado': 'not found in the queue',
+      'ap.massaMot.outro': 'could not be approved',
+
       'nav.desdobramento': 'Goals Matrix', 'tela.desdobramento': 'Goals Matrix', 'ini.dDesd': 'From the COO scorecard to the goals and weights of each Business Unit.',
       'dd.titulo': 'Goals Matrix', 'dd.nivel1': 'COO scorecard', 'dd.atualizar': 'Refresh cascade', 'dd.matriz': 'Cascade to the Business Units',
       'dd.exemplo': 'Sample data — structure from the 2027 reference material (draft); card status simulated',
@@ -5679,7 +5760,10 @@ window.VBMSetup = (function () {
   // Estado na URL (#aprovacoes?pais=&bu=&idade=&card=). Escritas validadas e gravadas no servidor.
   var AP_IDADES = ['todas', '3', '5'];
   var ap = { dados: null, filtro: { pais: '', bu: '', idade: 'todas' }, sel: '', card: null, antes: null, carregandoCard: false, erroCard: false,
-    revisao: {}, abertos: {}, rascunhos: {}, comentario: '', confirma: '', erros: [], enviando: false, decididos: {}, pedido: 0 };
+    revisao: {}, abertos: {}, rascunhos: {}, comentario: '', confirma: '', erros: [], enviando: false, decididos: {}, pedido: 0,
+    // Aprovação em massa: nível escolhido, unidades marcadas, modo (todas as
+    // metas da unidade ou só as marcadas), metas marcadas e o comentário único.
+    massa: { nivel: null, un: {}, modo: 'todas', metas: {}, comentario: '', enviando: false, pulados: [] } };
   function apLerFiltro() {
     var q = new URLSearchParams((location.hash.split('?')[1]) || '');
     var idade = q.get('idade') || 'todas';
@@ -5732,7 +5816,7 @@ window.VBMSetup = (function () {
   function apRender() {
     var d = ap.dados; if (!d) return;
     apEstado('ok');
-    apRenderUnidade(); apRenderIdade();
+    apRenderUnidade(); apRenderIdade(); apRenderMassa();
     var itens = apItens();
     // Card do endereço fora da fila filtrada (ou já decidido): abre o primeiro da fila
     if (!apItem(ap.sel)) { ap.sel = itens.length ? itens[0].card : ''; ap.card = null; }
@@ -5760,6 +5844,171 @@ window.VBMSetup = (function () {
     apGravar();
     if (ap.sel && (!ap.card || ap.card.card !== ap.sel) && !ap.carregandoCard) apAbrir(ap.sel); else apRenderFicha();
   }
+  // ── Aprovação em massa (T14) ──
+  // Mesmo desenho do bloco de Exceptions da Administração: escolhe o nível,
+  // marca as unidades e aprova — de uma vez para todas as metas da unidade que
+  // estão na fila, ou só para as metas marcadas.
+  //
+  // Só aprova. Devolver continua card a card, na ficha: exige seção marcada
+  // para ajuste e o comentário de cada uma.
+  //
+  // A fila já diz, por card, se a pessoa pode decidir (RN-12 e nível de
+  // direcionamento). O que ela não pode decidir nem aparece aqui para marcar.
+  function apMassaItens() { return apItens().filter(function (it) { return it.podeDecidir; }); }
+  function apMassaNiveis() {
+    var ns = {};
+    apMassaItens().forEach(function (it) { ns[it.nivelUn || 4] = true; });
+    return Object.keys(ns).map(Number).sort(function (a, b) { return a - b; });
+  }
+  function apMassaUnidades(n) {
+    var vistas = {}, saida = [];
+    apMassaItens().forEach(function (it) {
+      if ((it.nivelUn || 4) !== n || vistas[it.bu.sigla]) return;
+      vistas[it.bu.sigla] = true; saida.push({ sigla: it.bu.sigla, pais: it.bu.pais || '' });
+    });
+    return saida.sort(function (a, b) { return String(a.sigla).localeCompare(String(b.sigla)); });
+  }
+  /** Os cards que o botão vai aprovar, com a marcação de agora. */
+  function apMassaEscolhidos() {
+    var m = ap.massa;
+    return apMassaItens().filter(function (it) {
+      if ((it.nivelUn || 4) !== m.nivel || !m.un[it.bu.sigla]) return false;
+      return m.modo === 'todas' || !!m.metas[it.meta.numero];
+    });
+  }
+  function apRenderMassa() {
+    var m = ap.massa, bloco = $('apMassa'), niveis = apMassaNiveis();
+    // Sem nada decidível na fila (ou fila vazia), o bloco some
+    if (!niveis.length) { bloco.hidden = true; m.un = {}; m.metas = {}; return; }
+    bloco.hidden = false;
+    if (niveis.indexOf(m.nivel) < 0) { m.nivel = niveis.indexOf(4) >= 0 ? 4 : niveis[0]; m.un = {}; m.metas = {}; }
+    var uns = apMassaUnidades(m.nivel);
+    // Unidade que saiu da fila (decidida, filtrada) não fica marcada no escuro
+    Object.keys(m.un).forEach(function (k) { if (!uns.some(function (u) { return u.sigla === k; })) delete m.un[k]; });
+    var todas = uns.length && uns.every(function (u) { return m.un[u.sigla]; });
+
+    var segNiv = niveis.length > 1 ? '<div class="seg cf-niveis cf-exc-niveis" role="group" aria-label="' + esc(S.t('ap.massaNivelAria')) + '">' + niveis.map(function (n) {
+      return '<button type="button" data-ap-massa-nivel="' + n + '" aria-pressed="' + (n === m.nivel) + '">' + esc(cfExcNivelNome(n)) + '</button>';
+    }).join('<span class="cf-niv-seta" aria-hidden="true">›</span>') + '</div>' : '';
+
+    var marcadas = uns.filter(function (u) { return m.un[u.sigla]; });
+    var caixas = uns.map(function (u) {
+      var n = apMassaItens().filter(function (it) { return (it.nivelUn || 4) === m.nivel && it.bu.sigla === u.sigla; }).length;
+      return '<label class="cf-exc-bu"><input type="checkbox" data-ap-massa-un="' + esc(u.sigla) + '"' + (m.un[u.sigla] ? ' checked' : '') + '> ' +
+        esc(u.sigla) + ' <small class="cf-exc-qtd">' + esc(S.fmt(n, 0)) + '</small></label>';
+    }).join('') + '<button type="button" class="cf-link" id="apMassaTodas">' + esc(S.t(todas ? 'cf.excNenhum' : 'cf.excTodos')) + '</button>';
+
+    // Metas das unidades marcadas, uma por linha (número e título), como no
+    // bloco de Exceptions: uma lista só, sem repetir por unidade.
+    var porMeta = {};
+    apMassaItens().forEach(function (it) {
+      if ((it.nivelUn || 4) !== m.nivel || !m.un[it.bu.sigla]) return;
+      var k = porMeta[it.meta.numero] = porMeta[it.meta.numero] || { numero: it.meta.numero, titulo: it.meta.titulo, uns: [] };
+      if (k.uns.indexOf(it.bu.sigla) < 0) k.uns.push(it.bu.sigla);
+    });
+    var listaMetas = Object.keys(porMeta).map(function (k) { return porMeta[k]; }).sort(function (a, b) { return a.numero - b.numero; });
+    Object.keys(m.metas).forEach(function (k) { if (!porMeta[k]) delete m.metas[k]; });
+    var todasM = listaMetas.length && listaMetas.every(function (x) { return m.metas[x.numero]; });
+    var htmlMetas = listaMetas.length ? '<div class="cf-exc-mcab"><span>' + esc(S.t('ap.massaMetasN', { n: S.fmt(listaMetas.length, 0) })) + '</span>' +
+        '<button type="button" class="cf-link" id="apMassaMetasTodas">' + esc(S.t(todasM ? 'cf.excNenhum' : 'cf.excTodos')) + '</button></div>' +
+        '<ul class="cf-exc-mlista">' + listaMetas.map(function (x) {
+          return '<li><label><input type="checkbox" data-ap-massa-meta="' + x.numero + '"' + (m.metas[x.numero] ? ' checked' : '') + '>' +
+            '<span class="cf-exc-n">' + esc(String(x.numero).padStart(2, '0')) + '</span><span class="cf-exc-mtit">' + esc(x.titulo) + '</span>' +
+            (marcadas.length > 1 ? '<small class="cf-exc-muns">' + esc(x.uns.length === marcadas.length ? S.t('cf.excEmTodas') : x.uns.join(', ')) + '</small>' : '') + '</label></li>';
+        }).join('') + '</ul>'
+      : '<p class="cf-mudo">' + esc(S.t('ap.massaSemMetas')) + '</p>';
+
+    var modoHtml = '<div class="cf-exc-modo" role="radiogroup" aria-label="' + esc(S.t('cf.excAplicarA')) + '"><span class="cf-rot">' + esc(S.t('cf.excAplicarA')) + '</span>' +
+      ['todas', 'metas'].map(function (v) {
+        return '<label><input type="radio" name="apMassaModo" value="' + v + '"' + (m.modo === v ? ' checked' : '') + '> ' + esc(S.t(v === 'todas' ? 'ap.massaTodasMetas' : 'ap.massaSoMetas')) + '</label>';
+      }).join('') + '</div>' +
+      (m.modo === 'metas' ? '<div class="cf-exc-metas" role="group" aria-label="' + esc(S.t('ap.massaSoMetas')) + '">' +
+        (marcadas.length ? htmlMetas : '<p class="cf-mudo">' + esc(S.t('cf.excMarqueUn')) + '</p>') + '</div>' : '');
+
+    var n = apMassaEscolhidos().length;
+    var pulados = m.pulados.length ? '<p class="ap-massa-pulados">' + ico('i-alert') + esc(S.t('ap.massaPulados', { n: S.fmt(m.pulados.length, 0) }) + ' ' +
+      m.pulados.slice(0, 6).map(function (p) { return p.card + ' (' + S.t('ap.massaMot.' + String(p.motivo || 'outro').toLowerCase()) + ')'; }).join(', ')) + '</p>' : '';
+
+    $('apMassaCard').innerHTML =
+      '<div class="ap-massa-cab"><h3 class="cf-card-tit" id="apMassaTit">' + ico('i-st-aprovado') + esc(S.t('ap.massaTit')) + '</h3>' +
+        '<span class="ap-massa-conta">' + esc(S.t('ap.massaFila', { n: S.fmt(apMassaItens().length, 0) })) + '</span></div>' +
+      '<p class="cf-ajuda">' + esc(S.t('ap.massaAjuda')) + '</p>' + segNiv +
+      '<div class="cf-exc-sites" role="group" aria-label="' + esc(S.t('ap.massaUnidades')) + '">' + caixas + '</div>' + modoHtml +
+      '<label class="cf-campo ap-massa-coment"><span class="cf-rot">' + esc(S.t('ap.massaComentario')) + ' <small class="cf-mudo">' + esc(S.t('cf.opcional')) + '</small></span>' +
+        '<textarea class="cf-in" id="apMassaComent" rows="2" maxlength="2000" placeholder="' + esc(S.t('ap.massaComentarioPh')) + '">' + esc(m.comentario) + '</textarea></label>' +
+      '<div class="ap-massa-acoes">' +
+        '<button type="button" class="btn" id="apMassaAprovar"' + (n && !m.enviando ? '' : ' disabled') + '>' + ico('i-st-aprovado') +
+          esc(m.enviando ? S.t('ap.massaEnviando') : S.t('ap.massaAprovar', { n: S.fmt(n, 0) })) + '</button>' +
+        '<span class="ap-massa-conta">' + (n ? '<b>' + esc(S.fmt(n, 0)) + '</b> ' + esc(S.t('ap.massaMarcados'))
+          : esc(S.t(marcadas.length && m.modo === 'metas' ? 'ap.massaMarqueMeta' : 'ap.massaMarqueAlgo'))) + '</span>' +
+      '</div>' + pulados;
+  }
+  // Confirmação antes de aprovar em massa: a decisão é final, e aqui ela vale
+  // para vários cards de uma vez.
+  function apMassaConfirmar() {
+    var escolhidos = apMassaEscolhidos(); if (!escolhidos.length || ap.massa.enviando) return;
+    var porUn = {};
+    escolhidos.forEach(function (it) { porUn[it.bu.sigla] = (porUn[it.bu.sigla] || 0) + 1; });
+    $('apDlgTit').textContent = S.t('ap.massaConfTit', { n: S.fmt(escolhidos.length, 0) });
+    $('apDlgCorpo').innerHTML = '<p class="cf-ajuda">' + esc(S.t('ap.massaConfTxt')) + '</p>' +
+      '<ul class="gc-com-lista">' + Object.keys(porUn).sort().map(function (u) {
+        return '<li><p class="gc-com-cab"><b>' + esc(u) + '</b> · ' + esc(S.t('ap.massaConfN', { n: S.fmt(porUn[u], 0) })) + '</p></li>';
+      }).join('') + '</ul>' +
+      '<div class="ap-dlg-acoes"><button type="button" class="btn btn-sec" data-ap-dlg-cancelar>' + esc(S.t('gc.cancelar')) + '</button>' +
+      '<button type="button" class="btn" data-ap-massa-ok>' + esc(S.t('ap.massaConfOk', { n: S.fmt(escolhidos.length, 0) })) + '</button></div>';
+    ap.dlgId = ''; ap.dlgOrigem = document.activeElement;
+    var dlg = $('apDlg'); if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+    var ok = $('apDlgCorpo').querySelector('[data-ap-massa-ok]'); if (ok) ok.focus();
+  }
+  function apMassaEnviar() {
+    var escolhidos = apMassaEscolhidos(); if (!escolhidos.length || ap.massa.enviando) return;
+    ap.massa.enviando = true; ap.massa.pulados = []; apRenderMassa();
+    fetch('api/aprovacoes/em-massa', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, credentials: 'same-origin',
+      body: JSON.stringify({ cards: escolhidos.map(function (it) { return it.card; }), comentario: ap.massa.comentario.trim() }) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { status: r.status, j: j }; }); })
+      .then(function (x) {
+        ap.massa.enviando = false;
+        if (x.status !== 200) { toast(x.j.error || S.t('est.erroGeral'), true); apRenderMassa(); return; }
+        // Os aprovados saem da fila (RN-06), como na decisão individual
+        (x.j.cards || []).forEach(function (c) { ap.decididos[c.card] = 'aprovar'; });
+        ap.massa.pulados = x.j.pulados || [];
+        ap.massa.un = {}; ap.massa.metas = {}; ap.massa.comentario = '';
+        var rest = apItens();
+        avisoSucesso(S.t('ap.massaOkTit', { n: S.fmt(x.j.aprovados || 0, 0) }),
+          (rest.length ? (rest.length === 1 ? S.t('ap.restante1') : S.t('ap.restantes', { n: S.fmt(rest.length, 0) })) : S.t('ap.filaVazia')) +
+          (ap.massa.pulados.length ? ' ' + S.t('ap.massaPulados', { n: S.fmt(ap.massa.pulados.length, 0) }) : ''));
+        if (!apItem(ap.sel)) { ap.sel = rest.length ? rest[0].card : ''; ap.card = null; }
+        apRender();
+      })
+      .catch(function () { ap.massa.enviando = false; toast(S.t('est.erroRede'), true); apRenderMassa(); });
+  }
+  $('apMassaCard').addEventListener('click', function (e) {
+    var m = ap.massa, t = e.target;
+    if (t.id === 'apMassaTodas') {
+      var uns = apMassaUnidades(m.nivel), todas = uns.length && uns.every(function (u) { return m.un[u.sigla]; });
+      m.un = {}; if (!todas) uns.forEach(function (u) { m.un[u.sigla] = true; });
+      m.metas = {}; apRenderMassa(); return;
+    }
+    if (t.id === 'apMassaMetasTodas') {
+      var cx = $('apMassaCard').querySelectorAll('[data-ap-massa-meta]');
+      var todasM = cx.length && Array.prototype.every.call(cx, function (c) { return m.metas[c.getAttribute('data-ap-massa-meta')]; });
+      m.metas = {}; if (!todasM) Array.prototype.forEach.call(cx, function (c) { m.metas[c.getAttribute('data-ap-massa-meta')] = true; });
+      apRenderMassa(); return;
+    }
+    if (t.id === 'apMassaAprovar') { apMassaConfirmar(); return; }
+    var bn = t.closest ? t.closest('[data-ap-massa-nivel]') : null;
+    if (bn) { m.nivel = Number(bn.getAttribute('data-ap-massa-nivel')); m.un = {}; m.metas = {}; apRenderMassa(); }
+  });
+  $('apMassaCard').addEventListener('change', function (e) {
+    var m = ap.massa, t = e.target;
+    if (t.hasAttribute('data-ap-massa-un')) { var u = t.getAttribute('data-ap-massa-un'); if (t.checked) m.un[u] = true; else delete m.un[u]; m.metas = {}; apRenderMassa(); return; }
+    if (t.hasAttribute('data-ap-massa-meta')) { var k = t.getAttribute('data-ap-massa-meta'); if (t.checked) m.metas[k] = true; else delete m.metas[k]; apRenderMassa(); return; }
+    if (t.name === 'apMassaModo') { m.modo = t.value; apRenderMassa(); }
+  });
+  // O comentário não redesenha o bloco a cada tecla: perderia o cursor
+  $('apMassaCard').addEventListener('input', function (e) {
+    if (e.target.id === 'apMassaComent') ap.massa.comentario = e.target.value;
+  });
   function apRenderIdade() {
     $('apIdade').innerHTML = AP_IDADES.map(function (k) { return '<button type="button" data-idade="' + k + '" aria-pressed="' + (ap.filtro.idade === k) + '">' + esc(S.t('ap.idade.' + k)) + '</button>'; }).join('');
   }
@@ -5980,6 +6229,7 @@ window.VBMSetup = (function () {
   $('apDlgCorpo').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return; var id = ap.dlgId;
     if (b.hasAttribute('data-ap-dlg-cancelar')) { apFecharDlg(); return; }
+    if (b.hasAttribute('data-ap-massa-ok')) { apFecharDlg(); apMassaEnviar(); return; }
     if (b.hasAttribute('data-ap-dlg-rem')) { ap.revisao[id] = ''; delete ap.ajustes[id]; ap.confirma = ''; apFecharDlg(); apRenderFicha(); return; }
     if (b.hasAttribute('data-ap-dlg-ok')) {
       var txt = $('apDlgTxt').value.trim();
