@@ -2,9 +2,12 @@
    AIP Goals — GERADOR DA CARGA DA ADMINISTRAÇÃO
 
    PARA QUE SERVE: rode este script no banco que JÁ TEM os dados (BDIBPBMSA_DEV) e ele imprime, na aba de mensagens,
-   um script de INSERT pronto com tudo que está cadastrado na guia Administração: unidades organizacionais, ciclo,
-   janelas (etapas), níveis de aprovação, metas, pesos por unidade, participação das unidades no ciclo, exceções e
-   papéis das pessoas. Copie a saída, salve como 002_carga_administracao.sql e rode no BDIBPBMSA_PRD.
+   um script COMPLETO E PRONTO PARA RODAR com tudo que está cadastrado na guia Administração: unidades
+   organizacionais, ciclo, janelas (etapas), níveis de aprovação, metas, pesos por unidade, participação das
+   unidades no ciclo, exceções e papéis das pessoas.
+
+   A saída não é um trecho para encaixar em lugar nenhum: é o arquivo inteiro, com transação, verificações e
+   consulta de conferência. Copie tudo, cole numa aba conectada no BDIBPBMSA_PRD e rode. Nada para preencher.
 
    POR QUE GERAR EM VEZ DE ESCREVER À MÃO: os dados da Administração mudam pela tela todos os dias. Um arquivo fixo
    envelhece no mesmo dia em que é escrito; o gerador sempre reflete o que está lá agora.
@@ -22,12 +25,47 @@
      2. No SSMS: Consulta › Resultados em Texto (Ctrl+T) e aumente "Máximo de caracteres exibidos" em
         Ferramentas › Opções › Resultados da Consulta › SQL Server › Resultados em Texto (ex.: 8000).
         No Azure Data Studio a saída sai inteira na aba Mensagens.
-     3. Rode (F5) e copie TODA a saída.
-     4. Confira o começo e o fim do texto copiado e salve como 002_carga_administracao.sql.
+     3. Rode (F5) e copie TODA a saída da aba de mensagens (Ctrl+A, Ctrl+C dentro dela).
+     4. Confira que o texto começa em "/* ====" e termina na consulta de conferência (SELECT ''unidades''...).
+     5. Abra uma aba nova conectada no BDIBPBMSA_PRD, cole e rode. Se quiser guardar, salve como
+        002_carga_administracao.sql — o arquivo não existe no repositório porque muda a cada geração.
 
    Pode rodar quantas vezes quiser: só lê.
    ===================================================================================================================== */
 SET NOCOUNT ON;
+GO
+
+/* PRINT corta o texto em 4.000 caracteres e os blocos abaixo passam disso (pesos e papéis são dezenas de linhas).
+   Este procedimento temporário imprime o texto em pedaços, sempre cortando numa quebra de linha, para a saída
+   sair inteira e válida. Vive só nesta sessão: some quando a janela de consulta é fechada. */
+IF OBJECT_ID('tempdb..#imprimir') IS NOT NULL DROP PROCEDURE #imprimir;
+GO
+CREATE PROCEDURE #imprimir @txt NVARCHAR(MAX) AS
+BEGIN
+  SET NOCOUNT ON;
+  DECLARE @n INT = DATALENGTH(@txt) / 2, @corte INT;
+  WHILE @txt IS NOT NULL AND @n > 0
+  BEGIN
+    IF @n <= 3500 BEGIN PRINT @txt; SET @txt = NULL; SET @n = 0; END
+    ELSE
+    BEGIN
+      SET @corte = CHARINDEX(CHAR(10), REVERSE(SUBSTRING(@txt, 1, 3500)));   -- última quebra dentro do pedaço
+      IF @corte = 0
+      BEGIN
+        PRINT SUBSTRING(@txt, 1, 3500);                                      -- linha gigante: corta no limite
+        SET @txt = SUBSTRING(@txt, 3501, @n);
+      END
+      ELSE
+      BEGIN
+        SET @corte = 3500 - @corte + 1;
+        PRINT SUBSTRING(@txt, 1, @corte - 1);
+        SET @txt = SUBSTRING(@txt, @corte + 1, @n);
+      END
+      SET @n = DATALENGTH(@txt) / 2;
+    END
+  END
+END
+GO
 
 DECLARE @ciclo INT = (SELECT TOP (1) ID_CICLO FROM PM.AIP_CICLO WHERE SG_STATUS = 'S' ORDER BY NO_ANO DESC);
 IF @ciclo IS NULL
@@ -80,7 +118,7 @@ BEGIN
     FROM PM.UNIDADE_ORGANIZACIONAL u
     LEFT JOIN PM.UNIDADE_ORGANIZACIONAL p ON p.ID_UNIDADE_ORGANIZACIONAL = u.ID_UNIDADE_PAI
     WHERE u.NO_NIVEL_HIERARQUIA = @nivel);
-  IF @linhas IS NOT NULL BEGIN PRINT '-- nível ' + CAST(@nivel AS VARCHAR(2)); PRINT @linhas; END
+  IF @linhas IS NOT NULL BEGIN PRINT '-- nível ' + CAST(@nivel AS VARCHAR(2)); EXEC #imprimir @linhas; END
   SET @nivel += 1;
 END
 PRINT '';
@@ -104,7 +142,7 @@ DECLARE @etapas NVARCHAR(MAX) = (
     + ' WHERE ID_CICLO = @CICLO AND CD_ETAPA = ''' + e.CD_ETAPA + ''';'
     AS NVARCHAR(MAX)), @nl) WITHIN GROUP (ORDER BY e.NO_ORDEM)
   FROM PM.AIP_CICLO_ETAPA e WHERE e.ID_CICLO = @ciclo);
-IF @etapas IS NOT NULL PRINT @etapas;
+IF @etapas IS NOT NULL EXEC #imprimir @etapas;
 PRINT '';
 
 /* ═══ 3) NÍVEIS DE APROVAÇÃO ═══ */
@@ -118,7 +156,7 @@ DECLARE @niveis NVARCHAR(MAX) = (
     + '''' + n.SG_ATIVO + ''', ''' + n.CD_MATRICULA + ''');'
     AS NVARCHAR(MAX)), @nl) WITHIN GROUP (ORDER BY n.NO_NIVEL)
   FROM PM.AIP_NIVEL_APROVACAO n WHERE n.ID_CICLO = @ciclo);
-IF @niveis IS NOT NULL PRINT @niveis;
+IF @niveis IS NOT NULL EXEC #imprimir @niveis;
 PRINT '';
 
 /* ═══ 4) PARTICIPAÇÃO DAS UNIDADES NO CICLO, ÁREA E EXCEÇÃO ═══ */
@@ -136,7 +174,7 @@ DECLARE @sites NVARCHAR(MAX) = (
     AS NVARCHAR(MAX)), @nl) WITHIN GROUP (ORDER BY u.NM_UNIDADE_ORGANIZACIONAL)
   FROM PM.AIP_CICLO_SITE cs JOIN PM.UNIDADE_ORGANIZACIONAL u ON u.ID_UNIDADE_ORGANIZACIONAL = cs.ID_SITE
   WHERE cs.ID_CICLO = @ciclo);
-IF @sites IS NOT NULL PRINT @sites;
+IF @sites IS NOT NULL EXEC #imprimir @sites;
 PRINT '';
 
 /* ═══ 5) METAS ═══ */
@@ -154,7 +192,7 @@ DECLARE @metas NVARCHAR(MAX) = (
     WITHIN GROUP (ORDER BY CASE m.CD_NIVEL WHEN 'CEO' THEN 1 WHEN 'COO' THEN 2 WHEN 'BU' THEN 3 ELSE 4 END, m.NO_META)
   FROM PM.AIP_META m LEFT JOIN PM.AIP_META o ON o.ID_META = m.ID_META_ORIGEM
   WHERE m.ID_CICLO = @ciclo);
-IF @metas IS NOT NULL PRINT @metas;
+IF @metas IS NOT NULL EXEC #imprimir @metas;
 PRINT '';
 
 /* ═══ 6) PESOS POR UNIDADE ═══ */
@@ -172,7 +210,7 @@ DECLARE @pesos NVARCHAR(MAX) = (
   JOIN PM.AIP_META m ON m.ID_META = p.ID_META
   JOIN PM.UNIDADE_ORGANIZACIONAL u ON u.ID_UNIDADE_ORGANIZACIONAL = p.ID_SITE
   WHERE m.ID_CICLO = @ciclo);
-IF @pesos IS NOT NULL PRINT @pesos;
+IF @pesos IS NOT NULL EXEC #imprimir @pesos;
 PRINT '';
 
 /* ═══ 7) PAPÉIS DAS PESSOAS ═══ */
@@ -196,7 +234,7 @@ DECLARE @papeis NVARCHAR(MAX) = (
   LEFT JOIN PM.UNIDADE_ORGANIZACIONAL u ON u.ID_UNIDADE_ORGANIZACIONAL = pa.ID_SITE
   LEFT JOIN PM.AIP_NIVEL_APROVACAO n ON n.ID_NIVEL_APROVACAO = pa.ID_NIVEL_APROVACAO
   WHERE pa.ID_CICLO = @ciclo);
-IF @papeis IS NOT NULL PRINT @papeis;
+IF @papeis IS NOT NULL EXEC #imprimir @papeis;
 PRINT '';
 
 PRINT 'COMMIT;';
