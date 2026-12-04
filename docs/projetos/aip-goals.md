@@ -429,5 +429,9 @@ NODE_ENV=development AIPGOALS_EMAIL_LOCAL=voce@vale.com AIPGOALS_AZURE_SQL_DATAB
   andar juntos: `GC_LIMITE` (assets/app.js) e `LIMITES_CAMPO`/`MAX_EXCECAO_BU` (aip-goals-api.js) — a tela avisa e
   corta pelo `maxlength`, o servidor recusa. Sem mudança de banco: as seções vão num JSON `NVARCHAR(MAX)`. O texto
   padrão de exceções da Administração continua em 2.000 (`MAX_EXCECAO`): é outra tela e outra coluna.
+- **Notificações no Teams (04/12/2026):** a aplicação nunca escreveu em `PM.AIP_NOTIFICACAO` — a tabela existia para
+  um envio que não foi ligado. O `database/017_pm_notificacao_teams.sql` preenche essa lacuna **fora** do código:
+  uma procedure transforma evento do Action Log em notificação, uma view entrega o aviso pronto e o Power Automate
+  posta no canal. Passo a passo em `docs/projetos/aip-goals-notificacoes-teams.md`.
 - **Refatoração do front-end (04/12/2026):** estilo e script fora do `index.html`, cache longo nos `assets/` e uma só
   regra de `[hidden]`. Sem mudança de funcionamento — ver a seção *Arquitetura do front-end*.
