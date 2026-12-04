@@ -228,10 +228,11 @@ function filaAprovacao(cards, filtro, hoje, podeDecidirCard, direciona) {
 }
 
 // Tamanho máximo de cada campo de texto do Goal Card (o mesmo da tela, GC_LIMITE)
-const LIMITES_CAMPO = { objective: 500, formula: 4000, evidence: 2000 };
+const LIMITES_CAMPO = { objective: 500, formula: 3000, evidence: 3000 };
+const MAX_EXCECAO_BU = 3000;  // "Exceções e considerações", texto próprio da BU (vai no JSON das seções)
 function camposLongos(secoes) {
   const s = secoes || {}, l = Object.keys(LIMITES_CAMPO).filter((k) => String(s[k] == null ? '' : s[k]).length > LIMITES_CAMPO[k]);
-  if (String(((s.exceptions || {}).bu) || '').length > 2000) l.push('exceptions');
+  if (String(((s.exceptions || {}).bu) || '').length > MAX_EXCECAO_BU) l.push('exceptions');
   return l;
 }
 // Campos obrigatórios (§5): Submeter fica bloqueado enquanto algum estiver vazio (cliente e servidor).

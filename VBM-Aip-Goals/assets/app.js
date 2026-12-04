@@ -1124,7 +1124,10 @@
       '<div class="gc-f-acoes">' + comBtn + '</div></div>';
   }
   // Limite de caracteres por campo do Goal Card (o mesmo do servidor, LIMITES_CAMPO)
-  var GC_LIMITE = { objective: 500, formula: 4000, evidence: 2000, 'exceptions.bu': 2000 };
+  /* Tamanho máximo de cada campo de texto do Goal Card. O mesmo número está em
+     LIMITES_CAMPO (aip-goals-api.js): a tela avisa, o servidor recusa.
+     04/12/2026: Fórmula, Evidência e Exceções passam a 3.000 caracteres. */
+  var GC_LIMITE = { objective: 500, formula: 3000, evidence: 3000, 'exceptions.bu': 3000 };
   function gcContador(id, v) { var lim = GC_LIMITE[id], n = String(v || '').length; return '<span class="gc-cont" data-cont="' + id + '">' + esc(S.t(lim ? 'gc.caracteresDe' : 'gc.caracteres', { n: S.fmt(n, 0), t: S.fmt(lim || 0, 0) })) + '</span>'; }
   /* Número no formato das Configurações (1.234,56 ou 1,234.56).
      Guardar continua sendo o número cru: estas duas funções só traduzem
@@ -1179,10 +1182,11 @@
       return '<div class="gc-duas"><div><span class="gc-rot">' + esc(S.t('gc.area')) + '</span>' + texto(a.area) + '</div>' +
         '<div><span class="gc-rot">' + esc(S.t('gc.responsavel')) + '</span>' + texto(a.responsavel) + '</div></div>';
     }
-    if (id === 'evidence') return edita ? gcCampo('evidence', s.evidence, nome, 'area') : texto(s.evidence);
+    if (id === 'evidence') return edita ? gcCampo('evidence', s.evidence, nome, 'area') + gcContador('evidence', s.evidence) : texto(s.evidence);
     var e = s.exceptions || {};
     return (e.padrao ? '<p class="gc-padrao"><span class="gc-rot">' + esc(S.t('gc.textoPadrao')) + '</span>' + esc(e.padrao) + '</p>' : '') +
-      '<span class="gc-rot">' + esc(S.t('gc.excecoesBu')) + '</span>' + (edita ? gcCampo('exceptions.bu', e.bu, S.t('gc.excecoesBu'), 'area') : texto(e.bu));
+      '<span class="gc-rot">' + esc(S.t('gc.excecoesBu')) + '</span>' +
+      (edita ? gcCampo('exceptions.bu', e.bu, S.t('gc.excecoesBu'), 'area') + gcContador('exceptions.bu', e.bu) : texto(e.bu));
   }
   function gcAbrirComentarios(id) {
     var d = gc.dados, coms = (d.comentarios || []).filter(function (k) { return k.secao === id; });

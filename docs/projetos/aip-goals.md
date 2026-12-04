@@ -422,5 +422,11 @@ NODE_ENV=development AIPGOALS_EMAIL_LOCAL=voce@vale.com AIPGOALS_AZURE_SQL_DATAB
   lê, e imprime o script de inserção de tudo o que está na Administração (unidades, janelas, níveis, sites do ciclo,
   metas, pesos e papéis) com as ligações resolvidas **por nome**; `database/prd/002_carga_administracao.sql` é onde essa
   saída é colada e gravada no PRD. Goal Cards, versões, decisões, Action Log e notificações não são copiados.
+- **Contador e limite de 3.000 nos campos longos (04/12/2026):** Fórmula, Evidência e Exceções e considerações
+  (texto próprio da BU) passam de 4.000/2.000/2.000 para **3.000 caracteres**, e os três mostram o contador
+  "{n} de {t} caracteres" embaixo do campo, como o Objetivo já fazia. O número fica em dois lugares, que precisam
+  andar juntos: `GC_LIMITE` (assets/app.js) e `LIMITES_CAMPO`/`MAX_EXCECAO_BU` (aip-goals-api.js) — a tela avisa e
+  corta pelo `maxlength`, o servidor recusa. Sem mudança de banco: as seções vão num JSON `NVARCHAR(MAX)`. O texto
+  padrão de exceções da Administração continua em 2.000 (`MAX_EXCECAO`): é outra tela e outra coluna.
 - **Refatoração do front-end (04/12/2026):** estilo e script fora do `index.html`, cache longo nos `assets/` e uma só
   regra de `[hidden]`. Sem mudança de funcionamento — ver a seção *Arquitetura do front-end*.
