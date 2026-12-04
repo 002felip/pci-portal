@@ -417,10 +417,13 @@ test('pesos com decimais: 6,25 × 4 + 75 herdados fecham 100 (RN-16), sem erro d
   assert.strictEqual(somaPesosPorNivel(terco, niveis, [{ id: 'COO', nivel: 'coo', nome: 'COO VBM' }], [])[0].soma, 100);
 });
 
-test('Goal Card: objetivo até 500 caracteres; fórmula até 4.000 (texto longo nos marcos)', () => {
+test('Goal Card: objetivo até 500 caracteres; fórmula, evidência e exceções da BU até 3.000 (04/12/2026)', () => {
   const { camposLongos } = require('../aip-goals-api');
-  assert.deepStrictEqual(camposLongos({ objective: 'a'.repeat(500), formula: 'm'.repeat(4000) }), []);
-  assert.deepStrictEqual(camposLongos({ objective: 'a'.repeat(501), formula: 'm'.repeat(4001) }), ['objective', 'formula']);
+  const noLimite = { objective: 'a'.repeat(500), formula: 'm'.repeat(3000), evidence: 'e'.repeat(3000), exceptions: { bu: 'x'.repeat(3000) } };
+  assert.deepStrictEqual(camposLongos(noLimite), []);
+  assert.deepStrictEqual(
+    camposLongos({ objective: 'a'.repeat(501), formula: 'm'.repeat(3001), evidence: 'e'.repeat(3001), exceptions: { bu: 'x'.repeat(3001) } }),
+    ['objective', 'formula', 'evidence', 'exceptions']);
 });
 
 test('COO AIP: a meta 0 (resultado consolidado) não tem card e só aparece Aprovado quando as metas que a compõem estão aprovadas', () => {
