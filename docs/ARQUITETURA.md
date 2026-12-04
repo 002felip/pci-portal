@@ -89,7 +89,7 @@ a API de cada aplicação entra **antes** do `express.static` da pasta dela.
 | 3 | `/portal/acesso` | status do acesso do usuário | — |
 | 4 | `/VBM-Performance-Hub/*` | `VBM-Performance-Hub/portal.js` + estáticos | **IBP.USERS** |
 | 5 | `/VBM-Stable-and-Capable/*` | `VBM-Stable-and-Capable/portal.js` + estáticos | **IBP.USERS** |
-| 5a | `/VBM-Aip-Goals/*` | `VBM-Aip-Goals/portal.js` + estáticos | **IBP.USERS** |
+| 5a | `/VBM-Aip-Goals/*` | `VBM-Aip-Goals/portal.js` + estáticos | Aberto a usuário autenticado (papéis no app) |
 | 6 | `/VBM-Vdt/*` | proxy para `127.0.0.1:8101` | aberto |
 | 7 | `/VBM-Cockpit/*` | proxy para `127.0.0.1:8102` | aberto |
 | 8 | `/assets/*`, `/`, `/index.html` | página inicial | **IBP.USERS** (sem acesso, a página sai sem os cards) |

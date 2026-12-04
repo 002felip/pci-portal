@@ -74,8 +74,9 @@ portal.get(["/admin.html", "/aprovacao.html", "/biblioteca.html", "/kaizen-novo.
 
 // ── Controle de acesso do Portal ──
 // Usuário em IBP.USERS com CD_MATRICULA preenchido (ver portal-acesso.js).
-// Vale para o Portal, o Performance Hub, o Stable & Capable e o AIP Goals. Abertos a todos: VBM-Kaizen-App
-// (validação própria), VBM-Vdt e VBM-Cockpit (sem restrição de acesso, por decisão do negócio).
+// Vale para o Portal, o Performance Hub e o Stable & Capable. Abertos a todos: VBM-Kaizen-App
+// (validação própria), VBM-Vdt, VBM-Cockpit e VBM-Aip-Goals (qualquer usuário autenticado entra; edição e
+// aprovação são limitadas pelos papéis da PM.AIP_PAPEL dentro do próprio app, por decisão do negócio).
 // Registrado ANTES das rotas do Performance Hub.
 let acesso = null;
 const aguardarAcesso = (fn) => (req, res, next) => (acesso ? acesso[fn](req, res, next) : res.status(503).json({ error: "Portal iniciando." }));
@@ -83,7 +84,6 @@ portal.get("/portal/acesso", aguardarAcesso("rotaStatus"));
 portal.use("/VBM-Performance-Hub", aguardarAcesso("exigir"));
 portal.use("/Performance-Hub", aguardarAcesso("exigir"));
 portal.use("/VBM-Stable-and-Capable", aguardarAcesso("exigir"));
-portal.use("/VBM-Aip-Goals", aguardarAcesso("exigir"));
 
 // ── VBM-Performance-Hub ──
 // API (/VBM-Performance-Hub/api) + bloqueio dos arquivos internos da pasta.

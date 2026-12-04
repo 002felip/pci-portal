@@ -7,7 +7,7 @@ aprovado, versionado e rastreável, no lugar do PPT e do e-mail. Especificação
 
 - **Endereço:** `/VBM-Aip-Goals/`
 - **Código:** `VBM-Aip-Goals/`
-- **Acesso:** regra do Portal (`IBP.USERS` com `CD_MATRICULA`); papéis por BU e por ciclo na `PM.AIP_PAPEL`
+- **Acesso:** qualquer usuário autenticado (identidade pelo proxy) abre e lê o app, sem passar pela regra do Portal (`IBP.USERS`); só editar e aprovar dependem dos papéis. Papéis por BU e por ciclo na `PM.AIP_PAPEL`
 - **Stack:** Node/Express (`aip-goals-api.js` + `aip-goals-banco.js`) + HTML/JS numa página única; Azure SQL, schema `PM`
 - **Situação:** Início, Goals Matrix, T02, AIP Goals (T03), T04 Goal Card, T06 Versões, T07 Action Log e T11 Configuração do ciclo publicados (a T01 Minhas pendências foi retirada, D-14), ligados ao banco (`BDIBPBMSA_DEV`, schema `PM`); demais telas do catálogo em construção
 
