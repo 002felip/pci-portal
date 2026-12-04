@@ -79,6 +79,8 @@ pontos herdados. O código é `GC-<3 letras do site>-<nº da meta>`, como `GC-SA
    FROM CI.KZN_MDM_HIERARQUIA;`. É de lá que sai a matrícula de quem entra. Sem essa tabela no PRD, ninguém é
    reconhecido e todas as telas mostram "sem acesso". Se ela só existir no DEV, fale com quem cuida do MDM antes.
 3. No `app.yaml`, troque `AIPGOALS_AZURE_SQL_DATABASE` para `BDIBPBMSA_PRD`, publique e repita o passo 4 da aplicação.
+   Para voltar, é a mesma linha com `BDIBPBMSA_DEV`: nenhum dado se perde dos dois lados, os bancos são independentes.
+   Em 04/12/2026 o PRD foi criado e carregado, mas a aplicação ficou apontada para o DEV.
 3. Os dados do DEV não passam sozinhos para o PRD. Há dois caminhos: cadastrar o ciclo de produção pela Administração,
    ou levar o que já está cadastrado com `prd/gerar_carga_administracao.sql` (no DEV) + `prd/002_carga_administracao.sql`
    (no PRD), como descrito na seção **Produção (`prd/`)**. Goal Cards, versões, decisões e Action Log nunca são copiados.
