@@ -98,6 +98,16 @@ module.exports = function montarAipGoalsNoPortal(app) {
   };
   const semCache = (req, res, next) => { res.set('Cache-Control', 'no-store'); next(); };
 
+  /* Os arquivos de assets/ levam ?v=<versão> na página, então o endereço muda
+     a cada publicação: podem ficar guardados no navegador por um ano. Sem
+     isso, os ~560 KB de CSS e JS viajavam de novo a cada visita — era o maior
+     custo de carregamento da aplicação. A PÁGINA continua sem cache, senão o
+     navegador serviria um index.html velho, apontando para a versão anterior. */
+  app.use(BASE + '/assets', (req, res, next) => {
+    res.set('Cache-Control', req.query.v ? 'public, max-age=31536000, immutable' : 'public, max-age=300');
+    next();
+  });
+
   // Health devolve só { status }; o motivo da falha fica no log.
   app.get(BASE + '/api/health', semCache, async (req, res) => {
     try {

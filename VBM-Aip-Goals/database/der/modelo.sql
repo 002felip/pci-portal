@@ -182,7 +182,8 @@ create table aip_goal_card_versao (
   constraint ck_aip_versao_motivo check (tp_motivo in ('SUBMISSAO', 'RESUBMISSAO', 'REABERTURA')),
   constraint ck_aip_versao_decisao check (tp_decisao in ('APROVADO', 'DEVOLVIDO')),
   constraint ck_aip_versao_decidida check ((tp_decisao is null) = (dt_decisao is null) and (tp_decisao is null) = (cd_matricula_decisao is null)),
-  constraint ck_aip_versao_comentario check (tp_decisao is null or tp_decisao = 'APROVADO' or ds_comentario_decisao is not null), -- devolver exige comentário
+  -- devolver NÃO exige o comentário geral (03/12/2026): o que ajustar é escrito em cada seção marcada, e são essas
+  -- seções que a regra ck_aip_versao_revisao torna obrigatórias
   constraint ck_aip_versao_revisao check ((tp_decisao is null) = (ds_revisao_secoes is null))
 );
 
@@ -196,8 +197,8 @@ create table aip_decisao_nivel (
   cd_matricula_decisao varchar(20) not null,
   dt_decisao timestamp(0) not null default localtimestamp(0),
   constraint pk_aip_decisao_nivel primary key (id_versao, id_nivel_aprovacao),
-  constraint ck_aip_decisao_nivel_tipo check (tp_decisao in ('APROVADO', 'DEVOLVIDO')),
-  constraint ck_aip_decisao_nivel_comentario check (tp_decisao = 'APROVADO' or ds_comentario_decisao is not null)
+  constraint ck_aip_decisao_nivel_tipo check (tp_decisao in ('APROVADO', 'DEVOLVIDO'))
+  -- sem regra de comentário: o comentário geral da devolução é opcional (ver aip_goal_card_versao)
 );
 
 -- ═══ LOG, COMENTÁRIOS E AVISOS ═══

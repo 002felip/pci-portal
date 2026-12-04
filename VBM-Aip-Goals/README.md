@@ -33,8 +33,11 @@ Uso em **notebook e desktop** (1024 px a 4K); celular fora do escopo.
 
 ```
 VBM-Aip-Goals/
-├── index.html          página única (tokens vbm-design e barra setup-dashboards embutidos)
+├── index.html          página única, só a marcação (o estilo e o script moram em assets/)
 ├── assets/
+│   ├── app.css                 todo o estilo (tokens vbm-design, barra setup-dashboards, telas, responsivo)
+│   ├── setup.js                configuração que roda antes da aplicação (window.VBM_SETUP, tema, idioma)
+│   ├── app.js                  a aplicação (uma IIFE: T01, T02, T03, T13, T04, T11, T07, T06, T14, T12, menu)
 │   ├── css/poppins.css         Poppins local
 │   └── images/                 fundos dos três minerais (claro e original)
 ├── portal.js           montagem no Portal: pool próprio, /api/health, router, bloqueio dos arquivos internos
@@ -47,7 +50,9 @@ VBM-Aip-Goals/
 └── package.json
 ```
 
-Da pasta, só `index.html` e `assets/` são públicos; o resto responde 404 (`portal.js`).
+Da pasta, só `index.html` e `assets/` são públicos; o resto responde 404 (`portal.js`). Os `assets/` são servidos com
+cache de um ano quando a URL tem `?v=` (é o caso das três linhas do `index.html`): para publicar uma versão nova do
+estilo ou do script, troque o `?v=20261204` nessas linhas.
 
 ## API (`/VBM-Aip-Goals/api`)
 

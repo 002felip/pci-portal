@@ -46,7 +46,10 @@ aprovado, versionado e rastreável, no lugar do PPT e do e-mail. Especificação
 
 | Arquivo | O que é | Público? |
 |---|---|---|
-| `index.html` | página única; tokens e componentes `vbm-design` e barra `setup-dashboards` colados no `<style>`/`<script>` | sim |
+| `index.html` | página única: só a marcação (890 linhas, 60 KB). O estilo e o script saíram para `assets/` em 04/12/2026 | sim |
+| `assets/app.css` | todo o estilo da aplicação (tokens e componentes `vbm-design`, barra `setup-dashboards`, as telas e a camada `[RESPONSIVO]`), na ordem em que estava no `<style>` | sim |
+| `assets/setup.js` | configuração que roda antes de tudo (`window.VBM_SETUP`, tema e idioma guardados), o que era o 1º `<script>` | sim |
+| `assets/app.js` | a aplicação: uma IIFE com todas as telas, na ordem Utilitários/T01 · T02 · T03 · T13 · T04 · T11 · T07 · T06 · T14 · T12 · menu | sim |
 | `assets/css/poppins.css` | Poppins local (faces embutidas) | sim |
 | `assets/images/Fundo_VBM_2400x1145.webp` | fundo dos três minerais (Início, T02, T03 e T04 no tema escuro) | sim |
 | `assets/images/Fundo_VBM_claro_2400x1145.webp` | versão clara do mesmo fundo (Início e T02 no tema claro) | sim |
@@ -56,8 +59,40 @@ aprovado, versionado e rastreável, no lugar do PPT e do e-mail. Especificação
 | `server.js` | app standalone para desenvolvimento (porta 8020) | não |
 | `tests/` | testes `node --test` (API com a fonte de exemplo, fonte do banco com banco simulado, bloqueio de arquivos); os dados de exemplo ficam só aqui | não |
 | `README.md` | documento da pasta (telas, estrutura, API, como rodar) | não |
-| `database/` | `001_pm_criar_tabelas.sql`, `002_pm_carga_inicial.sql`, DER e a ordem de ligação das telas (`README.md`) | não |
+| `database/` | migrações `000…016`, scripts de produção (`prd/`), DER (`der/`) e a ordem de ligação das telas (`README.md`) | não |
 | `docs/` | especificação técnica e levantamento de requisitos (cópia do documento de especificação) | não |
+
+## Arquitetura do front-end (refatoração de 04/12/2026)
+
+A página era um arquivo só de 632 KB, com o estilo e a aplicação dentro do `index.html`. Agora:
+
+```
+index.html  (60 KB, só marcação)
+ ├─ <link  href="assets/app.css?v=20261204">   linha 9, antes de tudo
+ ├─ <script src="assets/setup.js?v=20261204">  penúltima linha do body
+ └─ <script src="assets/app.js?v=20261204">    última linha do body
+```
+
+- **Mesma ordem de execução.** Os três blocos saíram byte a byte e foram substituídos no lugar exato onde estavam,
+  então nada mudou de momento de carga: o CSS continua antes da primeira pintura e o `setup.js` continua antes do
+  `app.js` (ele é quem cria `window.VBM_SETUP`, o tema e o idioma que o `app.js` já encontra prontos).
+- **Cache.** O `portal.js` serve `assets/` com `Cache-Control: public, max-age=31536000, immutable` quando a URL tem
+  `?v=` e `max-age=300` quando não tem. Assim o navegador baixa os 560 KB de estilo e script **uma vez** e, nas
+  visitas seguintes, só o `index.html` (60 KB) volta pela rede. Para publicar uma versão nova, troque o `?v=` das
+  três linhas do `index.html` — é o único lugar.
+- **`[hidden]` numa regra só.** O arquivo tinha 32 regras `.x[hidden] { display: none }`, uma por componente, porque
+  uma classe com `display:` vence o `[hidden] { display: none }` do navegador. No lugar delas há uma regra global no
+  topo do `app.css`: `[hidden] { display: none !important; }`. Vale para os componentes que ainda vão existir — era
+  essa a origem de dois defeitos já corrigidos (barra de aprovação em lote e pílula de contagem aparecendo vazias).
+  Três regras foram mantidas de propósito, porque escondem o **vizinho ou o pai** de um elemento oculto
+  (`.dd-alerta-linha:has(#ddAlerta[hidden])`, `.vista:has(> .acesso-bloqueio:not([hidden]))` e
+  `body.is-largo .page:has(#vistaAprov:not([hidden]))`).
+- **`url()` no CSS é relativo ao CSS.** As três imagens de fundo passaram de `url('assets/images/…')` para
+  `url('images/…')`: dentro de `assets/app.css`, o caminho antigo apontaria para `assets/assets/images/`.
+- **O `app.js` continua uma IIFE.** Não foi quebrado em módulos de propósito: as telas compartilham centenas de
+  nomes pelo fechamento (estado do ciclo, helpers de formato, referências de elementos). Separar significaria
+  promover todos eles a um namespace — muito risco de regressão para nenhum ganho de funcionamento. Em troca, o
+  arquivo tem no cabeçalho o mapa das seções e cada seção começa com um comentário de bloco.
 
 ## Telas (vistas pelo hash)
 
@@ -351,8 +386,9 @@ NODE_ENV=development AIPGOALS_EMAIL_LOCAL=voce@vale.com AIPGOALS_AZURE_SQL_DATAB
 
 ## Pontos de atenção
 
-- **Banco:** schema `PM` no `BDIBPBMSA_DEV` (scripts `001`, `002` e `005` em `database/`; o `005` deixa as janelas do ciclo em branco e precisa rodar antes de abrir um novo ciclo). Para produção, rodar os scripts no
-  `BDIBPBMSA_PRD` e trocar `AIPGOALS_AZURE_SQL_DATABASE` no `app.yaml`.
+- **Banco:** schema `PM` no `BDIBPBMSA_DEV` (migrações `000…016` em `database/`, na ordem do `database/README.md`).
+  Para produção, rodar `database/prd/001_criar_banco_prd.sql` no `BDIBPBMSA_PRD` — ele já cria o banco na forma atual,
+  sem precisar das migrações — e trocar `AIPGOALS_AZURE_SQL_DATABASE` no `app.yaml`.
 - **Papéis:** `PM.AIP_PAPEL` do ciclo atual, pela matrícula do usuário no MDM (`CD_EMAIL` → `CD_MATRICULA`, sem zeros à esquerda) (AC-02, AC-03).
 - **Primeira configuração:** todas as abas salvam sozinhas; Metas e pesos aceita soma incompleta (aviso da RN-16, D-31), nunca acima de 100 pts (D-33).
 - **Janelas do ciclo (D-75):** cada janela tem uma Atividade (Cascade, Proposal, Nível N de aprovação ou Nenhuma) que define a contagem da jornada; script `014` antes do deploy.
@@ -377,3 +413,14 @@ NODE_ENV=development AIPGOALS_EMAIL_LOCAL=voce@vale.com AIPGOALS_AZURE_SQL_DATAB
   devolver segue card a card. Sem mudança de banco: grava as mesmas linhas da decisão individual, em conjunto
   (`POST /aprovacoes/em-massa` → `aprovarEmLote`, lotes de 50 por transação, UPDATEs e INSERTs em bloco).
 - **Card na página inicial do Portal:** adicionado, logo depois do Kaizen (`index.html` da raiz, chave `portal.aipDesc`, ícone de alvo).
+- **Comentário opcional também no banco (04/12/2026):** a devolução sem comentário de rodapé era aceita pelo código
+  desde 03/12, mas o banco ainda a recusava por `CK_AIP_VERSAO_COMENTARIO` e `CK_AIP_DECISAO_NIVEL_COMENTARIO`. O
+  script `016_pm_comentario_devolucao_opcional.sql` retira as duas restrições (e o `001`, o `prd/001`, o `der/schema.json`
+  e o `der/modelo.sql` já saem sem elas). `CK_AIP_VERSAO_REVISAO` continua exigindo seção marcada com comentário (RN-08).
+- **Scripts de produção (04/12/2026):** `database/prd/001_criar_banco_prd.sql` cria o banco inteiro do PRD (13 tabelas,
+  restrições, índices, gatilho do log e a carga de topo). `database/prd/gerar_carga_administracao.sql` roda no DEV, só
+  lê, e imprime o script de inserção de tudo o que está na Administração (unidades, janelas, níveis, sites do ciclo,
+  metas, pesos e papéis) com as ligações resolvidas **por nome**; `database/prd/002_carga_administracao.sql` é onde essa
+  saída é colada e gravada no PRD. Goal Cards, versões, decisões, Action Log e notificações não são copiados.
+- **Refatoração do front-end (04/12/2026):** estilo e script fora do `index.html`, cache longo nos `assets/` e uma só
+  regra de `[hidden]`. Sem mudança de funcionamento — ver a seção *Arquitetura do front-end*.

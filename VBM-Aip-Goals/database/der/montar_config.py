@@ -7,7 +7,7 @@ c = json.load(open('config.json'))
 alt = {t['name']: 40 + 19 * len(t['cols']) for t in s['tables']}
 
 c['titulo'] = 'DER do AIP Goals'
-c['subtitulo'] = 'VBM AIP Goals · modelo proposto (fase 1) · Azure SQL, convenções do Schema IBP · 19/11/2026 · níveis de aprovação por ciclo (30/11/2026)'
+c['subtitulo'] = 'VBM AIP Goals · modelo proposto (fase 1) · Azure SQL, convenções do Schema IBP · 19/11/2026 · níveis de aprovação por ciclo (30/11/2026) · janela do ciclo no comando do fluxo e comentário da devolução opcional (04/12/2026)'
 c['descricao_svg'] = 'Diagrama do banco do AIP Goals: o ciclo e os grupos à esquerda, o desdobramento de metas e pesos no centro, o Goal Card com versões e decisões e, à direita, comentários, log e notificações.'
 c['legenda_figura'] = ('O <b>AIP_GOAL_CARD</b> é o centro: uma meta do desdobramento numa unidade (BU), com versões, decisão do grupo de aprovação e comentários. '
     'O <b>AIP_CICLO</b> organiza tudo, com as datas da jornada: só um ciclo fica aberto por vez. Pessoas vêm do MDM pela matrícula (CD_MATRICULA). '

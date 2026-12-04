@@ -18,6 +18,22 @@ passa para `BDIBPBMSA_PRD`. A aplicação não tem mais dados de exemplo: os de 
 | `013_pm_log_rascunho.sql` | Action Log passa a registrar o rascunho (D-69): acrescenta `RASCUNHO` aos tipos de evento. Não altera registros. Idempotente | Uma vez no DEV e depois no PRD, **antes do deploy** (sem ele "Salvar rascunho" falha) |
 | `014_pm_atividade_janela.sql` | Atividade de cada janela do ciclo (D-75): coluna `CD_ATIVIDADE` em `PM.AIP_CICLO_ETAPA` (cascata, proposta, nivel1…9, nenhuma) e preenchimento padrão das janelas existentes. Não apaga nada. Idempotente | Uma vez no DEV e depois no PRD, **antes do deploy** |
 | `015_pm_limpar_cards_teste.sql` | **Só para teste, no DEV, uso manual (não é deploy):** zera o conteúdo e as aprovações dos Goal Cards da unidade `@UNIDADE` (padrão P&CI) em um ciclo (versões e decisões; as fichas voltam a Rascunho vazio; as metas ficam). Com `@CONFIRMAR = 0` só mostra o que apagaria; `@LIMPAR_LOG = 1` também apaga o Action Log dos cards | Quando for repetir a bateria de testes |
+| `016_pm_comentario_devolucao_opcional.sql` | O comentário de rodapé da devolução passa a ser opcional (D-78): retira `CK_AIP_VERSAO_COMENTARIO` e `CK_AIP_DECISAO_NIVEL_COMENTARIO`. A regra que continua valendo é `CK_AIP_VERSAO_REVISAO` (devolver exige pelo menos uma seção marcada, cada uma com o seu comentário). Não altera dados. Idempotente | Uma vez no DEV e depois no PRD, **antes do deploy** (sem ele, devolver sem o comentário de rodapé falha no banco) |
+
+## Produção (`prd/`)
+
+Scripts para subir o banco de produção do zero e levar para lá o que já está cadastrado na Administração do DEV.
+Rodam **nesta ordem** e ficam separados dos de cima porque não são migrações: o `prd/001` já traz o banco inteiro na
+forma atual, sem precisar do `001` + `007…016`.
+
+| Script | Onde roda | O que faz |
+|---|---|---|
+| `prd/001_criar_banco_prd.sql` | No **PRD**, uma vez | Cria o schema `PM`, as 13 tabelas na forma atual (nada de migração por cima), restrições, índices, o gatilho do log imutável e a carga de topo: Presidente › CEO VBM › COO VBM, o ciclo AIP 2027 aberto com as 4 janelas em branco, a meta nº 0 da BU, o nível de aprovação 1 e os administradores 81059384 e 01181222. Termina com o `GRANT` (comentado) e as consultas de conferência. Idempotente |
+| `prd/gerar_carga_administracao.sql` | No **DEV** (banco de origem), só lê | Lê tudo o que está na guia Administração e **imprime** (`PRINT`) o script de inserção pronto para o PRD: unidades nível por nível, janelas do ciclo, níveis de aprovação, sites do ciclo, metas, pesos e papéis. Todas as ligações saem resolvidas **por nome** (unidade, meta de origem, etapa), nunca por `ID_` da origem, para o script valer em qualquer banco. Não inclui Goal Cards, versões, decisões, Action Log nem notificações |
+| `prd/002_carga_administracao.sql` | No **PRD**, depois do `001` | Recebe a saída do gerador. Os blocos `DECLARE @tabela TABLE` (unidades, janelas, níveis, sites do ciclo, metas, pesos, papéis) vêm vazios de propósito — é onde se cola o que o gerador imprimiu. A gravação resolve pai e meta de origem por nome, aborta (erro 50001) listando qualquer unidade cujo pai não exista e termina com as consultas de conferência, inclusive o cruzamento janela ↔ nível de aprovação |
+
+Como usar: rode o `prd/001` no PRD → rode o `prd/gerar_carga_administracao.sql` no DEV e copie o texto da aba
+**Messages** → cole nos blocos `DADOS` do `prd/002` → rode o `prd/002` no PRD → confira pelas consultas do fim.
 
 ## Ordem de ligação (passo a passo)
 
@@ -56,9 +72,12 @@ Ao salvar, a aplicação cria os Goal Cards de cada BU: um por meta com peso, ma
 pontos herdados. O código é `GC-<3 letras do site>-<nº da meta>`, como `GC-SAL-01`.
 
 ### 4. Passar para produção
-1. Rode `001` e `002` no `BDIBPBMSA_PRD`, com a matrícula do administrador de produção.
+1. Rode `prd/001_criar_banco_prd.sql` no `BDIBPBMSA_PRD`, com a matrícula do administrador de produção. Ele substitui o
+   `001` + `002` + as migrações `007…016`: já cria o banco na forma atual com a carga de topo.
 2. No `app.yaml`, troque `AIPGOALS_AZURE_SQL_DATABASE` para `BDIBPBMSA_PRD`, publique e repita o passo 4 da aplicação.
-3. Os dados do DEV não passam para o PRD: cadastre o ciclo de produção pela Administração.
+3. Os dados do DEV não passam sozinhos para o PRD. Há dois caminhos: cadastrar o ciclo de produção pela Administração,
+   ou levar o que já está cadastrado com `prd/gerar_carga_administracao.sql` (no DEV) + `prd/002_carga_administracao.sql`
+   (no PRD), como descrito na seção **Produção (`prd/`)**. Goal Cards, versões, decisões e Action Log nunca são copiados.
 
 ## Como a aplicação usa o banco
 
@@ -73,17 +92,19 @@ Diferenças em relação ao DER (`der/modelo.sql`, PostgreSQL):
 - texto digitado em `NVARCHAR`;
 - datas de auditoria por `SYSDATETIME()` em UTC, mostradas no horário de Brasília (`AIPGOALS_FUSO`).
 
-## Modelo (versão de 19/11/2026)
+## Modelo (versão de 04/12/2026)
 
-DER navegável em `der/der.html`; DDL de referência em `der/modelo.sql`. São 12 tabelas do AIP mais a `UNIDADE_ORGANIZACIONAL` (a `IBP.SITES` não é mais usada pelo AIP), que já
-existe e é a BU.
+DER navegável em `der/der.html`; DDL de referência em `der/modelo.sql`; DDL de produção em `prd/001_criar_banco_prd.sql`
+(este é o que vale como forma atual do banco). São 12 tabelas do AIP mais a `UNIDADE_ORGANIZACIONAL` (a `IBP.SITES`
+não é mais usada pelo AIP), que já existe e é a BU.
 
 | Grupo | Tabelas |
 |---|---|
-| Ciclo e pessoas | `AIP_CICLO` (um aberto por vez; pontos herdados pelo COO e pelas BUs), `AIP_CICLO_ETAPA` (etapas da jornada: ordem, nomes em português e inglês, datas), `AIP_PAPEL` (matrícula, grupo e, para ponto focal, o site) |
+| Ciclo e pessoas | `AIP_CICLO` (um aberto por vez; pontos herdados pelo COO e pelas BUs), `AIP_CICLO_ETAPA` (janelas da jornada: ordem, nomes em português e inglês, datas e `CD_ATIVIDADE` — é a janela que comanda a ordem do fluxo de aprovação, D-77), `AIP_PAPEL` (matrícula, grupo, nível de aprovação e, para ponto focal, o site) |
 | Desdobramento | `AIP_CICLO_SITE` (site no ciclo: participa, diretor e exceção), `AIP_META` (CEO, COO e BU; peso do CEO e do COO), `AIP_META_PESO` (peso da BU por site) |
-| Goal Card | `AIP_GOAL_CARD` (estado e rascunho), `AIP_GOAL_CARD_VERSAO` (seções congeladas e decisão) |
-| Log e avisos | `AIP_EVENTO_LOG` (imutável, por gatilho), `AIP_NOTIFICACAO` (ainda sem envio) |
+| Aprovação | `AIP_NIVEL_APROVACAO` (níveis do ciclo: número, nome e área aprovadora), `AIP_DECISAO_NIVEL` (decisão tomada em cada nível sobre cada versão) |
+| Goal Card | `AIP_GOAL_CARD` (estado, rascunho, nível em que está e exceção própria), `AIP_GOAL_CARD_VERSAO` (seções congeladas e decisão) |
+| Log e avisos | `AIP_EVENTO_LOG` (imutável, por gatilho; guarda o que mudou por evento), `AIP_NOTIFICACAO` (ainda sem envio) |
 
 Convenções do Schema IBP:
 - prefixos de campo `ID_`, `NM_`, `DS_`, `DT_`, `NO_`, `CD_`, `TP_`, `SG_` (`'S'`/`'N'`), `QTDE_` e `VL_`;
