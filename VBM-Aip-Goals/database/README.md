@@ -29,11 +29,14 @@ forma atual, sem precisar do `001` + `007…016`.
 | Script | Onde roda | O que faz |
 |---|---|---|
 | `prd/001_criar_banco_prd.sql` | No **PRD**, uma vez | Cria o schema `PM`, as 13 tabelas na forma atual (nada de migração por cima), restrições, índices, o gatilho do log imutável e a carga de topo: Presidente › CEO VBM › COO VBM, o ciclo AIP 2027 aberto com as 4 janelas em branco, a meta nº 0 da BU, o nível de aprovação 1 e os administradores 81059384 e 01181222. Termina com o `GRANT` (comentado) e as consultas de conferência. Idempotente |
-| `prd/gerar_carga_administracao.sql` | No **DEV** (banco de origem), só lê | Lê tudo o que está na guia Administração e **imprime** (`PRINT`) o script de inserção pronto para o PRD: unidades nível por nível, janelas do ciclo, níveis de aprovação, sites do ciclo, metas, pesos e papéis. Todas as ligações saem resolvidas **por nome** (unidade, meta de origem, etapa), nunca por `ID_` da origem, para o script valer em qualquer banco. Não inclui Goal Cards, versões, decisões, Action Log nem notificações |
-| `prd/002_carga_administracao.sql` | No **PRD**, depois do `001` | Recebe a saída do gerador. Os blocos `DECLARE @tabela TABLE` (unidades, janelas, níveis, sites do ciclo, metas, pesos, papéis) vêm vazios de propósito — é onde se cola o que o gerador imprimiu. A gravação resolve pai e meta de origem por nome, aborta (erro 50001) listando qualquer unidade cujo pai não exista e termina com as consultas de conferência, inclusive o cruzamento janela ↔ nível de aprovação |
+| `prd/gerar_carga_administracao.sql` | No **DEV** (banco de origem), só lê | Lê tudo o que está na guia Administração e **imprime um script completo, pronto para rodar no PRD**: unidades nível por nível, janelas do ciclo, níveis de aprovação, sites do ciclo, metas, pesos e papéis, com transação, verificações e consulta de conferência. Não há nada para preencher: copie a saída da aba de mensagens, cole numa aba do PRD e rode. Todas as ligações saem resolvidas **por nome** (unidade, meta de origem, etapa), nunca por `ID_` da origem, para o script valer em qualquer banco. Não inclui Goal Cards, versões, decisões, Action Log nem notificações |
 
-Como usar: rode o `prd/001` no PRD → rode o `prd/gerar_carga_administracao.sql` no DEV e copie o texto da aba
-**Messages** → cole nos blocos `DADOS` do `prd/002` → rode o `prd/002` no PRD → confira pelas consultas do fim.
+Como usar: rode o `prd/001` no PRD → rode o `prd/gerar_carga_administracao.sql` no DEV → copie TODA a saída da aba
+**Messages** → cole numa aba conectada no PRD e rode → confira pelas consultas do fim. O script gerado muda a cada
+geração, por isso não fica guardado no repositório; se quiser arquivar, salve como `prd/002_carga_administracao.sql`.
+
+No SSMS, antes de gerar: **Consulta › Resultados em Texto** (Ctrl+T) e aumente o limite em *Ferramentas › Opções ›
+Resultados da Consulta › SQL Server › Resultados em Texto*. No Azure Data Studio a saída já sai inteira.
 
 ## Ordem de ligação (passo a passo)
 
@@ -76,8 +79,8 @@ pontos herdados. O código é `GC-<3 letras do site>-<nº da meta>`, como `GC-SA
    `001` + `002` + as migrações `007…016`: já cria o banco na forma atual com a carga de topo.
 2. No `app.yaml`, troque `AIPGOALS_AZURE_SQL_DATABASE` para `BDIBPBMSA_PRD`, publique e repita o passo 4 da aplicação.
 3. Os dados do DEV não passam sozinhos para o PRD. Há dois caminhos: cadastrar o ciclo de produção pela Administração,
-   ou levar o que já está cadastrado com `prd/gerar_carga_administracao.sql` (no DEV) + `prd/002_carga_administracao.sql`
-   (no PRD), como descrito na seção **Produção (`prd/`)**. Goal Cards, versões, decisões e Action Log nunca são copiados.
+   ou levar o que já está cadastrado rodando `prd/gerar_carga_administracao.sql` no DEV e colando a saída dele numa
+   aba do PRD, como descrito na seção **Produção (`prd/`)**. Goal Cards, versões, decisões e Action Log nunca são copiados.
 
 ## Como a aplicação usa o banco
 

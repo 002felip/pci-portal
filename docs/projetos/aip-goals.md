@@ -419,8 +419,8 @@ NODE_ENV=development AIPGOALS_EMAIL_LOCAL=voce@vale.com AIPGOALS_AZURE_SQL_DATAB
   e o `der/modelo.sql` já saem sem elas). `CK_AIP_VERSAO_REVISAO` continua exigindo seção marcada com comentário (RN-08).
 - **Scripts de produção (04/12/2026):** `database/prd/001_criar_banco_prd.sql` cria o banco inteiro do PRD (13 tabelas,
   restrições, índices, gatilho do log e a carga de topo). `database/prd/gerar_carga_administracao.sql` roda no DEV, só
-  lê, e imprime o script de inserção de tudo o que está na Administração (unidades, janelas, níveis, sites do ciclo,
-  metas, pesos e papéis) com as ligações resolvidas **por nome**; `database/prd/002_carga_administracao.sql` é onde essa
-  saída é colada e gravada no PRD. Goal Cards, versões, decisões, Action Log e notificações não são copiados.
+  lê, e imprime um **script completo e pronto para rodar** com tudo o que está na Administração (unidades, janelas,
+  níveis, sites do ciclo, metas, pesos e papéis), com as ligações resolvidas **por nome**: copia-se a saída, cola-se
+  numa aba do PRD e roda — não há bloco nenhum para preencher. Goal Cards, versões, decisões, Action Log e notificações não são copiados.
 - **Refatoração do front-end (04/12/2026):** estilo e script fora do `index.html`, cache longo nos `assets/` e uma só
   regra de `[hidden]`. Sem mudança de funcionamento — ver a seção *Arquitetura do front-end*.
