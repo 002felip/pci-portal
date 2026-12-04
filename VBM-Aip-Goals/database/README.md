@@ -74,7 +74,10 @@ pontos herdados. O código é `GC-<3 letras do site>-<nº da meta>`, como `GC-SA
 ### 4. Passar para produção
 1. Rode `prd/001_criar_banco_prd.sql` no `BDIBPBMSA_PRD`, com a matrícula do administrador de produção. Ele substitui o
    `001` + `002` + as migrações `007…016`: já cria o banco na forma atual com a carga de topo.
-2. No `app.yaml`, troque `AIPGOALS_AZURE_SQL_DATABASE` para `BDIBPBMSA_PRD`, publique e repita o passo 4 da aplicação.
+2. **Antes de virar a chave**, confirme que o MDM do Kaizen existe no PRD: `SELECT TOP (1) CD_MATRICULA, CD_EMAIL
+   FROM CI.KZN_MDM_HIERARQUIA;`. É de lá que sai a matrícula de quem entra. Sem essa tabela no PRD, ninguém é
+   reconhecido e todas as telas mostram "sem acesso". Se ela só existir no DEV, fale com quem cuida do MDM antes.
+3. No `app.yaml`, troque `AIPGOALS_AZURE_SQL_DATABASE` para `BDIBPBMSA_PRD`, publique e repita o passo 4 da aplicação.
 3. Os dados do DEV não passam sozinhos para o PRD. Há dois caminhos: cadastrar o ciclo de produção pela Administração,
    ou levar o que já está cadastrado com `prd/gerar_carga_administracao.sql` (no DEV) + `prd/002_carga_administracao.sql`
    (no PRD), como descrito na seção **Produção (`prd/`)**. Goal Cards, versões, decisões e Action Log nunca são copiados.
