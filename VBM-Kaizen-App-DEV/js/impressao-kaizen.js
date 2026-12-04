@@ -142,8 +142,13 @@
     '.marca-txt span{display:block;font-size:1.95em;font-weight:400}',
     '.marca img{height:6.2em;width:auto}',
     '.res h3{font-weight:400;font-size:1.45em;color:#7C7F84;margin-bottom:.25em;text-align:center}',
+    /* [04/12/2026] Os itens se sobrepunham na impressão: o <li> é flex e o
+       texto não podia encolher, então um nome longo ("Environment/Sustainability")
+       vazava a coluna e caía por cima do item da coluna vizinha. min-width:0 +
+       overflow-wrap deixam o nome quebrar dentro da própria coluna. */
     '.res ul{list-style:none;columns:2;column-gap:1.2em;font-size:1em}',
-    '.res li{display:flex;gap:.45em;align-items:flex-start;break-inside:avoid;margin-bottom:.12em;color:#7C7F84}',
+    '.res li{display:flex;gap:.45em;align-items:flex-start;break-inside:avoid;margin-bottom:.12em;color:#7C7F84;min-width:0}',
+    '.res li span{min-width:0;line-height:1.2;overflow-wrap:anywhere}',
     '.res li i{flex:0 0 .95em;height:.95em;margin-top:.12em;border:.09em solid #555;display:inline-flex;align-items:center;justify-content:center;font-style:normal}',
     '.res li.on{color:#2f3337;font-weight:500}',
     '.res li.on i{border-color:#007E79;background:#007E79}',

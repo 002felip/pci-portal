@@ -500,11 +500,16 @@
         '<div class="t-foot"><span class="t-bar" aria-hidden="true"><span style="--w:' + (tot ? n / tot * 100 : 0) + '%"></span></span><span class="t-pct">' + pct(n, tot, 1) + '</span></div></button>';
     });
     var somaOutros = outros.reduce(function (s, id) { return s + (cont.get(id) || 0); }, 0);
-    h += '<div class="dash-tile dash-tile-outros"><div class="t-head">' + esc(tx('dash.outros', 'Outros status')) + ' · ' + fmt(somaOutros) + '</div>' +
-      outros.map(function (id) {
-        var n = cont.get(id) || 0;
-        return '<button type="button" class="orow" data-st="' + id + '" aria-pressed="' + sel.st.has(id) + '" style="--c:' + corStatus(id) + '"><i></i><span>' + esc(nomeStatus(id)) + '</span><b>' + fmt(n) + '</b><em>' + pct(n, tot, 1) + '</em></button>';
-      }).join('') + '</div>';
+    /* [04/12/2026] "Outros status" ocupava uma coluna só e deixava o resto
+       da linha vazio. Agora o bloco ocupa a linha inteira e os status se
+       distribuem em colunas (.outros-lista). */
+    if (outros.length) {
+      h += '<div class="dash-tile dash-tile-outros"><div class="t-head">' + esc(tx('dash.outros', 'Outros status')) + ' · ' + fmt(somaOutros) + '</div>' +
+        '<div class="outros-lista">' + outros.map(function (id) {
+          var n = cont.get(id) || 0;
+          return '<button type="button" class="orow" data-st="' + id + '" aria-pressed="' + sel.st.has(id) + '" style="--c:' + corStatus(id) + '"><i></i><span>' + esc(nomeStatus(id)) + '</span><b>' + fmt(n) + '</b><em>' + pct(n, tot, 1) + '</em></button>';
+        }).join('') + '</div></div>';
+    }
     $('dashTiles').className = 'dash-tiles' + (sel.st.size ? ' tem-status' : '');
     $('dashTiles').innerHTML = h;
   }
@@ -687,31 +692,85 @@
     if (c.has(-1)) l.push(-1);
     return l;
   }
+  /* [04/12/2026] Colunas escolhidas pela pessoa. A do agrupamento é fixa;
+     as demais entram e saem pelo menu "Colunas". A escolha fica no
+     navegador (localStorage), por isso guardamos as OCULTAS: coluna nova
+     no cadastro de status já nasce visível. */
+  var OCULTAS_CHAVE = 'kzn-dash-det-ocultas';
+  var ocultasDet = (function () {
+    try { return new Set(JSON.parse(localStorage.getItem(OCULTAS_CHAVE) || '[]')); }
+    catch (e) { return new Set(); }
+  })();
+  function salvarOcultas() {
+    try { localStorage.setItem(OCULTAS_CHAVE, JSON.stringify(Array.from(ocultasDet))); } catch (e) {}
+  }
+  function colunasDet(sts) {
+    return [{ k: 'nome', t: rotuloGrupo(), fixa: true,
+        cel: function (o) { return '<td class="titulo' + (o.ld < 0 ? ' mudo' : '') + '">' + esc(o.nome) + '</td>'; } },
+      { k: 'total', t: tx('dash.thTotal', 'Total'), num: true,
+        cel: function (o) { return '<td class="num"><b>' + fmt(o.total) + '</b></td>'; } }]
+      .concat(sts.map(function (id) {
+        return { k: 's' + id, t: nomeStatus(id), num: true, cel: function (o) {
+          var n = o.st.get(id) || 0; return '<td class="num' + (n ? '' : ' mudo') + '">' + (n ? fmt(n) : '—') + '</td>';
+        } };
+      }))
+      .concat([
+        { k: 'taxa', t: tx('dash.thTaxa', '% aprovação'), num: true,
+          cel: function (o) { return '<td class="num">' + pct(o.aprov, o.total, 0) + '</td>'; } },
+        { k: 'tempoAprov', t: tx('dash.thTempoAprov', 'Tempo médio (dias)'), num: true,
+          cel: function (o) { return '<td class="num' + (o.tempoAprov == null ? ' mudo' : '') + '">' + (o.tempoAprov == null ? '—' : fmt(Math.round(o.tempoAprov * 10) / 10)) + '</td>'; } },
+        { k: 'tempoEsp', t: tx('dash.thTempoEsp', 'Aguardando (dias)'), num: true,
+          cel: function (o) { return '<td class="num' + (o.tempoEsp == null ? ' mudo' : '') + '">' + (o.tempoEsp == null ? '—' : fmt(Math.round(o.tempoEsp * 10) / 10)) + '</td>'; } },
+        { k: 'mix', t: tx('dash.thMix', 'Distribuição'), semOrdem: true, cel: function (o) {
+          return '<td><div class="dash-mix" aria-hidden="true">' + sts.map(function (id) {
+            var n = o.st.get(id) || 0;
+            return n ? '<span style="--c:' + corStatus(id) + ';width:' + (n / o.total * 100) + '%"></span>' : '';
+          }).join('') + '</div></td>'; } }]);
+  }
+  function menuColunas(todas) {
+    var alvo = $('colsDetMenu'); if (!alvo) return;
+    var n = todas.filter(function (c) { return !c.fixa && !ocultasDet.has(c.k); }).length;
+    var marca = $('colsDetConta'); if (marca) marca.textContent = n + '/' + (todas.length - 1);
+    alvo.innerHTML = '<div class="acoes"><button type="button" data-acao="todas">' + esc(tx('dash.colTodas', 'Marcar todas')) + '</button>' +
+      '<button type="button" data-acao="nenhuma">' + esc(tx('dash.colNenhuma', 'Desmarcar todas')) + '</button></div>' +
+      todas.filter(function (c) { return !c.fixa; }).map(function (c) {
+        return '<label><input type="checkbox" value="' + esc(c.k) + '"' + (ocultasDet.has(c.k) ? '' : ' checked') + '/><span>' + esc(c.t) + '</span></label>';
+      }).join('');
+  }
   function desenharDetalhe() {
     var sts = statusPresentes();
     $('detTitulo').textContent = modelo(tx('dash.detTitulo', 'Detalhamento por {grupo}'), { grupo: rotuloGrupo() });
-    var cols = [{ k: 'nome', t: rotuloGrupo() }, { k: 'total', t: tx('dash.thTotal', 'Total'), num: true }]
-      .concat(sts.map(function (id) { return { k: 's' + id, t: nomeStatus(id), num: true }; }))
-      .concat([{ k: 'taxa', t: tx('dash.thTaxa', '% aprovação'), num: true },
-        { k: 'tempoAprov', t: tx('dash.thTempoAprov', 'Tempo médio (dias)'), num: true },
-        { k: 'tempoEsp', t: tx('dash.thTempoEsp', 'Aguardando (dias)'), num: true },
-        { k: 'mix', t: tx('dash.thMix', 'Distribuição'), semOrdem: true }]);
+    var todas = colunasDet(sts);
+    menuColunas(todas);
+    var cols = todas.filter(function (c) { return c.fixa || !ocultasDet.has(c.k); });
+    // Ordenar por uma coluna que a pessoa escondeu não faz sentido: volta ao Total.
+    if (!cols.some(function (c) { return c.k === ordemDet.k; })) ordemDet = { k: 'total', dir: -1 };
     var lista = linhasDet();
     var ult = Math.max(0, Math.ceil(lista.length / POR_PAGINA) - 1); if (pagDet > ult) pagDet = ult;
     $('cabDet').innerHTML = cabecalho(cols, ordemDet);
     var fatia = lista.slice(pagDet * POR_PAGINA, (pagDet + 1) * POR_PAGINA);
     $('corpoDet').innerHTML = fatia.length ? fatia.map(function (o) {
-      var mix = '<div class="dash-mix" aria-hidden="true">' + sts.map(function (id) { var n = o.st.get(id) || 0; return n ? '<span style="--c:' + corStatus(id) + ';width:' + (n / o.total * 100) + '%"></span>' : ''; }).join('') + '</div>';
-      return '<tr><td class="titulo' + (o.ld < 0 ? ' mudo' : '') + '">' + esc(o.nome) + '</td><td class="num"><b>' + fmt(o.total) + '</b></td>' +
-        sts.map(function (id) { var n = o.st.get(id) || 0; return '<td class="num' + (n ? '' : ' mudo') + '">' + (n ? fmt(n) : '—') + '</td>'; }).join('') +
-        '<td class="num">' + pct(o.aprov, o.total, 0) + '</td>' +
-        '<td class="num' + (o.tempoAprov == null ? ' mudo' : '') + '">' + (o.tempoAprov == null ? '—' : fmt(Math.round(o.tempoAprov * 10) / 10)) + '</td>' +
-        '<td class="num' + (o.tempoEsp == null ? ' mudo' : '') + '">' + (o.tempoEsp == null ? '—' : fmt(Math.round(o.tempoEsp * 10) / 10)) + '</td>' +
-        '<td>' + mix + '</td></tr>';
+      return '<tr>' + cols.map(function (c) { return c.cel(o); }).join('') + '</tr>';
     }).join('') : '<tr><td colspan="' + cols.length + '" class="dash-vazio">' + esc(tx('dash.vazio', '')) + '</td></tr>';
     $('contaDet').textContent = modelo(tx('dash.contaLideres', '{n}'), { n: fmt(lista.length) });
     $('pagDet').innerHTML = paginador(pagDet, lista.length);
   }
+  $('colsDetMenu').addEventListener('change', function (e) {
+    var c = e.target.closest('input[type="checkbox"]'); if (!c) return;
+    if (c.checked) ocultasDet.delete(c.value); else ocultasDet.add(c.value);
+    salvarOcultas(); desenharDetalhe();
+  });
+  $('colsDetMenu').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-acao]'); if (!b) return;
+    var todas = colunasDet(statusPresentes());
+    if (b.dataset.acao === 'todas') ocultasDet.clear();
+    else todas.forEach(function (c) { if (!c.fixa && c.k !== 'total') ocultasDet.add(c.k); });
+    salvarOcultas(); desenharDetalhe();
+  });
+  // Clicar fora fecha o menu de colunas.
+  document.addEventListener('click', function (e) {
+    var d = $('colsDet'); if (d && d.open && !d.contains(e.target)) d.open = false;
+  });
   $('buscaDet').addEventListener('input', function () { pagDet = 0; desenharDetalhe(); });
   $('cabDet').addEventListener('click', function (e) {
     var b = e.target.closest('[data-ordem]'); if (!b || b.dataset.ordem === 'mix') return;
