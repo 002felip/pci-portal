@@ -24,12 +24,13 @@ env:
     value: 'BDIBPBMSA_DEV'
   - name: 'PERFORMANCEHUB_AZURE_SQL_DATABASE'  # VBM-Performance-Hub
     value: 'BDIBPBMSA_PRD'
-  # VBM-Aip-Goals: tabelas no schema PM, criadas por VBM-Aip-Goals/database/prd/001_criar_banco_prd.sql
-  # e carregadas pelo prd/gerar_carga_administracao.sql (04/12/2026). Em produção desde então.
+  # VBM-Aip-Goals: tabelas no schema PM. O banco de produção já existe, criado por
+  # VBM-Aip-Goals/database/prd/001_criar_banco_prd.sql e carregado pelo prd/gerar_carga_administracao.sql, mas a
+  # aplicação voltou para o DEV em 04/12/2026. Para apontar de novo para produção, troque para 'BDIBPBMSA_PRD'.
   # Pessoas (login → matrícula, nome, cargo) vêm do MDM do Kaizen (CI.KZN_MDM_HIERARQUIA) NO MESMO BANCO:
-  # sem essa tabela no PRD, ninguém é reconhecido e todas as telas mostram "sem acesso".
+  # sem essa tabela no banco escolhido, ninguém é reconhecido e todas as telas mostram "sem acesso".
   - name: 'AIPGOALS_AZURE_SQL_DATABASE'        # VBM-Aip-Goals
-    value: 'BDIBPBMSA_PRD'
+    value: 'BDIBPBMSA_DEV'
   # VBM Health of the Business (VBM-Performance-Hub/VBM-Health-of-the-Business): IBP.DASHBOARD.ID_DASH
   # do dashboard. Opcional: o padrão é 16 (o da carga database/003_carga_mensal_hob.sql). Só declare
   # para usar outro:
