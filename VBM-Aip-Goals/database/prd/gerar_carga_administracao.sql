@@ -26,46 +26,13 @@
         Ferramentas › Opções › Resultados da Consulta › SQL Server › Resultados em Texto (ex.: 8000).
         No Azure Data Studio a saída sai inteira na aba Mensagens.
      3. Rode (F5) e copie TODA a saída da aba de mensagens (Ctrl+A, Ctrl+C dentro dela).
-     4. Confira que o texto começa em "/* ====" e termina na consulta de conferência (SELECT ''unidades''...).
+     4. O texto copiado começa na linha de abertura de comentário e termina na consulta de conferência.
      5. Abra uma aba nova conectada no BDIBPBMSA_PRD, cole e rode. Se quiser guardar, salve como
         002_carga_administracao.sql — o arquivo não existe no repositório porque muda a cada geração.
 
    Pode rodar quantas vezes quiser: só lê.
    ===================================================================================================================== */
 SET NOCOUNT ON;
-GO
-
-/* PRINT corta o texto em 4.000 caracteres e os blocos abaixo passam disso (pesos e papéis são dezenas de linhas).
-   Este procedimento temporário imprime o texto em pedaços, sempre cortando numa quebra de linha, para a saída
-   sair inteira e válida. Vive só nesta sessão: some quando a janela de consulta é fechada. */
-IF OBJECT_ID('tempdb..#imprimir') IS NOT NULL DROP PROCEDURE #imprimir;
-GO
-CREATE PROCEDURE #imprimir @txt NVARCHAR(MAX) AS
-BEGIN
-  SET NOCOUNT ON;
-  DECLARE @n INT = DATALENGTH(@txt) / 2, @corte INT;
-  WHILE @txt IS NOT NULL AND @n > 0
-  BEGIN
-    IF @n <= 3500 BEGIN PRINT @txt; SET @txt = NULL; SET @n = 0; END
-    ELSE
-    BEGIN
-      SET @corte = CHARINDEX(CHAR(10), REVERSE(SUBSTRING(@txt, 1, 3500)));   -- última quebra dentro do pedaço
-      IF @corte = 0
-      BEGIN
-        PRINT SUBSTRING(@txt, 1, 3500);                                      -- linha gigante: corta no limite
-        SET @txt = SUBSTRING(@txt, 3501, @n);
-      END
-      ELSE
-      BEGIN
-        SET @corte = 3500 - @corte + 1;
-        PRINT SUBSTRING(@txt, 1, @corte - 1);
-        SET @txt = SUBSTRING(@txt, @corte + 1, @n);
-      END
-      SET @n = DATALENGTH(@txt) / 2;
-    END
-  END
-END
-GO
 
 DECLARE @ciclo INT = (SELECT TOP (1) ID_CICLO FROM PM.AIP_CICLO WHERE SG_STATUS = 'S' ORDER BY NO_ANO DESC);
 IF @ciclo IS NULL
@@ -81,26 +48,30 @@ FROM PM.AIP_CICLO WHERE ID_CICLO = @ciclo;
 /* Texto entre aspas simples, pronto para o script gerado (N'...' com o apóstrofo dobrado). */
 DECLARE @nl CHAR(2) = CHAR(13) + CHAR(10);
 
-PRINT '/* =====================================================================================================================';
-PRINT '   AIP Goals — CARGA DA ADMINISTRAÇÃO';
-PRINT '   Gerado por database/prd/gerar_carga_administracao.sql em ' + CONVERT(VARCHAR(19), SYSDATETIME(), 120) + ' a partir do ciclo ' + @nmCiclo + '.';
-PRINT '   Rode DEPOIS do 001_criar_banco_prd.sql. Pode rodar mais de uma vez: cada item só entra se ainda não existir.';
-PRINT '   Nada é apagado nem sobrescrito — para corrigir um item já cadastrado, use a tela da Administração.';
-PRINT '   ===================================================================================================================== */';
-PRINT 'SET NOCOUNT ON;';
-PRINT 'SET XACT_ABORT ON;';
-PRINT 'BEGIN TRANSACTION;';
-PRINT '';
-PRINT 'DECLARE @CICLO INT = (SELECT TOP (1) ID_CICLO FROM PM.AIP_CICLO WHERE NO_ANO = ' + CAST(@ano AS VARCHAR(4)) + ');';
-PRINT 'IF @CICLO IS NULL THROW 50000, N''Ciclo ' + CAST(@ano AS VARCHAR(4)) + ' não existe: rode antes o 001_criar_banco_prd.sql.'', 1;';
-PRINT '';
-PRINT '-- Parâmetros do ciclo';
-PRINT 'UPDATE PM.AIP_CICLO SET NM_CICLO = N''' + REPLACE(@nmCiclo, '''', '''''') + ''', QTDE_PONTOS_HERDADOS_COO = ' + CAST(@hCoo AS VARCHAR(3))
-    + ', QTDE_PONTOS_HERDADOS_BU = ' + CAST(@hBu AS VARCHAR(3)) + ' WHERE ID_CICLO = @CICLO;';
-PRINT '';
+/* O script sai inteiro nesta variável e é impresso no fim, em pedaços: PRINT corta em 4.000 caracteres
+   e os blocos de pesos e papéis passam disso com folga. */
+DECLARE @saida NVARCHAR(MAX) = N'';
+
+SET @saida += '/* =====================================================================================================================' + @nl;
+SET @saida += '   AIP Goals — CARGA DA ADMINISTRAÇÃO' + @nl;
+SET @saida += '   Gerado por database/prd/gerar_carga_administracao.sql em ' + CONVERT(VARCHAR(19), SYSDATETIME(), 120) + ' a partir do ciclo ' + @nmCiclo + '.' + @nl;
+SET @saida += '   Rode DEPOIS do 001_criar_banco_prd.sql. Pode rodar mais de uma vez: cada item só entra se ainda não existir.' + @nl;
+SET @saida += '   Nada é apagado nem sobrescrito — para corrigir um item já cadastrado, use a tela da Administração.' + @nl;
+SET @saida += '   ===================================================================================================================== */' + @nl;
+SET @saida += 'SET NOCOUNT ON;' + @nl;
+SET @saida += 'SET XACT_ABORT ON;' + @nl;
+SET @saida += 'BEGIN TRANSACTION;' + @nl;
+SET @saida += '' + @nl;
+SET @saida += 'DECLARE @CICLO INT = (SELECT TOP (1) ID_CICLO FROM PM.AIP_CICLO WHERE NO_ANO = ' + CAST(@ano AS VARCHAR(4)) + ');' + @nl;
+SET @saida += 'IF @CICLO IS NULL THROW 50000, N''Ciclo ' + CAST(@ano AS VARCHAR(4)) + ' não existe: rode antes o 001_criar_banco_prd.sql.'', 1;' + @nl;
+SET @saida += '' + @nl;
+SET @saida += '-- Parâmetros do ciclo' + @nl;
+SET @saida += 'UPDATE PM.AIP_CICLO SET NM_CICLO = N''' + REPLACE(@nmCiclo, '''', '''''') + ''', QTDE_PONTOS_HERDADOS_COO = ' + CAST(@hCoo AS VARCHAR(3))
+    + ', QTDE_PONTOS_HERDADOS_BU = ' + CAST(@hBu AS VARCHAR(3)) + ' WHERE ID_CICLO = @CICLO;' + @nl;
+SET @saida += '' + @nl;
 
 /* ═══ 1) UNIDADES ORGANIZACIONAIS ═══ por nível, para o pai já existir quando o filho entrar */
-PRINT '-- ═══ Unidades organizacionais (pai resolvido pelo nome) ═══';
+SET @saida += '-- ═══ Unidades organizacionais (pai resolvido pelo nome) ═══' + @nl;
 DECLARE @nivel SMALLINT = 1;
 WHILE @nivel <= 9
 BEGIN
@@ -118,13 +89,13 @@ BEGIN
     FROM PM.UNIDADE_ORGANIZACIONAL u
     LEFT JOIN PM.UNIDADE_ORGANIZACIONAL p ON p.ID_UNIDADE_ORGANIZACIONAL = u.ID_UNIDADE_PAI
     WHERE u.NO_NIVEL_HIERARQUIA = @nivel);
-  IF @linhas IS NOT NULL BEGIN PRINT '-- nível ' + CAST(@nivel AS VARCHAR(2)); EXEC #imprimir @linhas; END
+  IF @linhas IS NOT NULL SET @saida += '-- nível ' + CAST(@nivel AS VARCHAR(2)) + @nl + @linhas + @nl;
   SET @nivel += 1;
 END
-PRINT '';
+SET @saida += '' + @nl;
 
 /* ═══ 2) JANELAS (ETAPAS) DO CICLO ═══ */
-PRINT '-- ═══ Janelas do ciclo (aba Ciclo). CD_ATIVIDADE define o fluxo de aprovação (D-77) ═══';
+SET @saida += '-- ═══ Janelas do ciclo (aba Ciclo). CD_ATIVIDADE define o fluxo de aprovação (D-77) ═══' + @nl;
 DECLARE @etapas NVARCHAR(MAX) = (
   SELECT STRING_AGG(CAST(
     'IF NOT EXISTS (SELECT 1 FROM PM.AIP_CICLO_ETAPA WHERE ID_CICLO = @CICLO AND CD_ETAPA = ''' + e.CD_ETAPA + ''')' + @nl
@@ -142,11 +113,11 @@ DECLARE @etapas NVARCHAR(MAX) = (
     + ' WHERE ID_CICLO = @CICLO AND CD_ETAPA = ''' + e.CD_ETAPA + ''';'
     AS NVARCHAR(MAX)), @nl) WITHIN GROUP (ORDER BY e.NO_ORDEM)
   FROM PM.AIP_CICLO_ETAPA e WHERE e.ID_CICLO = @ciclo);
-IF @etapas IS NOT NULL EXEC #imprimir @etapas;
-PRINT '';
+IF @etapas IS NOT NULL SET @saida += @etapas + @nl;
+SET @saida += '' + @nl;
 
 /* ═══ 3) NÍVEIS DE APROVAÇÃO ═══ */
-PRINT '-- ═══ Níveis de aprovação (D-53). A ordem do fluxo vem das janelas acima, pela CD_ATIVIDADE ═══';
+SET @saida += '-- ═══ Níveis de aprovação (D-53). A ordem do fluxo vem das janelas acima, pela CD_ATIVIDADE ═══' + @nl;
 DECLARE @niveis NVARCHAR(MAX) = (
   SELECT STRING_AGG(CAST(
     'IF NOT EXISTS (SELECT 1 FROM PM.AIP_NIVEL_APROVACAO WHERE ID_CICLO = @CICLO AND NO_NIVEL = ' + CAST(n.NO_NIVEL AS VARCHAR(2)) + ')' + @nl
@@ -156,11 +127,11 @@ DECLARE @niveis NVARCHAR(MAX) = (
     + '''' + n.SG_ATIVO + ''', ''' + n.CD_MATRICULA + ''');'
     AS NVARCHAR(MAX)), @nl) WITHIN GROUP (ORDER BY n.NO_NIVEL)
   FROM PM.AIP_NIVEL_APROVACAO n WHERE n.ID_CICLO = @ciclo);
-IF @niveis IS NOT NULL EXEC #imprimir @niveis;
-PRINT '';
+IF @niveis IS NOT NULL SET @saida += @niveis + @nl;
+SET @saida += '' + @nl;
 
 /* ═══ 4) PARTICIPAÇÃO DAS UNIDADES NO CICLO, ÁREA E EXCEÇÃO ═══ */
-PRINT '-- ═══ Unidades no ciclo: participa, área, responsável e exceção padrão ═══';
+SET @saida += '-- ═══ Unidades no ciclo: participa, área, responsável e exceção padrão ═══' + @nl;
 DECLARE @sites NVARCHAR(MAX) = (
   SELECT STRING_AGG(CAST(
     'MERGE PM.AIP_CICLO_SITE AS a USING (SELECT @CICLO AS ID_CICLO, (SELECT ID_UNIDADE_ORGANIZACIONAL FROM PM.UNIDADE_ORGANIZACIONAL WHERE NM_UNIDADE_ORGANIZACIONAL = N'''
@@ -174,11 +145,11 @@ DECLARE @sites NVARCHAR(MAX) = (
     AS NVARCHAR(MAX)), @nl) WITHIN GROUP (ORDER BY u.NM_UNIDADE_ORGANIZACIONAL)
   FROM PM.AIP_CICLO_SITE cs JOIN PM.UNIDADE_ORGANIZACIONAL u ON u.ID_UNIDADE_ORGANIZACIONAL = cs.ID_SITE
   WHERE cs.ID_CICLO = @ciclo);
-IF @sites IS NOT NULL EXEC #imprimir @sites;
-PRINT '';
+IF @sites IS NOT NULL SET @saida += @sites + @nl;
+SET @saida += '' + @nl;
 
 /* ═══ 5) METAS ═══ */
-PRINT '-- ═══ Metas do ciclo (CEO, COO, BU e níveis 5+) ═══';
+SET @saida += '-- ═══ Metas do ciclo (CEO, COO, BU e níveis 5+) ═══' + @nl;
 DECLARE @metas NVARCHAR(MAX) = (
   SELECT STRING_AGG(CAST(
     'IF NOT EXISTS (SELECT 1 FROM PM.AIP_META WHERE ID_CICLO = @CICLO AND CD_NIVEL = ''' + m.CD_NIVEL + ''' AND NO_META = ' + CAST(m.NO_META AS VARCHAR(4)) + ')' + @nl
@@ -192,11 +163,11 @@ DECLARE @metas NVARCHAR(MAX) = (
     WITHIN GROUP (ORDER BY CASE m.CD_NIVEL WHEN 'CEO' THEN 1 WHEN 'COO' THEN 2 WHEN 'BU' THEN 3 ELSE 4 END, m.NO_META)
   FROM PM.AIP_META m LEFT JOIN PM.AIP_META o ON o.ID_META = m.ID_META_ORIGEM
   WHERE m.ID_CICLO = @ciclo);
-IF @metas IS NOT NULL EXEC #imprimir @metas;
-PRINT '';
+IF @metas IS NOT NULL SET @saida += @metas + @nl;
+SET @saida += '' + @nl;
 
 /* ═══ 6) PESOS POR UNIDADE ═══ */
-PRINT '-- ═══ Peso de cada meta em cada unidade ═══';
+SET @saida += '-- ═══ Peso de cada meta em cada unidade ═══' + @nl;
 DECLARE @pesos NVARCHAR(MAX) = (
   SELECT STRING_AGG(CAST(
     'IF NOT EXISTS (SELECT 1 FROM PM.AIP_META_PESO p JOIN PM.AIP_META m ON m.ID_META = p.ID_META JOIN PM.UNIDADE_ORGANIZACIONAL u ON u.ID_UNIDADE_ORGANIZACIONAL = p.ID_SITE'
@@ -210,11 +181,11 @@ DECLARE @pesos NVARCHAR(MAX) = (
   JOIN PM.AIP_META m ON m.ID_META = p.ID_META
   JOIN PM.UNIDADE_ORGANIZACIONAL u ON u.ID_UNIDADE_ORGANIZACIONAL = p.ID_SITE
   WHERE m.ID_CICLO = @ciclo);
-IF @pesos IS NOT NULL EXEC #imprimir @pesos;
-PRINT '';
+IF @pesos IS NOT NULL SET @saida += @pesos + @nl;
+SET @saida += '' + @nl;
 
 /* ═══ 7) PAPÉIS DAS PESSOAS ═══ */
-PRINT '-- ═══ Papéis: administradores, pontos focais das BUs e grupos de aprovação ═══';
+SET @saida += '-- ═══ Papéis: administradores, pontos focais das BUs e grupos de aprovação ═══' + @nl;
 DECLARE @papeis NVARCHAR(MAX) = (
   SELECT STRING_AGG(CAST(
     'IF NOT EXISTS (SELECT 1 FROM PM.AIP_PAPEL p WHERE p.ID_CICLO = @CICLO AND p.CD_MATRICULA = ''' + pa.CD_MATRICULA + ''' AND p.TP_GRUPO = ''' + pa.TP_GRUPO + ''''
@@ -234,19 +205,47 @@ DECLARE @papeis NVARCHAR(MAX) = (
   LEFT JOIN PM.UNIDADE_ORGANIZACIONAL u ON u.ID_UNIDADE_ORGANIZACIONAL = pa.ID_SITE
   LEFT JOIN PM.AIP_NIVEL_APROVACAO n ON n.ID_NIVEL_APROVACAO = pa.ID_NIVEL_APROVACAO
   WHERE pa.ID_CICLO = @ciclo);
-IF @papeis IS NOT NULL EXEC #imprimir @papeis;
-PRINT '';
+IF @papeis IS NOT NULL SET @saida += @papeis + @nl;
+SET @saida += '' + @nl;
 
-PRINT 'COMMIT;';
-PRINT '';
-PRINT '/* ═══ CONFERÊNCIA ═══ compare com os números do banco de origem, impressos no fim do gerador */';
-PRINT 'SELECT ''unidades'' AS item, COUNT(*) AS qtde FROM PM.UNIDADE_ORGANIZACIONAL';
-PRINT 'UNION ALL SELECT ''etapas'',  COUNT(*) FROM PM.AIP_CICLO_ETAPA      WHERE ID_CICLO = (SELECT TOP (1) ID_CICLO FROM PM.AIP_CICLO WHERE NO_ANO = ' + CAST(@ano AS VARCHAR(4)) + ')';
-PRINT 'UNION ALL SELECT ''niveis'',  COUNT(*) FROM PM.AIP_NIVEL_APROVACAO  WHERE ID_CICLO = (SELECT TOP (1) ID_CICLO FROM PM.AIP_CICLO WHERE NO_ANO = ' + CAST(@ano AS VARCHAR(4)) + ')';
-PRINT 'UNION ALL SELECT ''no ciclo'',COUNT(*) FROM PM.AIP_CICLO_SITE       WHERE ID_CICLO = (SELECT TOP (1) ID_CICLO FROM PM.AIP_CICLO WHERE NO_ANO = ' + CAST(@ano AS VARCHAR(4)) + ')';
-PRINT 'UNION ALL SELECT ''metas'',   COUNT(*) FROM PM.AIP_META             WHERE ID_CICLO = (SELECT TOP (1) ID_CICLO FROM PM.AIP_CICLO WHERE NO_ANO = ' + CAST(@ano AS VARCHAR(4)) + ')';
-PRINT 'UNION ALL SELECT ''pesos'',   COUNT(*) FROM PM.AIP_META_PESO p JOIN PM.AIP_META m ON m.ID_META = p.ID_META WHERE m.ID_CICLO = (SELECT TOP (1) ID_CICLO FROM PM.AIP_CICLO WHERE NO_ANO = ' + CAST(@ano AS VARCHAR(4)) + ')';
-PRINT 'UNION ALL SELECT ''papeis'',  COUNT(*) FROM PM.AIP_PAPEL            WHERE ID_CICLO = (SELECT TOP (1) ID_CICLO FROM PM.AIP_CICLO WHERE NO_ANO = ' + CAST(@ano AS VARCHAR(4)) + ');';
+SET @saida += 'COMMIT;' + @nl;
+SET @saida += '' + @nl;
+SET @saida += '/* ═══ CONFERÊNCIA ═══ compare com os números do banco de origem, impressos no fim do gerador */' + @nl;
+SET @saida += 'SELECT ''unidades'' AS item, COUNT(*) AS qtde FROM PM.UNIDADE_ORGANIZACIONAL' + @nl;
+SET @saida += 'UNION ALL SELECT ''etapas'',  COUNT(*) FROM PM.AIP_CICLO_ETAPA      WHERE ID_CICLO = (SELECT TOP (1) ID_CICLO FROM PM.AIP_CICLO WHERE NO_ANO = ' + CAST(@ano AS VARCHAR(4)) + ')' + @nl;
+SET @saida += 'UNION ALL SELECT ''niveis'',  COUNT(*) FROM PM.AIP_NIVEL_APROVACAO  WHERE ID_CICLO = (SELECT TOP (1) ID_CICLO FROM PM.AIP_CICLO WHERE NO_ANO = ' + CAST(@ano AS VARCHAR(4)) + ')' + @nl;
+SET @saida += 'UNION ALL SELECT ''no ciclo'',COUNT(*) FROM PM.AIP_CICLO_SITE       WHERE ID_CICLO = (SELECT TOP (1) ID_CICLO FROM PM.AIP_CICLO WHERE NO_ANO = ' + CAST(@ano AS VARCHAR(4)) + ')' + @nl;
+SET @saida += 'UNION ALL SELECT ''metas'',   COUNT(*) FROM PM.AIP_META             WHERE ID_CICLO = (SELECT TOP (1) ID_CICLO FROM PM.AIP_CICLO WHERE NO_ANO = ' + CAST(@ano AS VARCHAR(4)) + ')' + @nl;
+SET @saida += 'UNION ALL SELECT ''pesos'',   COUNT(*) FROM PM.AIP_META_PESO p JOIN PM.AIP_META m ON m.ID_META = p.ID_META WHERE m.ID_CICLO = (SELECT TOP (1) ID_CICLO FROM PM.AIP_CICLO WHERE NO_ANO = ' + CAST(@ano AS VARCHAR(4)) + ')' + @nl;
+SET @saida += 'UNION ALL SELECT ''papeis'',  COUNT(*) FROM PM.AIP_PAPEL            WHERE ID_CICLO = (SELECT TOP (1) ID_CICLO FROM PM.AIP_CICLO WHERE NO_ANO = ' + CAST(@ano AS VARCHAR(4)) + ');' + @nl;
+
+/* ═══ IMPRESSÃO ═══ o script inteiro sai aqui, em pedaços de até 3.500 caracteres, sempre cortando numa
+   quebra de linha, porque PRINT não imprime mais do que 4.000 de uma vez. */
+DECLARE @n INT = DATALENGTH(@saida) / 2, @corte INT;
+WHILE @n > 0
+BEGIN
+  IF @n <= 3500
+  BEGIN
+    PRINT @saida;
+    SET @n = 0;
+  END
+  ELSE
+  BEGIN
+    SET @corte = CHARINDEX(CHAR(10) COLLATE DATABASE_DEFAULT, REVERSE(SUBSTRING(@saida, 1, 3500)) COLLATE DATABASE_DEFAULT);
+    IF @corte = 0
+    BEGIN
+      PRINT SUBSTRING(@saida, 1, 3500);                 -- linha maior que o pedaço: corta no limite
+      SET @saida = SUBSTRING(@saida, 3501, @n);
+    END
+    ELSE
+    BEGIN
+      SET @corte = 3500 - @corte + 1;                   -- posição da quebra, contada do início
+      PRINT SUBSTRING(@saida, 1, @corte - 1);
+      SET @saida = SUBSTRING(@saida, @corte + 1, @n);
+    END
+    SET @n = DATALENGTH(@saida) / 2;
+  END
+END
 
 /* ═══ O QUE EXISTE NA ORIGEM ═══ confira contra a conferência do script gerado, depois de rodá-lo no destino */
 SELECT 'unidades' AS item, COUNT(*) AS na_origem FROM PM.UNIDADE_ORGANIZACIONAL
