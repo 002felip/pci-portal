@@ -4,8 +4,8 @@
  * outras aplicações: o endereço sai do NOME DA PASTA. Quem chama é o server.js
  * do Portal:
  *     require("./VBM-Aip-Goals/portal")(portal);
- * ANTES do express.static da pasta, e DEPOIS do controle de acesso do Portal
- * (IBP.USERS com CD_MATRICULA), registrado lá para /VBM-Aip-Goals.
+ * ANTES do express.static da pasta. Sem o controle de acesso do Portal (IBP.USERS):
+ * qualquer usuário autenticado entra; editar e aprovar seguem os papéis da PM.AIP_PAPEL.
  *
  * VARIÁVEIS (prefixo AIPGOALS_; segredos só por valueFrom no app.yaml da raiz):
  *   AIPGOALS_AZURE_SQL_DATABASE  base da aplicação (BDIBPBMSA_DEV / BDIBPBMSA_PRD).
