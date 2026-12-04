@@ -16,20 +16,20 @@ Hoje as metas de AIP das BUs de VBM (Brasil, Canadá e International Refineries)
 | --- | --- | --- |
 | Usuários | Três grupos — pontos focais (por BU), aprovadores (grupo de aprovação P&CI/COO) e consulta — mais o administrador do ciclo | Decidido |
 | BUs do ciclo | Nomes dos sites do COO Dashboard: Onça Puma, Salobo e Sossego (Brasil); Ontario e VNL (Canadá); Clydach e Matsusaka (International Refineries) (cadastro editável) | Decidido |
-| Indicador de sucesso | 100% dos Goal Cards do ciclo aprovados no app, sem PPT paralelo | A confirmar |
+| Indicador de sucesso | 100% dos Goal Cards do ciclo aprovados no app, sem PPT paralelo | Decidido |
 | Fases | MVP na definição de metas; Change Request e Evidências em Q2–Q4 | Decidido |
 
 ## 2. Prontidão para desenvolvimento
 
 | Item | Status | Observação |
 | --- | --- | --- |
-| Objetivo, dono do produto e escopo do MVP | A confirmar | Escopo definido; dono do produto a nomear (P-10) |
+| Objetivo, dono do produto e escopo do MVP | Decidido | Escopo definido; dono do produto: P&CI |
 | Perfis, fonte do perfil e recorte de dados | Decidido | Todos veem todas as BUs; a edição cabe aos pontos focais da própria BU, conforme o cadastro no banco (D-11) |
 | Entidades, estados e transições | Decidido | Especificação, seções 3 e 4 |
 | Regras críticas | Decidido | Aprovação por níveis cadastrados por ciclo (D-53; antes, nível único, D-09) |
 | Lista de telas do MVP | Decidido | Especificação, seções 10 e 13: T00, T02, T03, T04, T06, T07, T11, T12 e T14; T00, T02, T03, T04, T06, T07 e T11 desenvolvidas; T05 e T08 descontinuadas (D-20) |
 | Fontes de dados confirmadas com o dono | Pendente | Modelo de dados a validar com o time de dados (P-12) |
-| Critérios de aceite | A confirmar | Especificação, seção 11; validar com P&CI |
+| Critérios de aceite | Decidido | Especificação, seção 11; validado com P&CI |
 
 **Conclusão:** pronto para iniciar o desenvolvimento. A rota de aprovação está fechada (nível único, D-09); P-12 precisa ser fechado antes de implementar o banco; o envio de e-mail (P-03) não bloqueia, porque as notificações no app cobrem o fluxo.
 
