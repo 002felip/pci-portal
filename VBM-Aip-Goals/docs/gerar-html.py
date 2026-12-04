@@ -136,23 +136,6 @@ def pos_processar(corpo, docs_irmaos):
     return ''.join(saida)
 
 
-def resumo(nome, texto):
-    """Cartões do topo, calculados do próprio texto."""
-    def linhas(sec):
-        m = re.search(rf'^## {sec}.*?(?=^## |\Z)', texto, re.S | re.M)
-        return [l for l in (m.group(0).splitlines() if m else []) if l.startswith('|') and not re.match(r'\|\s*-', l)][1:]
-    if nome.startswith('LEVANTAMENTO'):
-        dec = linhas(r'3\.'); pend = linhas(r'5\.'); sup = linhas(r'4\.')
-        ids = [re.match(r'\|\s*([A-Z]+-\d+)', l).group(1) for l in dec if re.match(r'\|\s*[A-Z]+-\d+', l)]
-        ult = max((int(i.split('-')[1]) for i in ids if i.startswith('D-')), default=0)
-        datas = re.findall(r'(\d{2}/\d{2}/\d{4})\s*\|\s*$', '\n'.join(dec), re.M)
-        return [(len(dec), 'decisões registradas', f'até a D-{ult:02d}'), (len(pend), 'pendências em aberto', 'com quem decide'),
-                (len(sup), 'suposições a confirmar', 'base de cada uma'), (max(datas, key=lambda d: d.split('/')[::-1]) if datas else '—', 'última atualização', 'data da decisão mais recente')]
-    ca = linhas(r'11\.'); tel = linhas(r'13\.'); reg = linhas(r'3\.')
-    return [(len(reg), 'regras de negócio', 'RN, seção 3'), (len(tel), 'telas descritas', 'situação e dependências'),
-            (len(ca), 'critérios de aceite', 'para validar com o P&CI'), (len(re.findall(r'^## ', texto, re.M)), 'seções', 'do documento')]
-
-
 def sumario(tokens):
     itens = []
     for t in tokens:
@@ -181,9 +164,10 @@ a{color:var(--accent-strong);text-underline-offset:2px}a:hover{color:var(--accen
 :focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:4px}
 .barra{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:1rem;height:3.25rem;padding:0 1.25rem;background:var(--vbm-blue-navy);color:#fff;border-bottom:1px solid rgba(255,255,255,.1)}
 .barra .logo{height:1.5rem;width:auto;flex:none}.barra .logo *{fill:#fff}
-.barra-tit{flex:1;text-align:center;font:600 .82rem var(--font,'Poppins');letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.barra-tit{flex:1;display:flex;justify-content:center;min-width:0}.barra-tit span{position:relative;max-width:100%;padding-bottom:7px;font:300 .95rem/1.2 'Poppins';letter-spacing:.08em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.barra-tit span::after,.barra nav a[aria-current]::after{content:'';position:absolute;left:0;right:0;bottom:0;height:1.5px;border-radius:2px;background:linear-gradient(90deg,var(--vbm-blue),rgba(60,181,229,0))}
 .barra nav{display:flex;gap:.25rem}.barra nav a{color:#fff;opacity:.78;text-decoration:none;font:500 .78rem 'Poppins';padding:.45rem .8rem;border-radius:.5rem;white-space:nowrap}
-.barra nav a:hover{opacity:1;background:rgba(255,255,255,.1)}.barra nav a[aria-current]{opacity:1;box-shadow:inset 0 -2px 0 var(--vbm-blue)}
+.barra nav a:hover{opacity:1;background:rgba(255,255,255,.1)}.barra nav a[aria-current]{position:relative;opacity:1}.barra nav a[aria-current]::after{left:.8rem;right:.8rem;bottom:.2rem}
 .hero{position:relative;color:#fff;padding:3.2rem 1.25rem 3.6rem;background:linear-gradient(105deg,var(--hero-a) 0%,rgba(13,38,64,.86) 55%,rgba(4,21,35,.5) 100%),var(--fundo,none) center/cover,var(--hero-b)}
 .hero-in{max-width:76rem;margin:0 auto}
 .eyebrow{margin:0 0 .6rem;font:600 .68rem 'Poppins';letter-spacing:.24em;text-transform:uppercase;color:#CDEFFB}.eyebrow i{font-style:normal;margin:0 .5em;color:var(--vbm-blue)}
@@ -277,21 +261,18 @@ def montar(doc, fonte_css, fundo, logo):
     intro, corpo = (corpo[:i], corpo[i:]) if i > 0 else ('', corpo)
     versao = re.search(r'Vers[aã]o\s*[^·\n]*', texto)
     hoje = date.today().strftime('%d/%m/%Y')
-    cartoes = ''.join(f'<div class="cartao"><b>{html.escape(str(n))}</b><span>{html.escape(r)}</span><small>{html.escape(d)}</small></div>' for n, r, d in resumo(doc['md'], texto))
     toc = sumario([t for t in tokens if t['level'] == 2])
-    chips = (f'<span class="chip"><b>Projeto</b> AIP Goals</span><span class="chip"><b>Atualizado em</b> {hoje}</span>')
     return f"""<!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AIP Goals — {doc['titulo']}</title><meta name="description" content="{html.escape(doc['sub'])}">
 <style>{fonte_css}
 {CSS}
 :root{{--fundo:url("{fundo}")}}</style></head><body>
-<header class="barra">{logo}<span class="barra-tit">AIP Goals · {doc['titulo']}</span>
+<header class="barra">{logo}<span class="barra-tit"><span>AIP Goals · {doc['titulo']}</span></span>
 <nav aria-label="Documentos"><a href="LEVANTAMENTO-REQUISITOS.html"{' aria-current="page"' if doc['md'].startswith('LEV') else ''}>Levantamento</a>
 <a href="ESPECIFICACAO-TECNICA.html"{' aria-current="page"' if doc['md'].startswith('ESP') else ''}>Especificação</a></nav></header>
 <section class="hero"><div class="hero-in"><p class="eyebrow">Vale Base Metals<i>•</i>AIP Goals<i>•</i>Documentação</p>
-<h1>{doc['titulo']}</h1><p class="sub">{html.escape(doc['sub'])}</p><div class="chips">{chips}</div></div></section>
-<div class="cartoes">{cartoes}</div>
+<h1>{doc['titulo']}</h1><p class="sub">{html.escape(doc['sub'])}</p></div></section>
 <div class="layout"><aside class="toc" aria-label="Sumário"><h2>Neste documento</h2>{toc}</aside>
 <main><details class="mobile-toc"><summary>Sumário</summary>{toc}</details>
 <div class="intro">{intro}</div>{corpo}</main></div>
