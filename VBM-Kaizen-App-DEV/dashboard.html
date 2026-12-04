@@ -262,6 +262,19 @@ body[data-bg="dark"] .dash {
 .dash-chip-limpar { background: transparent; border-style: dashed; color: var(--d-ink-soft); }
 
 /* ── Cards de status ── */
+/* [04/12/2026] Menu de colunas do Detalhamento. */
+.dash-cols { position: relative; }
+.dash-cols > summary { list-style: none; display: inline-flex; align-items: center; gap: .4rem; cursor: pointer; }
+.dash-cols > summary::-webkit-details-marker { display: none; }
+.dash-cols > summary b { font-weight: 600; font-size: .7rem; opacity: .7; font-variant-numeric: tabular-nums; }
+.dash-cols-menu { position: absolute; z-index: 30; top: calc(100% + .35rem); left: 0; min-width: 240px; max-height: 340px; overflow: auto;
+  padding: .4rem; background: var(--d-surface); border: 1px solid var(--d-line); border-radius: .75rem; box-shadow: var(--d-shadow); }
+.dash-cols-menu .acoes { display: flex; gap: .5rem; padding: .2rem .5rem .45rem; margin-bottom: .25rem; border-bottom: 1px solid var(--d-line); }
+.dash-cols-menu .acoes button { border: 0; background: transparent; padding: 0; color: var(--vbm-blue); font: inherit; font-size: .72rem; cursor: pointer; }
+.dash-cols-menu .acoes button:hover { text-decoration: underline; }
+.dash-cols-menu label { display: flex; align-items: center; gap: .55rem; padding: .32rem .5rem; border-radius: .5rem; font-size: .78rem; color: var(--d-ink); cursor: pointer; }
+.dash-cols-menu label:hover { background: var(--d-hover); }
+.dash-cols-menu input { accent-color: var(--vbm-blue); }
 .dash-tiles { display: grid; gap: .8rem; grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr)); }
 .dash-tile {
   position: relative; overflow: hidden; text-align: left; color: var(--d-ink); font-family: 'Poppins', sans-serif;
@@ -291,8 +304,11 @@ button.dash-tile:hover { border-color: var(--vbm-blue); }
 @keyframes dSpin { from { transform: rotate(-90deg); opacity: 0; } to { transform: none; opacity: 1; } }
 .donut b { position: relative; font-size: 1.25rem; font-weight: 600; line-height: 1; }
 .donut small { position: relative; font-size: .62rem; color: var(--d-ink-soft); margin-top: 3px; }
-.dash-tile-outros { justify-content: flex-start; gap: .2rem; padding-block: .8rem; }
+/* [04/12/2026] "Outros status" ocupa a linha inteira e distribui os status em
+   colunas: antes ficava numa coluna só, com 3/4 da linha vazios. */
+.dash-tile-outros { grid-column: 1 / -1; justify-content: flex-start; gap: .2rem; padding-block: .8rem; min-height: 0; }
 .dash-tile-outros .t-head { margin-bottom: .2rem; }
+.outros-lista { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: .1rem .8rem; }
 .orow { display: grid; grid-template-columns: 9px minmax(0, 1fr) auto 42px; align-items: center; gap: .5rem; border: 0; background: transparent; color: var(--d-ink); font: inherit; text-align: left; cursor: pointer; padding: .3rem .5rem; margin-inline: -.5rem; border-radius: .5rem; min-height: 32px; }
 .orow:hover { background: var(--d-hover); }
 .orow[aria-pressed="true"] { background: var(--d-sel); box-shadow: inset 0 0 0 1px rgba(60,181,229,.6); }
@@ -499,7 +515,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 @media (max-width: 1200px) {
   .s4, .s5, .s7, .s8 { grid-column: span 12; }
   .dash-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .dash-tile-total, .dash-tile-outros { grid-column: 1 / -1; }
+  .dash-tile-total { grid-column: 1 / -1; }
 }
 @media (max-width: 768px) {
   .dsh-hero { padding: 1.2rem 1.25rem; }
@@ -750,6 +766,11 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
           <label class="dash-grupo-sel"><span data-i18n="dash.detPor">Detalhar por</span>
             <select id="grupoDet"></select>
           </label>
+          <!-- [04/12/2026] Escolha das colunas da tabela. -->
+          <details class="dash-cols" id="colsDet">
+            <summary class="btn btn-outline btn-sm"><i class="fa-solid fa-table-columns"></i> <span data-i18n="dash.colunas">Colunas</span> <b id="colsDetConta"></b></summary>
+            <div class="dash-cols-menu" id="colsDetMenu"></div>
+          </details>
           <div class="filter-search">
             <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
             <label class="sr-only" for="buscaDet" data-i18n="dash.buscarLider">Buscar...</label>
@@ -876,7 +897,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
       'dash.agTitulo': 'Agentes de Melhoria', 'dash.agSub': 'Kaizens liderados · 15 primeiros · clique para filtrar',
       'dash.apTitulo': 'Aprovadores', 'dash.apSub': '15 primeiros · {nome} aprova {p} dos kaizens filtrados',
       'dash.detTitulo': 'Detalhamento por {grupo}', 'dash.detSub': 'Kaizens por status em cada linha, com a taxa de aprovação',
-      'dash.detPor': 'Detalhar por', 'dash.buscarLider': 'Buscar...', 'dash.contaLideres': '{n} linhas',
+      'dash.detPor': 'Detalhar por', 'dash.colunas': 'Colunas', 'dash.colTodas': 'Marcar todas', 'dash.colNenhuma': 'Desmarcar todas', 'dash.buscarLider': 'Buscar...', 'dash.contaLideres': '{n} linhas',
       'dash.baseTitulo': 'Base de dados', 'dash.baseSub': 'Todos os Kaizens dentro dos filtros · clique no cabeçalho para ordenar',
       'dash.buscarBase': 'Buscar por ID, pessoa ou título...', 'dash.contaKaizens': '{n} kaizens',
       'dash.exportar': 'Exportar Excel', 'dash.exportando': 'Exportando…', 'dash.erroExportar': 'Erro ao exportar',
@@ -925,7 +946,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
       'dash.agTitulo': 'Improvement Agents', 'dash.agSub': 'Kaizens led · top 15 · click to filter',
       'dash.apTitulo': 'Approvers', 'dash.apSub': 'Top 15 · {nome} approves {p} of the filtered kaizens',
       'dash.detTitulo': 'Detail by {grupo}', 'dash.detSub': 'Kaizens by status in each row, with approval rate',
-      'dash.detPor': 'Detail by', 'dash.buscarLider': 'Search...', 'dash.contaLideres': '{n} rows',
+      'dash.detPor': 'Detail by', 'dash.colunas': 'Columns', 'dash.colTodas': 'Select all', 'dash.colNenhuma': 'Clear all', 'dash.buscarLider': 'Search...', 'dash.contaLideres': '{n} rows',
       'dash.baseTitulo': 'Database', 'dash.baseSub': 'Every Kaizen within the filters · click a header to sort',
       'dash.buscarBase': 'Search by ID, person or title...', 'dash.contaKaizens': '{n} kaizens',
       'dash.exportar': 'Export Excel', 'dash.exportando': 'Exporting…', 'dash.erroExportar': 'Export failed',
@@ -1016,6 +1037,6 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   }
 })();
 </script>
-<script src="js/dashboard.js?v=20261030-3"></script>
+<script src="js/dashboard.js?v=20261204-1"></script>
 </body>
 </html>

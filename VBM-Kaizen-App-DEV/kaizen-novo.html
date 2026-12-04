@@ -688,18 +688,23 @@ body[data-bg="dark"]{--vbm-dark:#f4f7fb;--vbm-mid:rgba(244,247,251,.55);--vbm-te
 /* ── Tags de seleção múltipla (Redução de Desperdícios) — 100% CSS, sem JS ──
    Sem "botão"/pill ao redor e sem ícone temático: apenas checkbox + texto,
    em grade limpa, com feedback sutil no hover/seleção. */
-.waste-tags-grid { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:.15rem .5rem; margin-top:.5rem; }
+/* [04/12/2026] As etiquetas se sobrepunham: o texto não podia encolher nem
+   quebrar, então vazava a coluna e caía por cima da vizinha. As colunas
+   agora se ajustam à largura disponível (o bloco da Abrangência ocupa um
+   terço do formulário) e o texto quebra em vez de vazar. */
+.waste-tags-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(8.5rem, 1fr)); gap:.15rem .5rem; margin-top:.5rem; align-items:start; }
 @media (max-width: 960px) { .waste-tags-grid { grid-template-columns:repeat(2, minmax(0,1fr)); } }
 @media (max-width: 640px) { .waste-tags-grid { grid-template-columns:1fr; } }
-.waste-tag { display:flex; cursor:pointer; }
+.waste-tag { display:flex; cursor:pointer; min-width:0; }
 .waste-tag input[type="checkbox"], .waste-tag input[type="radio"] { position:absolute; opacity:0; width:1px; height:1px; }
 .waste-tag-visual {
-  display:flex; align-items:center; gap:.6rem;
+  display:flex; align-items:center; gap:.6rem; min-width:0;
   padding:.5rem .4rem; border-radius:.5rem;
   font-size:.76rem; color:var(--vbm-dark); font-family:'Poppins', sans-serif; font-weight:500;
   transition: color .2s var(--ease-out), background .2s var(--ease-out);
   user-select:none;
 }
+.waste-tag-visual > span:last-child { min-width:0; line-height:1.25; overflow-wrap:anywhere; }
 .waste-tag:hover .waste-tag-visual { background: rgba(60,181,229,.06); }
 /* Checkbox customizado — único elemento visual, sem ícone extra */
 .waste-tag-check {
@@ -974,15 +979,15 @@ body[data-bg="dark"]{--vbm-dark:#f4f7fb;--vbm-mid:rgba(244,247,251,.55);--vbm-te
                      escolhido, que é o que vai para PVC.ID_REPLICACAO e o que
                      as validações da etapa já leem por valor('id_replicacao_potencial');
                      a lista inteira viaja em ids_replicacao. -->
-                <div class="form-label" id="lblReplicacao" data-i18n="f.replicationPotential">Replicação em Potencial: <span class="req">*</span></div>
+                <div class="form-label" id="lblReplicacao" data-i18n="f.replicationPotential">Abrangência: <span class="req">*</span></div>
                 <div class="waste-tags-grid" id="replicacaoTags" role="group" aria-labelledby="lblReplicacao"><!-- populado via /api/replicacoes --></div>
                 <input type="hidden" id="id_replicacao_potencial" name="id_replicacao_potencial" value=""/>
-                <div class="form-helper" data-i18n="f.replicationPotentialHelper">Pode marcar mais de um processo.</div>
+                <div class="form-helper" data-i18n="f.replicationPotentialHelper">Em quais processos esta melhoria pode ser aplicada. Pode marcar mais de um.</div>
               </div>
             </div>
 
-            <!-- Abrangência: o Kaizen que está sendo replicado. Aparece só
-                 quando o Tipo de Kaizen é "Abrangência" e NÃO é obrigatório. -->
+            <!-- O Kaizen que está sendo replicado. Aparece nos tipos
+                 Replicação e Abrangência (nunca em "Novo") e NÃO é obrigatório. -->
             <div class="form-group" id="grupoKaizenOrigem" style="grid-column:1/-1;" hidden>
               <label for="id_kaizen_origem" class="form-label" data-i18n="f.originKaizen">Kaizen de origem: <span class="field-tag-optional" data-i18n="f.optional">opcional</span></label>
               <div class="input-with-icon">
@@ -1651,8 +1656,8 @@ function escaparHtml(txt) {
       'cat.sustentabilidade': 'Sustentabilidade',
       'cat.manutencao': 'Manutenção',
       'cat.qualidade': 'Qualidade',
-      'f.replicationPotential': 'Replicação em Potencial',
-      'f.replicationPotentialHelper': 'Pode marcar mais de um processo.',
+      'f.replicationPotential': 'Abrangência',
+      'f.replicationPotentialHelper': 'Em quais processos esta melhoria pode ser aplicada. Pode marcar mais de um.',
       'f.originKaizen': 'Kaizen de origem',
       'f.originKaizenPlaceholder': 'Ex.: 1234',
       'f.originKaizenHelper': 'Informe o ID do Kaizen que está sendo replicado. O número aparece na Biblioteca, no card de cada Kaizen.',
@@ -1866,8 +1871,8 @@ function escaparHtml(txt) {
       'cat.sustentabilidade': 'Sustainability',
       'cat.manutencao': 'Maintenance',
       'cat.qualidade': 'Quality',
-      'f.replicationPotential': 'Replication Potential',
-      'f.replicationPotentialHelper': 'You can select more than one process.',
+      'f.replicationPotential': 'Scope',
+      'f.replicationPotentialHelper': 'Which processes this improvement can be applied to. You can select more than one.',
       'f.originKaizen': 'Source Kaizen',
       'f.originKaizenPlaceholder': 'E.g. 1234',
       'f.originKaizenHelper': 'Enter the ID of the Kaizen being replicated. The number is shown on each card in the Library.',
@@ -2782,8 +2787,8 @@ window.VBMAnexos = (function () {
       en: 'Select the category that best represents the area, process, or topic related to the improvement.'
     },
     'f.replicationPotential': {
-      pt: 'Selecione a área ou operação em que esta melhoria pode ser replicada.',
-      en: 'Select the area or operation where this improvement can be replicated.'
+      pt: 'Selecione a área ou operação em que esta melhoria pode ser aplicada (abrangência).',
+      en: 'Select the area or operation where this improvement can be applied (scope).'
     },
     'f.problemDescription': {
       pt: 'Descreva a situação atual de forma objetiva, informando o problema observado e seu impacto.\nNão mencione a solução ainda.\nUtilize fatos e dados sempre que possível.\nInforme onde e quando o problema ocorre.\nExplique o impacto gerado pelo problema.\nSeja claro, objetivo e específico.\nExemplo: A troca de revestimentos da britagem primária levava, em média, 12 horas, frente ao tempo esperado de 6 horas. A atividade apresentava esperas e interrupções que reduziam a disponibilidade do equipamento e impactavam o plano de produção.',
@@ -3323,8 +3328,14 @@ window.VBMAnexos = (function () {
         }
         if (!itens.some(function (i) { return String(i.ID) === escolhido; })) escolhido = '';
         hidden.value = escolhido;
-        var abr = itens.filter(function (i) { return norm(i.NM) === 'abrangencia' || norm(i.NM) === 'coverage'; })[0];
-        idTipoAbrangencia = abr ? abr.ID : null;
+        /* [04/12/2026] O campo "Kaizen de origem" aparecia só quando o nome
+           do tipo era exatamente "Abrangência"/"Coverage": em inglês o
+           cadastro chama "Scope" e o campo nunca abria. Agora vale para todo
+           tipo que NÃO seja "Novo" — Replicação e Abrangência pedem o ID do
+           Kaizen que está sendo replicado. */
+        idTiposComOrigem = itens.filter(function (i) {
+          return norm(i.NM) !== 'novo' && norm(i.NM) !== 'new';
+        }).map(function (i) { return String(i.ID); });
         box.innerHTML = '';
         itens.forEach(function (item) {
           var label = document.createElement('label');
@@ -3338,12 +3349,12 @@ window.VBMAnexos = (function () {
       })
       .catch(function () {});
   }
-  /* Abrangência: o campo "Kaizen de origem" (opcional) só aparece nesse
-     tipo. Qual ID é "Abrangência" vem do cadastro (kzn_tipo_kaizen), não
-     do código: o nome é comparado sem acento, nos dois idiomas. */
-  var idTipoAbrangencia = null;
+  /* "Kaizen de origem" (opcional): aparece nos tipos Replicação e
+     Abrangência, nunca em "Novo". Quais IDs são esses vem do cadastro
+     (kzn_tipo_kaizen), não do código. */
+  var idTiposComOrigem = [];
   function ehAbrangencia(id) {
-    return idTipoAbrangencia != null && String(id) === String(idTipoAbrangencia);
+    return idTiposComOrigem.indexOf(String(id)) > -1;
   }
   function mostrarKaizenOrigem() {
     var grupo = document.getElementById('grupoKaizenOrigem');
@@ -4007,7 +4018,7 @@ function uploadImagemSeSelecionada(inputId, hiddenId, tipo) {
     ['titulo_kaizen', 'f.kaizenTitle', 'Título do Kaizen'],
     ['id_tipo_kaizen', 'f.kaizenType', 'Tipo de Kaizen'],
     ['id_categoria', 'f.category', 'Categoria'],
-    ['id_replicacao_potencial', 'f.replicationPotential', 'Replicação em Potencial'],
+    ['id_replicacao_potencial', 'f.replicationPotential', 'Abrangência'],
     ['declaracao_problema', 'f.problemDescription', 'Descrição do Problema'],
     ['meta_objetivo', 'f.goalObjective', 'Meta / Objetivo'],
     ['id_aprovador', 'f.approver', 'Aprovador'],
@@ -4493,7 +4504,7 @@ window.validacaoWizard = (function () {
       { id: 'titulo_kaizen', etapa: 0, chave: 'f.kaizenTitle', padrao: 'Título do Kaizen' },
       { id: 'id_tipo_kaizen', etapa: 0, chave: 'f.kaizenType', padrao: 'Tipo de Kaizen' },
       { id: 'id_categoria', etapa: 0, chave: 'f.category', padrao: 'Categoria' },
-      { id: 'id_replicacao_potencial', etapa: 0, chave: 'f.replicationPotential', padrao: 'Replicação em Potencial' },
+      { id: 'id_replicacao_potencial', etapa: 0, chave: 'f.replicationPotential', padrao: 'Abrangência' },
       { id: 'declaracao_problema', etapa: 0, chave: 'f.problemDescription', padrao: 'Descrição do Problema' },
       { id: 'meta_objetivo', etapa: 0, chave: 'f.goalObjective', padrao: 'Meta / Objetivo' },
       { id: 'id_aprovador', etapa: 0, chave: 'f.approver', padrao: 'Aprovador' },
