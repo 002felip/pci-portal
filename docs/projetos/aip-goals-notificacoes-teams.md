@@ -105,7 +105,25 @@ já existe desde o `017`. Marque, em *Configurar execução após*, apenas "é b
 2. **Banco.** O gatilho e o *Marcar enviada* apontam para `BDIBPBMSA_PRD` no servidor
    `rdb-ibp-bmsa-prd.database.windows.net`. Se o AIP estiver no DEV, troque nos dois.
 
-### A @menção fica para o designer
+### A @menção, sem ação de conector
+
+A menção vai **dentro do cartão**, em `msteams.entities`, e não por uma ação do Teams:
+
+```json
+"msteams": { "width": "Full", "entities": [ @{variables('entidades')} ] }
+```
+
+O Flow monta essa lista em duas variáveis, numa condição de `CD_EMAIL_DESTINO` não vazio: `mencao` guarda o
+`<at>Nome</at>` que aparece no corpo e `entidades` guarda o objeto que liga esse texto à pessoa. Quando não há
+destinatário — os avisos de ciclo — as duas ficam vazias, a lista vira `[ ]` e o cartão continua válido.
+
+Vale a pena pelo que evita: a ação "Obter um token de @menção" tem nome interno que muda entre versões do conector,
+e um nome errado derruba a importação do pacote inteiro. Assim a menção é só texto no JSON.
+
+O `id` da menção é o e-mail do MDM. Se ele não corresponder a uma conta do Teams, o cartão posta do mesmo jeito,
+com o nome sem virar link.
+
+### Observação sobre a ação de @menção do conector
 
 O cartão mostra **Para: NOME** e não marca ninguém. A ação que marca não entrou no pacote de propósito: o nome
 interno dela muda entre versões do conector do Teams e um nome errado faz a importação inteira falhar. Para ligar,
