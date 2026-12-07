@@ -340,3 +340,16 @@ test('banco: dados do fluxo de aprovação — níveis, versões, decisões por 
   assert.deepStrictEqual(f.decisoes.map((d) => [d.versao, d.nivel.no, d.decisao, d.comentario]), [[1, 1, 'devolvido', 'Ajustar a fórmula']]);
   assert.strictEqual(f.rascunhos[0].card, 'GC-SAL-01');
 });
+
+test('banco: etapa atual = primeira janela que contém hoje (mesma regra da Administração), mesmo com janelas começando no mesmo dia', async () => {
+  const copia = ETAPAS.map((e) => ({ ...e }));
+  try {
+    const dia = (s) => new Date(`${s}T10:00:00`);
+    const set = (i, ini, fim) => { ETAPAS[i].DT_INICIO = new Date(`${ini}T00:00:00Z`); ETAPAS[i].DT_FIM = new Date(`${fim}T00:00:00Z`); };
+    set(0, '2026-11-30', '2026-12-04'); set(1, '2026-12-07', '2026-12-11'); set(2, '2026-12-07', '2026-12-15'); set(3, '2026-12-17', '2027-02-19');
+    const { fonte } = bancoSimulado();
+    assert.strictEqual((await fonte.ciclo(dia('2026-12-07'))).etapaAtual, ETAPAS[1].CD_ETAPA); // Proposal e 1ª aprovação começam juntas: vale a primeira
+    assert.strictEqual((await fonte.ciclo(dia('2026-12-14'))).etapaAtual, ETAPAS[2].CD_ETAPA);
+    assert.strictEqual((await fonte.ciclo(dia('2026-12-16'))).etapaAtual, ETAPAS[2].CD_ETAPA); // entre janelas: a última que já começou
+  } finally { ETAPAS.forEach((e, i) => Object.assign(e, copia[i])); }
+});

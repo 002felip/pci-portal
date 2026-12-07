@@ -20,7 +20,8 @@ window.VBMSetup = (function () {
   'use strict';
   var CFG = window.VBM_SETUP || {};
   var CHAVES = { tema: 'vdt-theme', idioma: 'vdt-lang', numero: 'vdt-num' };
-  var IDIOMAS = ['pt-BR', 'en'], NUMEROS = ['pt-BR', 'en-CA'];
+  // Idioma ativo nesta aplicação: só inglês (07/12/2026). Escolha antiga em português (vdt-lang) volta para inglês.
+  var IDIOMAS = ['en'], NUMEROS = ['pt-BR', 'en-CA'];
   var DIC = {
     'pt-BR': { 'sd.menu': 'Menu', 'sd.configuracoes': 'Configurações', 'sd.fechar': 'Fechar', 'sd.tema': 'Tema', 'sd.claro': 'Claro', 'sd.escuro': 'Escuro',
       'sd.idioma': 'Idioma', 'sd.idiomaInfo': 'Idioma da interface', 'sd.numero': 'Formato numérico', 'sd.numeroInfo': 'Separador decimal e de milhar dos gráficos',
@@ -37,7 +38,7 @@ window.VBMSetup = (function () {
 
   var estado = {
     tema: ler(CHAVES.tema) === 'dark' ? 'dark' : 'light',
-    idioma: IDIOMAS.indexOf(ler(CHAVES.idioma)) >= 0 ? ler(CHAVES.idioma) : (IDIOMAS.indexOf(CFG.idiomaPadrao) >= 0 ? CFG.idiomaPadrao : 'pt-BR'),
+    idioma: IDIOMAS.indexOf(ler(CHAVES.idioma)) >= 0 ? ler(CHAVES.idioma) : 'en',
     numero: NUMEROS.indexOf(ler(CHAVES.numero)) >= 0 ? ler(CHAVES.numero)
       : NUMEROS.indexOf(CFG.numeroPadrao) >= 0 ? CFG.numeroPadrao : (/^en|^fr/i.test(navigator.language || '') ? 'en-CA' : 'pt-BR')
   };
@@ -77,7 +78,7 @@ window.VBMSetup = (function () {
     if (salvar) { gravar(CHAVES.tema, estado.tema); avisar('tema'); }
   }
   function aplicarIdioma(l, salvar) {
-    estado.idioma = IDIOMAS.indexOf(l) >= 0 ? l : 'pt-BR';
+    estado.idioma = IDIOMAS.indexOf(l) >= 0 ? l : 'en';
     document.documentElement.lang = estado.idioma;
     if ($('langSelect')) $('langSelect').value = estado.idioma;
     traduzir();

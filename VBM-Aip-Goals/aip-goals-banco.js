@@ -196,7 +196,12 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
   }
   function cicloObj(c, sites, hoje, etapas) {
     const h = isoData(new Date(Date.UTC(hoje.getFullYear(), hoje.getMonth(), hoje.getDate())));
-    const atual = etapas.filter((e) => e.inicio && e.inicio <= h).pop();
+    // Etapa atual = a primeira janela que contém hoje (mesma regra da Administração: início em branco = fim da anterior).
+    // Janelas que começam no mesmo dia não podem eleger a última: a Home divergia do cadastro. Fora de qualquer janela,
+    // vale a última que já começou.
+    const ini = (e, i) => e.inicio || (i > 0 ? etapas[i - 1].fim : null);
+    const atual = etapas.find((e, i) => { const a = ini(e, i); return a && e.fim && a <= h && h <= e.fim; })
+      || etapas.filter((e, i) => { const a = ini(e, i); return a && a <= h; }).pop();
     return { id: `AIP-${c.NO_ANO}`, idCiclo: c.ID_CICLO, nome: c.NM_CICLO, ano: c.NO_ANO, aberto: c.SG_STATUS === 'S',
       // Unidades no ciclo com Goal Card (D-44): BUs e, quando no desdobramento, CEO, COO e níveis abaixo da BU
       bus: sites.filter((s) => s.ativa).map((s) => ({ sigla: s.sigla, pais: s.pais, nivel: s.nivel })),
