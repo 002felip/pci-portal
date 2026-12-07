@@ -80,13 +80,22 @@ Quando um item é criado (V2)   [PM].[AIP_NOTIFICACAO] · 1 min · splitOn
  │    ├─ Devolvido para ajuste → cor Attention · "Devolvido para ajuste"
  │    ├─ Aprovado              → cor Good      · "Aprovado"
  │    └─ (padrão)              → cor Accent    · "Ciclo"
- ├─ Postar cartão no canal      cartão adaptável, com "Para: NOME"
- └─ Marcar enviada              SP_AIP_NOTIFICACAO_MARCAR_ENVIADA
+ └─ Postar cartão no canal      cartão adaptável, com "Para: NOME"
 ```
 
-Três operações de conector, só. `GetOnNewItems_V2` e `ExecuteProcedure_V2` no SQL (repare no underscore antes do
-`V2`: sem ele a importação falha com `WorkflowOperationInputsApiOperationNotFound`) e `PostCardToConversation` no
-Teams.
+**Duas operações de conector, só**, e é de propósito. Um pacote de importação é validado contra o swagger estático
+do conector, então qualquer ação cujos parâmetros só existem depois de consultar o banco — procedure, "Atualizar
+linha" — é recusada com `WorkflowOperationParametersExtraParameter`. Essas se adicionam no designer, onde o schema
+dinâmico resolve normalmente.
+
+### `DT_ENVIO` fica vazio, e tudo bem
+
+Com o gatilho **Quando um item é criado**, quem controla o que já foi entregue é o próprio Power Automate: cada
+linha nova dispara uma vez e pronto. Não há risco de repetir, e por isso o pacote não carimba nada.
+
+Se você quiser a coluna preenchida para auditoria, adicione no fim do Flow, pelo designer, **Executar procedimento
+armazenado (V2)** com `[PM].[SP_AIP_NOTIFICACAO_MARCAR_ENVIADA]` e `ID_NOTIFICACAO` = `ID_NOTIFICACAO`. A procedure
+já existe desde o `017`. Marque, em *Configurar execução após*, apenas "é bem-sucedido".
 
 ### Dois ajustes obrigatórios depois de importar
 
