@@ -74,19 +74,19 @@ ambiente. O pacote assume a conexão SQL do Flow do Kaizen.
 
 ```
 Quando um item é criado (V2)   [PM].[AIP_NOTIFICACAO] · 1 min · splitOn
- ├─ Inicializar mencao / cor / rotulo
- ├─ Tem destinatario            (CD_EMAIL_DESTINO não vazio)
- │    └─ Obter token de @menção → Definir mencao
+ ├─ Inicializar cor / rotulo
  ├─ Opção                       Switch em TP_NOTIFICACAO
  │    ├─ Aguardando aprovacao  → cor Warning   · "Aguardando sua aprovação"
  │    ├─ Devolvido para ajuste → cor Attention · "Devolvido para ajuste"
  │    ├─ Aprovado              → cor Good      · "Aprovado"
  │    └─ (padrão)              → cor Accent    · "Ciclo"
- ├─ Postar cartão no canal      cartão adaptável
+ ├─ Postar cartão no canal      cartão adaptável, com "Para: NOME"
  └─ Marcar enviada              SP_AIP_NOTIFICACAO_MARCAR_ENVIADA
 ```
 
-A menção passa por **variável**, de propósito: o cartão é um só, e a parte frágil fica isolada num canto.
+Três operações de conector, só. `GetOnNewItems_V2` e `ExecuteProcedure_V2` no SQL (repare no underscore antes do
+`V2`: sem ele a importação falha com `WorkflowOperationInputsApiOperationNotFound`) e `PostCardToConversation` no
+Teams.
 
 ### Dois ajustes obrigatórios depois de importar
 
@@ -96,11 +96,17 @@ A menção passa por **variável**, de propósito: o cartão é um só, e a part
 2. **Banco.** O gatilho e o *Marcar enviada* apontam para `BDIBPBMSA_PRD` no servidor
    `rdb-ibp-bmsa-prd.database.windows.net`. Se o AIP estiver no DEV, troque nos dois.
 
-### Se a ação de @menção vier com erro
+### A @menção fica para o designer
 
-O nome interno dessa operação muda entre versões do conector do Teams. Se ela aparecer marcada em vermelho, apague
-e adicione **Obter um token de @menção para um usuário** pelo designer, com o campo **Usuário** =
-`CD_EMAIL_DESTINO`, e ligue a saída em *Definir mencao*. O resto do Flow não muda — é esse o motivo da variável.
+O cartão mostra **Para: NOME** e não marca ninguém. A ação que marca não entrou no pacote de propósito: o nome
+interno dela muda entre versões do conector do Teams e um nome errado faz a importação inteira falhar. Para ligar,
+dentro do Flow já importado:
+
+1. Antes de *Postar cartão no canal*, adicione **Obter um token de @menção para um usuário** (Microsoft Teams), com
+   **Usuário** = `CD_EMAIL_DESTINO`.
+2. No JSON do cartão, acrescente um bloco de texto com a saída dessa ação (`atMention`).
+3. Como os avisos de ciclo vêm sem e-mail, ponha a ação dentro de uma condição
+   `CD_EMAIL_DESTINO` *não é igual a* (vazio) — senão ela falha nesses casos.
 
 ## Quando algo não chega
 
