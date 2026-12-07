@@ -50,17 +50,20 @@ SELECT * FROM PM.VW_AIP_NOTIFICACAO_TEAMS ORDER BY ID_NOTIFICACAO;
 
 Quem causou o evento não é avisado do próprio ato, e a mesma pessoa em dois papéis recebe um aviso só.
 
-### O risco do gatilho, e como desarmar
+### Quem escreve, e por que mudou
 
-O gatilho roda dentro da transação de quem está aprovando. Ele é todo `LEFT JOIN`, grava só em colunas que aceitam
-nulo e está num `TRY/CATCH` que engole a falha — avisar é importante, aprovar é mais. Se ainda assim der problema:
+A fila nasceu com um gatilho no Action Log (`018`), porque assim nada no código da aplicação precisava mudar. Desde
+o `019` quem escreve é a própria aplicação: `enfileirarNotificacoes`, em `aip-goals-banco.js`, roda logo depois de
+gravar o evento e na mesma transação — se o evento não vale, o aviso não existe.
 
-```sql
-DISABLE TRIGGER PM.TG_AIP_EVENTO_NOTIFICA ON PM.AIP_EVENTO_LOG;
-```
+A regra de quem recebe é a mesma; o que mudou é que ela está num lugar que se lê, se testa e não roda dentro do
+banco no caminho de quem aprova. Uma falha ao enfileirar não derruba a aprovação: fica no log do servidor.
 
-A aplicação volta ao normal na hora, e a fila passa a ser alimentada por `PM.SP_AIP_NOTIFICACAO_GERAR` num Flow
-agendado.
+Ordem na hora de aplicar: **publique a aplicação primeiro**, depois rode o `019`, que apaga o gatilho. Os dois
+juntos não duplicam (o `INSERT` tem `NOT EXISTS` por evento e destinatário), mas o contrário deixa um intervalo sem
+aviso nenhum. Para voltar atrás, o `018` recria o gatilho.
+
+O que ficou faltando em qualquer troca se recupera com `EXEC PM.SP_AIP_NOTIFICACAO_GERAR @DIAS = 1;`.
 
 ## 2. O Flow
 

@@ -242,6 +242,26 @@ test('banco: gravações — submeter, decidir (ajustes viram comentários), gru
   await assert.rejects(fonte.acaoCiclo('novo', 2027, ctx), /Já existe o ciclo AIP 2027/);
 });
 
+test('banco: a própria aplicação enfileira a notificação (D-79), na mesma transação do evento', async () => {
+  const { fonte, log } = bancoSimulado();
+  const ctx = { quem: 'C1', nome: 'Ana Ribeiro', papeis: [{ papel: 'admin' }] };
+  const gc = await fonte.goalCard('GC-SAL-01', HOJE);
+
+  // Submissão notifica: o INSERT na fila sai logo depois do evento, com o ID dele.
+  log.length = 0;
+  await fonte.submeter({ ...gc, estado: 'em_revisao' }, CAMPOS, ctx);
+  const i = log.findIndex((x) => /INSERT PM\.AIP_EVENTO_LOG/.test(x.sql));
+  const j = log.findIndex((x) => /INSERT PM\.AIP_NOTIFICACAO/.test(x.sql));
+  assert.ok(i >= 0 && j > i, 'a fila é escrita depois do evento');
+  assert.ok(/TP_CANAL/.test(log[j].sql) && /'TEAMS'/.test(log[j].sql));
+
+  // Comentário não notifica: a fila só olha submissão, decisão e eventos de ciclo.
+  log.length = 0;
+  await fonte.comentar(gc, 'ruler', 'Ficou claro assim?', ctx);
+  assert.ok(log.some((x) => /INSERT PM\.AIP_EVENTO_LOG/.test(x.sql)));
+  assert.ok(!log.some((x) => /INSERT PM\.AIP_NOTIFICACAO/.test(x.sql)));
+});
+
 test('banco: etapas da jornada (D-55) — leitura com nomes em dois idiomas e gravação com etapa acrescentada', async () => {
   const { fonte, log } = bancoSimulado();
   const ctx = { quem: 'C1', nome: 'Ana Ribeiro', papeis: [{ papel: 'admin' }] };

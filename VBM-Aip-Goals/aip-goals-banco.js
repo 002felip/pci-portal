@@ -538,12 +538,104 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
   }
 
   // ── Gravações ──
+
+  /* Fila de notificação (D-79). A aplicação escreve a notificação ela mesma, logo depois do evento e na mesma
+     transação: se o evento não vale, o aviso não existe. Antes isso era um gatilho no banco — invisível para
+     quem lê o código e rodando no caminho de quem aprova.
+
+     Quem recebe: submissão e aprovação que seguiu adiante vão para quem aprova no nível em que o card está;
+     devolução e aprovação final vão para os contribuidores da BU; evento de ciclo é recado de canal (matrícula
+     '*', sem e-mail). Quem causou o evento nunca é avisado do próprio ato. O NOT EXISTS no fim deixa repetir a
+     chamada sem duplicar. */
+  const TIPOS_QUE_NOTIFICAM = ['SUBMISSAO', 'DECISAO', 'CICLO_ABERTO', 'CICLO_FECHADO', 'CICLO_REABERTO'];
+
+  const sqlEnfileirar = (lista) => `
+    ;WITH ev AS (
+      SELECT e.ID_EVENTO, e.TP_EVENTO, e.ID_CICLO, e.ID_GOAL_CARD, e.CD_MATRICULA,
+             CAST(e.DS_COMENTARIO AS NVARCHAR(400)) AS DETALHE,
+             CAST(e.DS_DEPOIS AS NVARCHAR(100)) COLLATE Latin1_General_CI_AI AS DEPOIS
+      FROM PM.AIP_EVENTO_LOG e WHERE e.ID_EVENTO IN (${lista})
+    ),
+    alvo AS (
+      SELECT ev.ID_EVENTO, p.CD_MATRICULA AS DESTINO, 'Aguardando aprovacao' AS TIPO
+      FROM ev
+      JOIN PM.AIP_GOAL_CARD gc ON gc.ID_GOAL_CARD = ev.ID_GOAL_CARD AND gc.TP_ESTADO = 'EM_APROVACAO'
+      JOIN PM.AIP_PAPEL p ON p.ID_CICLO = ev.ID_CICLO AND p.TP_GRUPO = 'APROVACAO' AND p.SG_ATIVO = 'S'
+                         AND p.ID_NIVEL_APROVACAO = gc.ID_NIVEL_APROVACAO
+                         AND (p.ID_SITE IS NULL OR p.ID_SITE = gc.ID_SITE)
+      WHERE ev.TP_EVENTO = 'SUBMISSAO'
+         OR (ev.TP_EVENTO = 'DECISAO' AND ev.DEPOIS = N'Em aprovacao' COLLATE Latin1_General_CI_AI)
+      UNION
+      SELECT ev.ID_EVENTO, p.CD_MATRICULA,
+             CASE WHEN ev.DEPOIS = N'Aprovado' COLLATE Latin1_General_CI_AI THEN 'Aprovado' ELSE 'Devolvido para ajuste' END
+      FROM ev
+      JOIN PM.AIP_GOAL_CARD gc ON gc.ID_GOAL_CARD = ev.ID_GOAL_CARD
+      JOIN PM.AIP_PAPEL p ON p.ID_CICLO = ev.ID_CICLO AND p.TP_GRUPO = 'CONTRIBUIDOR' AND p.SG_ATIVO = 'S'
+                         AND p.ID_SITE = gc.ID_SITE
+      WHERE ev.TP_EVENTO = 'DECISAO'
+        AND ev.DEPOIS IN (N'Devolvido para ajuste' COLLATE Latin1_General_CI_AI, N'Aprovado' COLLATE Latin1_General_CI_AI)
+      UNION
+      SELECT ev.ID_EVENTO, '*',
+             CASE ev.TP_EVENTO WHEN 'CICLO_ABERTO' THEN 'Ciclo aberto' WHEN 'CICLO_FECHADO' THEN 'Ciclo fechado' ELSE 'Ciclo reaberto' END
+      FROM ev WHERE ev.TP_EVENTO IN ('CICLO_ABERTO', 'CICLO_FECHADO', 'CICLO_REABERTO')
+    )
+    INSERT PM.AIP_NOTIFICACAO
+      (ID_EVENTO, CD_MATRICULA_DESTINO, TP_CANAL, TP_NOTIFICACAO, NM_DESTINO, CD_EMAIL_DESTINO, NM_AUTOR,
+       CD_GOAL_CARD, NO_META, NM_META, NM_UNIDADE, NO_NIVEL, NM_AREA_APROVADORA, NO_ANO, DS_DETALHE, DS_TITULO, DS_TEXTO)
+    SELECT a.ID_EVENTO, a.DESTINO, 'TEAMS', a.TIPO,
+      CASE WHEN a.DESTINO = '*' THEN N'' ELSE quem.NM_USUARIO END,
+      CASE WHEN a.DESTINO = '*' THEN NULL ELSE quem.CD_EMAIL END,
+      autor.NM_USUARIO,
+      gc.CD_GOAL_CARD, m.NO_META, m.NM_TITULO, u.NM_UNIDADE_ORGANIZACIONAL, na.NO_NIVEL, na.NM_AREA_APROVADORA,
+      c.NO_ANO, ev.DETALHE,
+      CASE WHEN a.DESTINO = '*' THEN CONCAT(a.TIPO, N' · ', c.NM_CICLO)
+           ELSE CONCAT(gc.CD_GOAL_CARD, N' · ', u.NM_UNIDADE_ORGANIZACIONAL, N' · meta ', m.NO_META) END,
+      CASE a.TIPO
+        WHEN 'Aguardando aprovacao'  THEN CONCAT(autor.NM_USUARIO, N' enviou para aprovação. Aguardando o nível ', na.NO_NIVEL, N' (', na.NM_AREA_APROVADORA, N').')
+        WHEN 'Aprovado'              THEN CONCAT(N'Aprovado por ', autor.NM_USUARIO, N'. Esta é a versão oficial.')
+        WHEN 'Devolvido para ajuste' THEN CONCAT(N'Devolvido por ', autor.NM_USUARIO, N' para ajuste.')
+        ELSE CONCAT(autor.NM_USUARIO, N' — ', c.NM_CICLO) END
+    FROM alvo a
+    JOIN ev ON ev.ID_EVENTO = a.ID_EVENTO
+    JOIN PM.AIP_CICLO c ON c.ID_CICLO = ev.ID_CICLO
+    LEFT JOIN PM.AIP_GOAL_CARD gc ON gc.ID_GOAL_CARD = ev.ID_GOAL_CARD
+    LEFT JOIN PM.AIP_META m ON m.ID_META = gc.ID_META
+    LEFT JOIN PM.UNIDADE_ORGANIZACIONAL u ON u.ID_UNIDADE_ORGANIZACIONAL = gc.ID_SITE
+    LEFT JOIN PM.AIP_NIVEL_APROVACAO na ON na.ID_NIVEL_APROVACAO = gc.ID_NIVEL_APROVACAO
+    OUTER APPLY (SELECT TOP (1) h.NM_USUARIO, h.CD_EMAIL FROM ${MDM} h
+                 WHERE TRY_CAST(h.CD_MATRICULA AS BIGINT) = TRY_CAST(a.DESTINO AS BIGINT)
+                    OR UPPER(LTRIM(RTRIM(CAST(h.CD_MATRICULA AS VARCHAR(20))))) = UPPER(a.DESTINO)) quem
+    OUTER APPLY (SELECT TOP (1) h.NM_USUARIO FROM ${MDM} h
+                 WHERE TRY_CAST(h.CD_MATRICULA AS BIGINT) = TRY_CAST(ev.CD_MATRICULA AS BIGINT)
+                    OR UPPER(LTRIM(RTRIM(CAST(h.CD_MATRICULA AS VARCHAR(20))))) = UPPER(ev.CD_MATRICULA)) autor
+    WHERE a.DESTINO <> ev.CD_MATRICULA
+      AND NOT EXISTS (SELECT 1 FROM PM.AIP_NOTIFICACAO n
+                      WHERE n.ID_EVENTO = a.ID_EVENTO AND n.CD_MATRICULA_DESTINO = a.DESTINO AND n.TP_CANAL = 'TEAMS');`;
+
+  // Avisar é importante; gravar o evento é mais. Uma falha aqui não derruba a aprovação: fica no log do servidor.
+  async function enfileirarNotificacoes(q, ids) {
+    const lim = (ids || []).filter((n) => Number.isInteger(n) && n > 0);
+    if (!lim.length) return 0;
+    const par = {};
+    lim.forEach((n, i) => { par[`ev${i}`] = P.int(n); });
+    const lista = lim.map((_, i) => `@ev${i}`).join(', ');
+    try {
+      const r = await q(sqlEnfileirar(lista), par);
+      return r.rowsAffected ? r.rowsAffected[0] : 0;
+    } catch (e) {
+      console.error('[aip-goals] fila de notificação:', e.message);
+      return 0;
+    }
+  }
+
   async function evento(q, e) {
     const r = await q(`INSERT PM.AIP_EVENTO_LOG (ID_CICLO, TP_EVENTO, CD_MATRICULA, TP_GRUPO, ID_GOAL_CARD, CD_SECAO, DS_COMENTARIO, ID_EVENTO_PAI, DS_ANTES, DS_DEPOIS)
       VALUES (@ciclo, @tipo, @mat, @grupo, @card, @secao, @com, @pai, @antes, @depois); SELECT CAST(SCOPE_IDENTITY() AS INT) AS ID;`, {
       ciclo: P.int(e.ciclo), tipo: P.vc(e.tipo), mat: P.vc(e.quem), grupo: P.vc(e.grupo || null), card: P.int(e.card || null), secao: P.vc(e.secao || null),
       com: P.nv(e.comentario == null ? null : String(e.comentario).slice(0, 4000)), pai: P.int(e.pai || null), antes: P.max(e.antes == null ? null : e.antes), depois: P.max(e.depois == null ? null : e.depois) });
-    return r.recordset[0].ID;
+    const id = r.recordset[0].ID;
+    if (TIPOS_QUE_NOTIFICAM.includes(e.tipo)) await enfileirarNotificacoes(q, [id]);
+    return id;
   }
   // Grupo com que a pessoa agiu (D-77): o privilégio realmente usado na ação, não o "maior" que ela tem.
   // 'editar' (rascunho, envio) → ponto focal; 'decidir' → aprovação; sem ação (comentário, acesso negado) → aprovação, ponto focal e, por último, administrador.
@@ -785,8 +877,13 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
         pEv[`a${i}`] = P.max('Em aprovação');
         pEv[`d${i}`] = P.max(a.proximo ? 'Em aprovação' : 'Aprovado');
       });
-      await q(`INSERT PM.AIP_EVENTO_LOG (ID_CICLO, TP_EVENTO, CD_MATRICULA, TP_GRUPO, ID_GOAL_CARD, CD_SECAO, DS_COMENTARIO, ID_EVENTO_PAI, DS_ANTES, DS_DEPOIS)
-        VALUES ${ev.join(', ')}`, pEv);
+      // OUTPUT para saber os IDs: a fila de notificação precisa deles, e SCOPE_IDENTITY() só devolve o último.
+      const gravados = await q(`DECLARE @novos TABLE (ID INT);
+        INSERT PM.AIP_EVENTO_LOG (ID_CICLO, TP_EVENTO, CD_MATRICULA, TP_GRUPO, ID_GOAL_CARD, CD_SECAO, DS_COMENTARIO, ID_EVENTO_PAI, DS_ANTES, DS_DEPOIS)
+        OUTPUT inserted.ID_EVENTO INTO @novos
+        VALUES ${ev.join(', ')};
+        SELECT ID FROM @novos;`, pEv);
+      await enfileirarNotificacoes(q, (gravados.recordset || []).map((l) => l.ID));
 
       return { aprovados: aptos.map((a) => ({ card: a.c.card, estado: a.proximo ? 'em_aprovacao' : 'aprovado', proximoNivel: a.proximo ? a.proximo.NM_AREA_APROVADORA : null })), pulados };
     });
