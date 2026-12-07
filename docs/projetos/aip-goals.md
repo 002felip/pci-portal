@@ -393,6 +393,7 @@ NODE_ENV=development AIPGOALS_EMAIL_LOCAL=voce@vale.com AIPGOALS_AZURE_SQL_DATAB
 - **Primeira configuração:** todas as abas salvam sozinhas; Metas e pesos aceita soma incompleta (aviso da RN-16, D-31), nunca acima de 100 pts (D-33).
 - **Documentos para os usuários-chave:** `VBM-Aip-Goals/docs/LEVANTAMENTO-REQUISITOS.html` e `ESPECIFICACAO-TECNICA.html` (padrão vbm-design, arquivo único, claro/escuro, busca nas tabelas). São gerados dos `.md` por `python3 VBM-Aip-Goals/docs/gerar-html.py` (precisa de `markdown` e `pillow`); edite o `.md` e gere de novo.
 - **Janelas do ciclo (D-75):** cada janela tem uma Atividade (Cascade, Proposal, Nível N de aprovação ou Nenhuma) que define a contagem da jornada; script `014` antes do deploy.
+- **Etapa atual e idioma (D-78):** a etapa atual é a primeira janela do ciclo que contém hoje (início em branco = fim da anterior), igual à Administração, mesmo com janelas começando no mesmo dia. O Setup da aplicação deixa ativo só o inglês (`assets/setup.js`: `IDIOMAS = ['en']`; opção Português desabilitada).
 - **Action Log (D-74):** funil "onde as fichas estão" e linha do tempo Por Goal Card / Por evento.
 - **A janela manda no fluxo (D-77, 03/12/2026):** a ordem e a existência dos níveis de aprovação saem das etapas
   cadastradas em Administração › Ciclo — cada etapa com atividade `nivel<N>` é a janela daquele nível. Nível sem
