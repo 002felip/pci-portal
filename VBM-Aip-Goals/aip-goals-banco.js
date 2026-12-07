@@ -546,7 +546,13 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
      Quem recebe: submissão e aprovação que seguiu adiante vão para quem aprova no nível em que o card está;
      devolução e aprovação final vão para os contribuidores da BU; evento de ciclo é recado de canal (matrícula
      '*', sem e-mail). Quem causou o evento nunca é avisado do próprio ato. O NOT EXISTS no fim deixa repetir a
-     chamada sem duplicar. */
+     chamada sem duplicar.
+
+     O texto sai em INGLÊS: o canal do Teams é compartilhado com as BUs de fora do Brasil. TP_NOTIFICACAO é a chave
+     do Switch no Power Automate — mudar esses valores exige mudar os casos lá.
+
+     DS_DETALHE é o comentário do evento, copiado do Action Log, e sai no idioma em que o Action Log grava.
+     Traduzir isso mudaria o histórico que a tela T07 mostra, então fica para uma decisão à parte. */
   const TIPOS_QUE_NOTIFICAM = ['SUBMISSAO', 'DECISAO', 'CICLO_ABERTO', 'CICLO_FECHADO', 'CICLO_REABERTO'];
 
   const sqlEnfileirar = (lista) => `
@@ -557,7 +563,7 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
       FROM PM.AIP_EVENTO_LOG e WHERE e.ID_EVENTO IN (${lista})
     ),
     alvo AS (
-      SELECT ev.ID_EVENTO, p.CD_MATRICULA AS DESTINO, 'Aguardando aprovacao' AS TIPO
+      SELECT ev.ID_EVENTO, p.CD_MATRICULA AS DESTINO, 'Awaiting approval' AS TIPO
       FROM ev
       JOIN PM.AIP_GOAL_CARD gc ON gc.ID_GOAL_CARD = ev.ID_GOAL_CARD AND gc.TP_ESTADO = 'EM_APROVACAO'
       JOIN PM.AIP_PAPEL p ON p.ID_CICLO = ev.ID_CICLO AND p.TP_GRUPO = 'APROVACAO' AND p.SG_ATIVO = 'S'
@@ -567,7 +573,7 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
          OR (ev.TP_EVENTO = 'DECISAO' AND ev.DEPOIS = N'Em aprovacao' COLLATE Latin1_General_CI_AI)
       UNION
       SELECT ev.ID_EVENTO, p.CD_MATRICULA,
-             CASE WHEN ev.DEPOIS = N'Aprovado' COLLATE Latin1_General_CI_AI THEN 'Aprovado' ELSE 'Devolvido para ajuste' END
+             CASE WHEN ev.DEPOIS = N'Aprovado' COLLATE Latin1_General_CI_AI THEN 'Approved' ELSE 'Returned for changes' END
       FROM ev
       JOIN PM.AIP_GOAL_CARD gc ON gc.ID_GOAL_CARD = ev.ID_GOAL_CARD
       JOIN PM.AIP_PAPEL p ON p.ID_CICLO = ev.ID_CICLO AND p.TP_GRUPO = 'CONTRIBUIDOR' AND p.SG_ATIVO = 'S'
@@ -576,7 +582,7 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
         AND ev.DEPOIS IN (N'Devolvido para ajuste' COLLATE Latin1_General_CI_AI, N'Aprovado' COLLATE Latin1_General_CI_AI)
       UNION
       SELECT ev.ID_EVENTO, '*',
-             CASE ev.TP_EVENTO WHEN 'CICLO_ABERTO' THEN 'Ciclo aberto' WHEN 'CICLO_FECHADO' THEN 'Ciclo fechado' ELSE 'Ciclo reaberto' END
+             CASE ev.TP_EVENTO WHEN 'CICLO_ABERTO' THEN 'Cycle opened' WHEN 'CICLO_FECHADO' THEN 'Cycle closed' ELSE 'Cycle reopened' END
       FROM ev WHERE ev.TP_EVENTO IN ('CICLO_ABERTO', 'CICLO_FECHADO', 'CICLO_REABERTO')
     )
     INSERT PM.AIP_NOTIFICACAO
@@ -589,11 +595,13 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
       gc.CD_GOAL_CARD, m.NO_META, m.NM_TITULO, u.NM_UNIDADE_ORGANIZACIONAL, na.NO_NIVEL, na.NM_AREA_APROVADORA,
       c.NO_ANO, ev.DETALHE,
       CASE WHEN a.DESTINO = '*' THEN CONCAT(a.TIPO, N' · ', c.NM_CICLO)
-           ELSE CONCAT(gc.CD_GOAL_CARD, N' · ', u.NM_UNIDADE_ORGANIZACIONAL, N' · meta ', m.NO_META) END,
-      CASE a.TIPO
-        WHEN 'Aguardando aprovacao'  THEN CONCAT(autor.NM_USUARIO, N' enviou para aprovação. Aguardando o nível ', na.NO_NIVEL, N' (', na.NM_AREA_APROVADORA, N').')
-        WHEN 'Aprovado'              THEN CONCAT(N'Aprovado por ', autor.NM_USUARIO, N'. Esta é a versão oficial.')
-        WHEN 'Devolvido para ajuste' THEN CONCAT(N'Devolvido por ', autor.NM_USUARIO, N' para ajuste.')
+           ELSE CONCAT(gc.CD_GOAL_CARD, N' · ', u.NM_UNIDADE_ORGANIZACIONAL, N' · goal ', m.NO_META) END,
+      /* Submeter e "aprovado, segue adiante" chegam no mesmo TIPO, mas a frase é outra. */
+      CASE
+        WHEN ev.TP_EVENTO = 'SUBMISSAO'      THEN CONCAT(autor.NM_USUARIO, N' submitted this Goal Card. Waiting on level ', na.NO_NIVEL, N' (', na.NM_AREA_APROVADORA, N').')
+        WHEN a.TIPO = 'Awaiting approval'    THEN CONCAT(N'Approved by ', autor.NM_USUARIO, N' at the previous level. Now waiting on level ', na.NO_NIVEL, N' (', na.NM_AREA_APROVADORA, N').')
+        WHEN a.TIPO = 'Approved'             THEN CONCAT(N'Approved by ', autor.NM_USUARIO, N'. This is the official version.')
+        WHEN a.TIPO = 'Returned for changes' THEN CONCAT(N'Returned by ', autor.NM_USUARIO, N' for changes.')
         ELSE CONCAT(autor.NM_USUARIO, N' — ', c.NM_CICLO) END
     FROM alvo a
     JOIN ev ON ev.ID_EVENTO = a.ID_EVENTO

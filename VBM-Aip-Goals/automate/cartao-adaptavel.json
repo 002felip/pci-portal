@@ -98,23 +98,23 @@
       "separator": true,
       "facts": [
         {
-          "title": "De",
+          "title": "From",
           "value": "@{triggerBody()?['NM_AUTOR']}"
         },
         {
-          "title": "Para",
+          "title": "To",
           "value": "@{triggerBody()?['NM_DESTINO']}"
         },
         {
-          "title": "Unidade",
+          "title": "Unit",
           "value": "@{triggerBody()?['NM_UNIDADE']}"
         },
         {
-          "title": "Nível",
+          "title": "Level",
           "value": "@{triggerBody()?['NO_NIVEL']} · @{triggerBody()?['NM_AREA_APROVADORA']}"
         },
         {
-          "title": "Ciclo",
+          "title": "Cycle",
           "value": "@{triggerBody()?['NO_ANO']}"
         }
       ]
@@ -123,7 +123,7 @@
   "actions": [
     {
       "type": "Action.OpenUrl",
-      "title": "Abrir no AIP",
+      "title": "Open in AIP",
       "url": "https://pci-portal-7405608945147182.2.azure.databricksapps.com/VBM-Aip-Goals/#metas"
     }
   ]

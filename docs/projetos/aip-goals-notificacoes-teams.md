@@ -155,3 +155,30 @@ dentro do Flow já importado:
 - **Um canal só.** Todos os avisos caem no mesmo lugar, de todas as BUs. Para separar, um Flow por canal filtrando
   `NM_UNIDADE`.
 - **Apagar o Action Log apaga a fila.** O `prd/003_limpar_movimento.sql` leva as notificações junto, por FK.
+
+
+## Idioma
+
+O cartão e os textos da fila saem em **inglês** — o canal é compartilhado com as BUs de fora do Brasil.
+`DS_TITULO`, `DS_TEXTO` e `TP_NOTIFICACAO` são montados em inglês no `enfileirarNotificacoes`, e os rótulos fixos
+do cartão (`From`, `To`, `Unit`, `Level`, `Cycle`, `Open in AIP`) estão no JSON.
+
+`TP_NOTIFICACAO` é a **chave do Switch** no Power Automate: `Awaiting approval`, `Returned for changes`,
+`Approved`, e o padrão para os eventos de ciclo. Mudar esses valores no SQL exige mudar os casos no Flow.
+
+Uma exceção: `DS_DETALHE` é o comentário do evento, copiado do Action Log, e sai no idioma em que o Action Log
+grava (português). Traduzir isso mudaria o histórico que a tela T07 mostra para todo mundo — é outra decisão, não
+um ajuste de cartão.
+
+## Se a @menção não aparecer
+
+A menção vai dentro do cartão, em `msteams.entities`, para não depender de uma ação de conector. Alguns locatários
+só reconhecem a menção quando ela passa pela ação oficial do Teams. Se o nome aparecer sem virar link, troque:
+
+1. No Flow, dentro da condição *Tem destinatario*, adicione **Obter um token de @menção para um usuário**
+   (Microsoft Teams), com **Usuário** = `CD_EMAIL_DESTINO`.
+2. Em *Definir mencao*, troque o valor pela saída dessa ação (`atMention`).
+3. Em *Definir entidades*, apague o valor — a ação já registra a menção, e a lista deve ficar vazia.
+
+Essa ação não vem no pacote de propósito: o nome interno dela muda entre versões do conector e um nome errado faz
+a importação inteira falhar.
