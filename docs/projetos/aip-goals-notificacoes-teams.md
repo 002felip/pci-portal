@@ -88,6 +88,19 @@ do conector, então qualquer ação cujos parâmetros só existem depois de cons
 linha" — é recusada com `WorkflowOperationParametersExtraParameter`. Essas se adicionam no designer, onde o schema
 dinâmico resolve normalmente.
 
+### O cartão
+
+Faixa de situação sangrando até a borda (`bleed`), título grande, meta em texto apagado, o aviso, o comentário do
+evento em letra menor e uma linha de fatos depois de um separador. `"msteams": { "width": "Full" }` faz o cartão
+ocupar a largura da conversa em vez de uma coluna estreita.
+
+A cor da faixa vem da variável `cor`, que o Switch define, e os valores são **minúsculos** — `warning`,
+`attention`, `good`, `accent`. É o `style` de um Container, não a cor de um texto: ali a escala é outra.
+
+Dentro do JSON, toda referência a uma coluna vem em chaves: `@{triggerBody()?['DS_TITULO']}`. Sem elas o texto
+aparece escrito tal e qual no Teams, porque um `@` solto só vira expressão quando a string **inteira** é a
+expressão. O JSON pronto está em `VBM-Aip-Goals/automate/cartao-adaptavel.json`.
+
 ### `DT_ENVIO` fica vazio, e tudo bem
 
 Com o gatilho **Quando um item é criado**, quem controla o que já foi entregue é o próprio Power Automate: cada
