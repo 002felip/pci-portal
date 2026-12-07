@@ -135,10 +135,12 @@ BEGIN
                       WHERE n.ID_EVENTO = a.ID_EVENTO AND n.CD_MATRICULA_DESTINO = a.DESTINO AND n.TP_CANAL = 'TEAMS');
   END TRY
   BEGIN CATCH
-    /* Avisar é importante; aprovar é mais. Se a fila falhar, o card segue o caminho dele e o erro fica registrado
-       no log do SQL para alguém olhar depois. A procedure do 017 recupera o que não entrou. */
+    /* Avisar é importante; aprovar é mais: a falha vira recado e a aprovação segue.
+       Severidade 10 é aviso, não erro, e não aborta nada. Nada de WITH LOG aqui: escrever no log do SQL é
+       privilégio de sysadmin, que no Azure SQL ninguém tem — com ele, o próprio CREATE TRIGGER falha (Msg 2778).
+       O que não entrou na fila se recupera com a procedure do 017. */
     DECLARE @erro NVARCHAR(2000) = CONCAT(N'TG_AIP_EVENTO_NOTIFICA: ', ERROR_MESSAGE());
-    RAISERROR(@erro, 10, 1) WITH LOG;   -- severidade 10: é aviso, não erro; não aborta nada
+    RAISERROR(@erro, 10, 1);
   END CATCH
 END
 GO
