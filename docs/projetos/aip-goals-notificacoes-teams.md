@@ -88,6 +88,12 @@ do conector, então qualquer ação cujos parâmetros só existem depois de cons
 linha" — é recusada com `WorkflowOperationParametersExtraParameter`. Essas se adicionam no designer, onde o schema
 dinâmico resolve normalmente.
 
+### As colunas no cartão precisam de `@{ }`
+
+Dentro do JSON do cartão, uma referência tem de vir em chaves: `@{triggerBody()?['DS_TITULO']}`. Sem as chaves,
+`@triggerBody()?['DS_TITULO']` aparece escrito tal e qual no Teams. A regra do Logic Apps é essa: um `@` solto só
+vira expressão quando a string **inteira** é a expressão, e aqui ela é um pedaço de um JSON grande.
+
 ### `DT_ENVIO` fica vazio, e tudo bem
 
 Com o gatilho **Quando um item é criado**, quem controla o que já foi entregue é o próprio Power Automate: cada
