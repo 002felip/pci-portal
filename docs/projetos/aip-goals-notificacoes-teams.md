@@ -228,3 +228,11 @@ e cole as expressões.
 
 Uma condição *Tem canal* envolve a ação de postar: notificação sem canal resolvido não vai para lugar nenhum em
 vez de falhar. Para consertar depois, é um `UPDATE` na tabela e `EXEC PM.SP_AIP_NOTIFICACAO_GERAR @DIAS = 1`.
+
+
+### Canal privado não recebe
+
+O Power Automate **não posta em canal privado** — nem como Flow bot, nem como usuário — e o Teams não converte um
+canal privado em padrão: tem de ser recriado. Os oito canais da equipe VBM AIP Goals são padrão por isso.
+
+Vale lembrar na hora de criar uma BU nova: canal privado parece funcionar até a primeira execução falhar no post.
