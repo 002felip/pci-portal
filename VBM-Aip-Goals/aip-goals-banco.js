@@ -552,7 +552,10 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
      do Switch no Power Automate — mudar esses valores exige mudar os casos lá.
 
      DS_DETALHE é o comentário do evento, copiado do Action Log, e sai no idioma em que o Action Log grava.
-     Traduzir isso mudaria o histórico que a tela T07 mostra, então fica para uma decisão à parte. */
+     Traduzir isso mudaria o histórico que a tela T07 mostra, então fica para uma decisão à parte.
+
+     Cada BU tem o seu canal no Teams (D-80). A notificação já nasce com a equipe e o canal, vindos de
+     PM.AIP_CANAL_TEAMS: o Flow só obedece, e BU nova é uma linha na tabela em vez de um caso novo no fluxo. */
   const TIPOS_QUE_NOTIFICAM = ['SUBMISSAO', 'DECISAO', 'CICLO_ABERTO', 'CICLO_FECHADO', 'CICLO_REABERTO'];
 
   const sqlEnfileirar = (lista) => `
@@ -587,7 +590,8 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
     )
     INSERT PM.AIP_NOTIFICACAO
       (ID_EVENTO, CD_MATRICULA_DESTINO, TP_CANAL, TP_NOTIFICACAO, NM_DESTINO, CD_EMAIL_DESTINO, NM_AUTOR,
-       CD_GOAL_CARD, NO_META, NM_META, NM_UNIDADE, NO_NIVEL, NM_AREA_APROVADORA, NO_ANO, DS_DETALHE, DS_TITULO, DS_TEXTO)
+       CD_GOAL_CARD, NO_META, NM_META, NM_UNIDADE, NO_NIVEL, NM_AREA_APROVADORA, NO_ANO, DS_DETALHE, DS_TITULO, DS_TEXTO,
+       CD_EQUIPE_TEAMS, CD_CANAL_TEAMS)
     SELECT a.ID_EVENTO, a.DESTINO, 'TEAMS', a.TIPO,
       CASE WHEN a.DESTINO = '*' THEN N'' ELSE quem.NM_USUARIO END,
       CASE WHEN a.DESTINO = '*' THEN NULL ELSE quem.CD_EMAIL END,
@@ -602,7 +606,8 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
         WHEN a.TIPO = 'Awaiting approval'    THEN CONCAT(N'Approved by ', autor.NM_USUARIO, N' at the previous level. Now waiting on level ', na.NO_NIVEL, N' (', na.NM_AREA_APROVADORA, N').')
         WHEN a.TIPO = 'Approved'             THEN CONCAT(N'Approved by ', autor.NM_USUARIO, N'. This is the official version.')
         WHEN a.TIPO = 'Returned for changes' THEN CONCAT(N'Returned by ', autor.NM_USUARIO, N' for changes.')
-        ELSE CONCAT(autor.NM_USUARIO, N' — ', c.NM_CICLO) END
+        ELSE CONCAT(autor.NM_USUARIO, N' — ', c.NM_CICLO) END,
+      canal.CD_EQUIPE_TEAMS, canal.CD_CANAL_TEAMS
     FROM alvo a
     JOIN ev ON ev.ID_EVENTO = a.ID_EVENTO
     JOIN PM.AIP_CICLO c ON c.ID_CICLO = ev.ID_CICLO
@@ -616,6 +621,12 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
     OUTER APPLY (SELECT TOP (1) h.NM_USUARIO FROM ${MDM} h
                  WHERE TRY_CAST(h.CD_MATRICULA AS BIGINT) = TRY_CAST(ev.CD_MATRICULA AS BIGINT)
                     OR UPPER(LTRIM(RTRIM(CAST(h.CD_MATRICULA AS VARCHAR(20))))) = UPPER(ev.CD_MATRICULA)) autor
+    /* O canal da BU; na falta dele, o canal padrão (a linha de ID_UNIDADE nulo). O ORDER BY é o que faz o
+       próprio vencer o padrão quando os dois existem. */
+    OUTER APPLY (SELECT TOP (1) ct.CD_EQUIPE_TEAMS, ct.CD_CANAL_TEAMS
+                 FROM PM.AIP_CANAL_TEAMS ct
+                 WHERE ct.SG_ATIVO = 'S' AND (ct.ID_UNIDADE = gc.ID_SITE OR ct.ID_UNIDADE IS NULL)
+                 ORDER BY CASE WHEN ct.ID_UNIDADE IS NULL THEN 1 ELSE 0 END) canal
     WHERE a.DESTINO <> ev.CD_MATRICULA
       AND NOT EXISTS (SELECT 1 FROM PM.AIP_NOTIFICACAO n
                       WHERE n.ID_EVENTO = a.ID_EVENTO AND n.CD_MATRICULA_DESTINO = a.DESTINO AND n.TP_CANAL = 'TEAMS');`;
