@@ -228,3 +228,15 @@ e cole as expressões.
 
 Uma condição *Tem canal* envolve a ação de postar: notificação sem canal resolvido não vai para lugar nenhum em
 vez de falhar. Para consertar depois, é um `UPDATE` na tabela e `EXEC PM.SP_AIP_NOTIFICACAO_GERAR @DIAS = 1`.
+
+
+### Canal privado não recebe
+
+O Power Automate **não posta em canal privado** — nem como Flow bot, nem como usuário. Na equipe VBM AIP Goals só
+`Approvals - Salobo` é canal padrão; os outros sete estão com cadeado, e para eles a execução falha no post.
+
+O Teams não converte canal privado em padrão. Para resolver, o canal precisa ser criado de novo como **padrão**
+(ou **compartilhado**) e o novo id entra no `020`. Só depois disso o roteamento por BU funciona inteiro.
+
+Enquanto isso, duas saídas possíveis: deixar todas as BUs apontando para o canal padrão, ou tornar padrão só os
+canais que já forem postar.

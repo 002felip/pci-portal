@@ -41,7 +41,17 @@ IF COL_LENGTH('PM.AIP_NOTIFICACAO', 'CD_CANAL_TEAMS') IS NULL
 GO
 
 /* =====================================================================================================================
-   PREENCHA AQUI — onde achar a equipe e o canal
+   OS CANAIS — já preenchidos com os da equipe VBM AIP Goals (08/12/2026)
+
+   ATENÇÃO AOS CANAIS PRIVADOS: o Power Automate não posta em canal privado. Na equipe, só "Approvals - Salobo"
+   é padrão; os outros sete estão com cadeado. Enquanto estiverem privados, o cartão não chega neles — a execução
+   falha no post. Canal privado não vira padrão no Teams: é preciso criar o canal de novo como padrão (ou como
+   compartilhado) e trocar o id aqui.
+
+   Repare que o link da EQUIPE e o do canal "Approvals - Salobo" têm o mesmo id: é ele o canal padrão da equipe,
+   o que o Teams abre quando se clica no nome do time.
+
+   Onde achar os dois códigos, para um canal novo
 
    No Teams, no canal: ··· › Obter link para o canal. Sai uma URL assim:
 
@@ -54,24 +64,24 @@ GO
    A unidade é resolvida pelo NOME, igual ao que está na Administração. Se o nome não existir, o script avisa e
    aquela linha não entra — nada é gravado pela metade.
    ===================================================================================================================== */
-DECLARE @EQUIPE VARCHAR(100) = 'PREENCHER-GROUP-ID-DA-EQUIPE-VBM-AIP-GOALS';
+DECLARE @EQUIPE VARCHAR(100) = '4d880560-51fb-452a-9ec2-099569cb535f';   -- equipe VBM AIP Goals
 
 DECLARE @canais TABLE (NM_UNIDADE NVARCHAR(100) NULL, NM_CANAL NVARCHAR(100), CD_CANAL VARCHAR(200));
 INSERT @canais (NM_UNIDADE, NM_CANAL, CD_CANAL) VALUES
-  -- unidade na Administração            nome do canal                          id do canal (19:...@thread.tacv2)
-  (N'Salobo',              N'Approvals - Salobo',                     'PREENCHER'),
-  (N'Sossego',             N'Approvals - Sossego',                    'PREENCHER'),
-  (N'Onça Puma',           N'Approvals - Onça Puma',                  'PREENCHER'),
-  (N'Ontario',             N'Approvals - Ontario',                    'PREENCHER'),
-  (N'Alemao Project',      N'Approvals - Alemao',                     'PREENCHER'),
-  (N'Corp. Affairs Brazil',N'Approvals - Corp. Affairs Brazil',       'PREENCHER'),
-  (N'P&CI',                N'Approvals - PCI',                        'PREENCHER'),
-  -- três unidades no mesmo canal: basta repetir o id
-  (N'VNL',                 N'Approvals - VNL, Clydach and Matsusaka', 'PREENCHER'),
-  (N'Clydach',             N'Approvals - VNL, Clydach and Matsusaka', 'PREENCHER'),
-  (N'Matsusaka',           N'Approvals - VNL, Clydach and Matsusaka', 'PREENCHER'),
+  -- unidade na Administração            nome do canal                              id do canal
+  (N'Salobo',              N'Approvals - Salobo',                     '19:pcEnZzR5Ko6cUkRhb81izhPHBTaefD77hseuAH_kfzw1@thread.tacv2'),
+  (N'Sossego',             N'Approvals - Sossego',                    '19:40BFW5z1ZDB7aAfGVn600ZX78Y-0XZ9Lylv-CHEqb_U1@thread.tacv2'),
+  (N'Onça Puma',           N'Approvals - Onça Puma',                  '19:ZQwsmuYE6dH3bvmo15OLuCoFTpq7kTyS15INkeZEHlc1@thread.tacv2'),
+  (N'Ontario',             N'Approvals - Ontario',                    '19:rPkWxFmyc35BknfIXbXFkhFH3Q_Welsyc3qFy2Ilosg1@thread.tacv2'),
+  (N'Alemao Project',      N'Approvals - Alemao',                     '19:a9hHwbT7amvi-cbex4RGk6hCFD6sR0pUiGWfEFlwdSg1@thread.tacv2'),
+  (N'Corp. Affairs Brazil',N'Approvals - Corp. Affairs Brazil',       '19:EGfcP_J-s-VY7L-1TcCvVqiusjcrUO023Gj5d79a2DU1@thread.tacv2'),
+  (N'P&CI',                N'Approvals - PCI',                        '19:m9k6gTdH7fKjepM3Y-fD_Fj5RVWkkrK31Z4kxBHe-bU1@thread.tacv2'),
+  -- três unidades no mesmo canal: o id se repete
+  (N'VNL',                 N'Approvals - VNL, Clydach and Matsusaka', '19:u4D-9kCPKwzkWeaEDEBLdcxtlY46ZvdCbsgAF1M29Ho1@thread.tacv2'),
+  (N'Clydach',             N'Approvals - VNL, Clydach and Matsusaka', '19:u4D-9kCPKwzkWeaEDEBLdcxtlY46ZvdCbsgAF1M29Ho1@thread.tacv2'),
+  (N'Matsusaka',           N'Approvals - VNL, Clydach and Matsusaka', '19:u4D-9kCPKwzkWeaEDEBLdcxtlY46ZvdCbsgAF1M29Ho1@thread.tacv2'),
   -- canal padrão: avisos de ciclo e BU sem canal próprio. NM_UNIDADE nulo, e só pode haver um.
-  (NULL,                   N'Approvals - PCI',                        'PREENCHER');
+  (NULL,                   N'Approvals - Salobo',                     '19:pcEnZzR5Ko6cUkRhb81izhPHBTaefD77hseuAH_kfzw1@thread.tacv2');
 
 /* Nome que não existe na Administração: mostra e não grava. */
 SELECT c.NM_UNIDADE AS UNIDADE_NAO_ENCONTRADA, c.NM_CANAL
@@ -84,7 +94,7 @@ USING (
   SELECT u.ID_UNIDADE_ORGANIZACIONAL AS ID_UNIDADE, c.NM_CANAL, @EQUIPE AS EQUIPE, c.CD_CANAL
   FROM @canais c
   LEFT JOIN PM.UNIDADE_ORGANIZACIONAL u ON u.NM_UNIDADE_ORGANIZACIONAL = c.NM_UNIDADE
-  WHERE c.CD_CANAL <> 'PREENCHER'
+  WHERE c.CD_CANAL NOT LIKE 'PREENCHER%'
     AND (c.NM_UNIDADE IS NULL OR u.ID_UNIDADE_ORGANIZACIONAL IS NOT NULL)
 ) AS o
 ON (d.ID_UNIDADE = o.ID_UNIDADE OR (d.ID_UNIDADE IS NULL AND o.ID_UNIDADE IS NULL))
