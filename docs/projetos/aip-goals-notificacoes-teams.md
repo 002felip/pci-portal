@@ -182,3 +182,49 @@ só reconhecem a menção quando ela passa pela ação oficial do Teams. Se o no
 
 Essa ação não vem no pacote de propósito: o nome interno dela muda entre versões do conector e um nome errado faz
 a importação inteira falhar.
+
+
+## Um canal por BU (D-80)
+
+Cada BU tem o seu canal na equipe **VBM AIP Goals** (`Approvals - Salobo`, `Approvals - Sossego`…). Quem decide
+para onde o aviso vai é o **banco**: a notificação já nasce com `CD_EQUIPE_TEAMS` e `CD_CANAL_TEAMS`, e o Flow só
+obedece — uma ação de postar, como antes.
+
+A alternativa seria um Switch de oito casos no Flow, cada um com uma cópia do cartão: BU nova exigiria mexer no
+fluxo, e qualquer mudança no cartão teria de ser repetida oito vezes.
+
+### `PM.AIP_CANAL_TEAMS`
+
+| Coluna | O que é |
+|---|---|
+| `ID_UNIDADE` | a BU. **Nulo = canal padrão** — avisos de ciclo e BU sem canal próprio. Só pode haver um (`UNIQUE` aceita um nulo) |
+| `CD_EQUIPE_TEAMS` | o `groupId` da equipe |
+| `CD_CANAL_TEAMS` | o id do canal, no formato `19:...@thread.tacv2` |
+| `NM_CANAL` | só para quem lê a tabela; o Teams não usa |
+| `SG_ATIVO` | `N` tira o canal de circulação sem apagar a linha |
+
+Várias unidades podem apontar para o mesmo canal — é o caso de `Approvals - VNL, Clydach and Matsusaka`: três
+linhas com o mesmo id.
+
+### Onde achar os dois códigos
+
+No Teams, no canal: **··· › Obter link para o canal**. A URL traz os dois:
+
+```
+https://teams.microsoft.com/l/channel/19%3Aabc...%40thread.tacv2/Approvals%20-%20Salobo?groupId=1f2e3d4c-...&tenantId=...
+                                      └──────────── CD_CANAL_TEAMS ────────────┘               └─ CD_EQUIPE_TEAMS ─┘
+```
+
+Troque os códigos de escape: `%3A` vira `:` e `%40` vira `@`. O `groupId` é o mesmo para todos os canais da equipe.
+
+O `020_pm_canal_teams_por_bu.sql` já traz a lista das oito BUs pronta para preencher, resolve a unidade pelo nome
+e termina mostrando, BU por BU, para onde o aviso vai e se é canal próprio ou o padrão.
+
+### No Flow
+
+*Postar cartão no canal* não escolhe mais equipe e canal numa lista: os dois campos vêm da linha
+(`CD_EQUIPE_TEAMS` e `CD_CANAL_TEAMS`). Se você montar à mão, troque os campos para **Inserir valor personalizado**
+e cole as expressões.
+
+Uma condição *Tem canal* envolve a ação de postar: notificação sem canal resolvido não vai para lugar nenhum em
+vez de falhar. Para consertar depois, é um `UPDATE` na tabela e `EXEC PM.SP_AIP_NOTIFICACAO_GERAR @DIAS = 1`.
