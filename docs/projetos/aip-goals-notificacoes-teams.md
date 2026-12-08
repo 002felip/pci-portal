@@ -247,12 +247,14 @@ Teams recusava a mensagem inteira.
 Cada valor agora passa por uma cadeia de `replace` antes de entrar:
 
 ```
-@{replace(replace(replace(replace(coalesce(triggerBody()?['DS_DETALHE'],''),
+@{replace(replace(replace(replace(string(coalesce(triggerBody()?['DS_DETALHE'],'')),
    '\','\\'), '"','\"'), decodeUriComponent('%0D'),''), decodeUriComponent('%0A'),'\n')}
 ```
 
 A ordem importa: a barra invertida primeiro, senão ela escapa o que veio depois. O `coalesce` resolve o campo nulo,
-que viraria a palavra `null` no meio do texto.
+que viraria a palavra `null` no meio do texto. E o `string()` não é enfeite: `NO_NIVEL` e `NO_ANO` chegam como
+número, e `replace` só aceita texto — sem ele o Flow para antes de montar o cartão, com
+*"expects its first parameter 'string' to be a string"*.
 
 Vale para todos os campos, inclusive o nome dentro da @menção. O que mais morde aqui é o `DS_DETALHE`, que é o
 comentário digitado por uma pessoa na devolução — aspas ali são questão de tempo.
