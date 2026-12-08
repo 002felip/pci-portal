@@ -236,3 +236,23 @@ O Power Automate **não posta em canal privado** — nem como Flow bot, nem como
 canal privado em padrão: tem de ser recriado. Os oito canais da equipe VBM AIP Goals são padrão por isso.
 
 Vale lembrar na hora de criar uma BU nova: canal privado parece funcionar até a primeira execução falhar no post.
+
+
+### Aspas e quebras de linha quebravam o cartão
+
+`InvalidBotRequestMessageBody` quer dizer que o JSON do cartão não fechou. O corpo é uma string onde o Flow
+substitui os valores: um comentário com aspas, ou com quebra de linha, entrava cru e partia o JSON ao meio — e o
+Teams recusava a mensagem inteira.
+
+Cada valor agora passa por uma cadeia de `replace` antes de entrar:
+
+```
+@{replace(replace(replace(replace(coalesce(triggerBody()?['DS_DETALHE'],''),
+   '\','\\'), '"','\"'), decodeUriComponent('%0D'),''), decodeUriComponent('%0A'),'\n')}
+```
+
+A ordem importa: a barra invertida primeiro, senão ela escapa o que veio depois. O `coalesce` resolve o campo nulo,
+que viraria a palavra `null` no meio do texto.
+
+Vale para todos os campos, inclusive o nome dentro da @menção. O que mais morde aqui é o `DS_DETALHE`, que é o
+comentário digitado por uma pessoa na devolução — aspas ali são questão de tempo.
