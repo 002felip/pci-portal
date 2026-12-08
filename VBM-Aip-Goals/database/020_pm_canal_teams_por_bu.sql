@@ -41,15 +41,13 @@ IF COL_LENGTH('PM.AIP_NOTIFICACAO', 'CD_CANAL_TEAMS') IS NULL
 GO
 
 /* =====================================================================================================================
-   OS CANAIS — já preenchidos com os da equipe VBM AIP Goals (08/12/2026)
+   OS CANAIS — equipe VBM AIP Goals, canais padrão (08/12/2026)
 
-   ATENÇÃO AOS CANAIS PRIVADOS: o Power Automate não posta em canal privado. Na equipe, só "Approvals - Salobo"
-   é padrão; os outros sete estão com cadeado. Enquanto estiverem privados, o cartão não chega neles — a execução
-   falha no post. Canal privado não vira padrão no Teams: é preciso criar o canal de novo como padrão (ou como
-   compartilhado) e trocar o id aqui.
+   Os oito canais são padrão, não privados. Isso importa: o Power Automate não posta em canal privado, nem como
+   Flow bot nem como usuário, e o Teams não converte um canal privado em padrão — teria de ser recriado.
 
-   Repare que o link da EQUIPE e o do canal "Approvals - Salobo" têm o mesmo id: é ele o canal padrão da equipe,
-   o que o Teams abre quando se clica no nome do time.
+   Repare que o link da EQUIPE e o do canal "Salobo" têm o mesmo id: "Salobo" é o canal padrão da equipe, aquele
+   que o Teams abre quando se clica no nome do time.
 
    Onde achar os dois códigos, para um canal novo
 
@@ -68,20 +66,22 @@ DECLARE @EQUIPE VARCHAR(100) = '4d880560-51fb-452a-9ec2-099569cb535f';   -- equi
 
 DECLARE @canais TABLE (NM_UNIDADE NVARCHAR(100) NULL, NM_CANAL NVARCHAR(100), CD_CANAL VARCHAR(200));
 INSERT @canais (NM_UNIDADE, NM_CANAL, CD_CANAL) VALUES
-  -- unidade na Administração            nome do canal                              id do canal
-  (N'Salobo',              N'Approvals - Salobo',                     '19:pcEnZzR5Ko6cUkRhb81izhPHBTaefD77hseuAH_kfzw1@thread.tacv2'),
-  (N'Sossego',             N'Approvals - Sossego',                    '19:40BFW5z1ZDB7aAfGVn600ZX78Y-0XZ9Lylv-CHEqb_U1@thread.tacv2'),
-  (N'Onça Puma',           N'Approvals - Onça Puma',                  '19:ZQwsmuYE6dH3bvmo15OLuCoFTpq7kTyS15INkeZEHlc1@thread.tacv2'),
-  (N'Ontario',             N'Approvals - Ontario',                    '19:rPkWxFmyc35BknfIXbXFkhFH3Q_Welsyc3qFy2Ilosg1@thread.tacv2'),
-  (N'Alemao Project',      N'Approvals - Alemao',                     '19:a9hHwbT7amvi-cbex4RGk6hCFD6sR0pUiGWfEFlwdSg1@thread.tacv2'),
-  (N'Corp. Affairs Brazil',N'Approvals - Corp. Affairs Brazil',       '19:EGfcP_J-s-VY7L-1TcCvVqiusjcrUO023Gj5d79a2DU1@thread.tacv2'),
-  (N'P&CI',                N'Approvals - PCI',                        '19:m9k6gTdH7fKjepM3Y-fD_Fj5RVWkkrK31Z4kxBHe-bU1@thread.tacv2'),
+  -- unidade na Administração            nome do canal                   id do canal
+  (N'Salobo',              N'Salobo',                      '19:pcEnZzR5Ko6cUkRhb81izhPHBTaefD77hseuAH_kfzw1@thread.tacv2'),
+  (N'Sossego',             N'Sossego',                     '19:0c0c635e0c3c4b10b1b57ba3a033222d@thread.tacv2'),
+  (N'Onça Puma',           N'Onça Puma',                   '19:9aeb93c0dec7463eb1b3b65c9f771213@thread.tacv2'),
+  (N'Ontario',             N'Ontario',                     '19:73e7e59f492e42a4ab1cc05ff358bce2@thread.tacv2'),
+  (N'Alemao Project',      N'Alemao',                      '19:d410411d6c464e10bd14d7db8e4f57f0@thread.tacv2'),
+  (N'Corp. Affairs Brazil',N'Corp. Affairs Brazil',        '19:ba9e25ee95b24d9fbab6c0aba06670f8@thread.tacv2'),
+  (N'P&CI',                N'PCI',                         '19:70f2fc2a416143f390163a1273c26eca@thread.tacv2'),
   -- três unidades no mesmo canal: o id se repete
-  (N'VNL',                 N'Approvals - VNL, Clydach and Matsusaka', '19:u4D-9kCPKwzkWeaEDEBLdcxtlY46ZvdCbsgAF1M29Ho1@thread.tacv2'),
-  (N'Clydach',             N'Approvals - VNL, Clydach and Matsusaka', '19:u4D-9kCPKwzkWeaEDEBLdcxtlY46ZvdCbsgAF1M29Ho1@thread.tacv2'),
-  (N'Matsusaka',           N'Approvals - VNL, Clydach and Matsusaka', '19:u4D-9kCPKwzkWeaEDEBLdcxtlY46ZvdCbsgAF1M29Ho1@thread.tacv2'),
-  -- canal padrão: avisos de ciclo e BU sem canal próprio. NM_UNIDADE nulo, e só pode haver um.
-  (NULL,                   N'Approvals - Salobo',                     '19:pcEnZzR5Ko6cUkRhb81izhPHBTaefD77hseuAH_kfzw1@thread.tacv2');
+  (N'VNL',                 N'VNL, Clydach and Matsusaka',  '19:f16d0ae72d874002bb3e44b71c4dc0a8@thread.tacv2'),
+  (N'Clydach',             N'VNL, Clydach and Matsusaka',  '19:f16d0ae72d874002bb3e44b71c4dc0a8@thread.tacv2'),
+  (N'Matsusaka',           N'VNL, Clydach and Matsusaka',  '19:f16d0ae72d874002bb3e44b71c4dc0a8@thread.tacv2'),
+  -- Canal padrão: avisos de ciclo e BU sem canal próprio. NM_UNIDADE nulo, e só pode haver um.
+  -- Hoje é o "Salobo", que é o canal padrão da equipe (o link do time tem o mesmo id). Se quiser os avisos de
+  -- ciclo fora do canal de uma BU, crie um canal "General" ou "Cycle" e troque o id só desta linha.
+  (NULL,                   N'Salobo',                      '19:pcEnZzR5Ko6cUkRhb81izhPHBTaefD77hseuAH_kfzw1@thread.tacv2');
 
 /* Nome que não existe na Administração: mostra e não grava. */
 SELECT c.NM_UNIDADE AS UNIDADE_NAO_ENCONTRADA, c.NM_CANAL
