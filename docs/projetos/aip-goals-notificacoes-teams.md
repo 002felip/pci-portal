@@ -258,3 +258,19 @@ número, e `replace` só aceita texto — sem ele o Flow para antes de montar o 
 
 Vale para todos os campos, inclusive o nome dentro da @menção. O que mais morde aqui é o `DS_DETALHE`, que é o
 comentário digitado por uma pessoa na devolução — aspas ali são questão de tempo.
+
+
+## Dois lugares com a mesma regra
+
+`enfileirarNotificacoes` (aplicação) e `PM.SP_AIP_NOTIFICACAO_GERAR` (recuperação) fazem a mesma coisa e precisam
+andar juntas. O `021` as alinhou depois que a procedure ficou para trás no inglês e no canal por BU — a via de
+recuperação chegou a reproduzir o defeito que deveria consertar.
+
+Ao mudar a regra de quem recebe, ou o texto do aviso, mude nos dois. O corpo do `021` foi extraído do código da
+aplicação justamente para não divergir.
+
+## Avisos que nasceram sem canal
+
+Uma linha com `CD_CANAL_TEAMS` nulo é descartada em silêncio pela condição *Tem canal*. Preencher a coluna depois
+**não** resolve: o gatilho do Power Automate é "Quando um item é criado" e aquela linha já passou por ele. É
+preciso criar uma linha nova — é o que o bloco de reparo do `021` faz, marcando as antigas como enviadas.
