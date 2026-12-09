@@ -236,3 +236,41 @@ O Power Automate **não posta em canal privado** — nem como Flow bot, nem como
 canal privado em padrão: tem de ser recriado. Os oito canais da equipe VBM AIP Goals são padrão por isso.
 
 Vale lembrar na hora de criar uma BU nova: canal privado parece funcionar até a primeira execução falhar no post.
+
+
+### Aspas e quebras de linha quebravam o cartão
+
+`InvalidBotRequestMessageBody` quer dizer que o JSON do cartão não fechou. O corpo é uma string onde o Flow
+substitui os valores: um comentário com aspas, ou com quebra de linha, entrava cru e partia o JSON ao meio — e o
+Teams recusava a mensagem inteira.
+
+Cada valor agora passa por uma cadeia de `replace` antes de entrar:
+
+```
+@{replace(replace(replace(replace(string(coalesce(triggerBody()?['DS_DETALHE'],'')),
+   '\','\\'), '"','\"'), decodeUriComponent('%0D'),''), decodeUriComponent('%0A'),'\n')}
+```
+
+A ordem importa: a barra invertida primeiro, senão ela escapa o que veio depois. O `coalesce` resolve o campo nulo,
+que viraria a palavra `null` no meio do texto. E o `string()` não é enfeite: `NO_NIVEL` e `NO_ANO` chegam como
+número, e `replace` só aceita texto — sem ele o Flow para antes de montar o cartão, com
+*"expects its first parameter 'string' to be a string"*.
+
+Vale para todos os campos, inclusive o nome dentro da @menção. O que mais morde aqui é o `DS_DETALHE`, que é o
+comentário digitado por uma pessoa na devolução — aspas ali são questão de tempo.
+
+
+## Dois lugares com a mesma regra
+
+`enfileirarNotificacoes` (aplicação) e `PM.SP_AIP_NOTIFICACAO_GERAR` (recuperação) fazem a mesma coisa e precisam
+andar juntas. O `021` as alinhou depois que a procedure ficou para trás no inglês e no canal por BU — a via de
+recuperação chegou a reproduzir o defeito que deveria consertar.
+
+Ao mudar a regra de quem recebe, ou o texto do aviso, mude nos dois. O corpo do `021` foi extraído do código da
+aplicação justamente para não divergir.
+
+## Avisos que nasceram sem canal
+
+Uma linha com `CD_CANAL_TEAMS` nulo é descartada em silêncio pela condição *Tem canal*. Preencher a coluna depois
+**não** resolve: o gatilho do Power Automate é "Quando um item é criado" e aquela linha já passou por ele. É
+preciso criar uma linha nova — é o que o bloco de reparo do `021` faz, marcando as antigas como enviadas.

@@ -57,7 +57,7 @@
       "items": [
         {
           "type": "TextBlock",
-          "text": "@{triggerBody()?['DS_TITULO']}",
+          "text": "@{replace(replace(replace(replace(string(coalesce(triggerBody()?['DS_TITULO'],'')),'\\','\\\\'),'\"','\\\"'),decodeUriComponent('%0D'),''),decodeUriComponent('%0A'),'\\n')}",
           "size": "Large",
           "weight": "Bolder",
           "wrap": true,
@@ -65,7 +65,7 @@
         },
         {
           "type": "TextBlock",
-          "text": "@{triggerBody()?['NM_META']}",
+          "text": "@{replace(replace(replace(replace(string(coalesce(triggerBody()?['NM_META'],'')),'\\','\\\\'),'\"','\\\"'),decodeUriComponent('%0D'),''),decodeUriComponent('%0A'),'\\n')}",
           "isSubtle": true,
           "wrap": true,
           "spacing": "None"
@@ -80,13 +80,13 @@
     },
     {
       "type": "TextBlock",
-      "text": "@{triggerBody()?['DS_TEXTO']}",
+      "text": "@{replace(replace(replace(replace(string(coalesce(triggerBody()?['DS_TEXTO'],'')),'\\','\\\\'),'\"','\\\"'),decodeUriComponent('%0D'),''),decodeUriComponent('%0A'),'\\n')}",
       "wrap": true,
       "spacing": "Small"
     },
     {
       "type": "TextBlock",
-      "text": "@{triggerBody()?['DS_DETALHE']}",
+      "text": "@{replace(replace(replace(replace(string(coalesce(triggerBody()?['DS_DETALHE'],'')),'\\','\\\\'),'\"','\\\"'),decodeUriComponent('%0D'),''),decodeUriComponent('%0A'),'\\n')}",
       "wrap": true,
       "isSubtle": true,
       "size": "Small",
@@ -99,23 +99,23 @@
       "facts": [
         {
           "title": "From",
-          "value": "@{triggerBody()?['NM_AUTOR']}"
+          "value": "@{replace(replace(replace(replace(string(coalesce(triggerBody()?['NM_AUTOR'],'')),'\\','\\\\'),'\"','\\\"'),decodeUriComponent('%0D'),''),decodeUriComponent('%0A'),'\\n')}"
         },
         {
           "title": "To",
-          "value": "@{triggerBody()?['NM_DESTINO']}"
+          "value": "@{replace(replace(replace(replace(string(coalesce(triggerBody()?['NM_DESTINO'],'')),'\\','\\\\'),'\"','\\\"'),decodeUriComponent('%0D'),''),decodeUriComponent('%0A'),'\\n')}"
         },
         {
           "title": "Unit",
-          "value": "@{triggerBody()?['NM_UNIDADE']}"
+          "value": "@{replace(replace(replace(replace(string(coalesce(triggerBody()?['NM_UNIDADE'],'')),'\\','\\\\'),'\"','\\\"'),decodeUriComponent('%0D'),''),decodeUriComponent('%0A'),'\\n')}"
         },
         {
           "title": "Level",
-          "value": "@{triggerBody()?['NO_NIVEL']} · @{triggerBody()?['NM_AREA_APROVADORA']}"
+          "value": "@{replace(replace(replace(replace(string(coalesce(triggerBody()?['NO_NIVEL'],'')),'\\','\\\\'),'\"','\\\"'),decodeUriComponent('%0D'),''),decodeUriComponent('%0A'),'\\n')} · @{replace(replace(replace(replace(string(coalesce(triggerBody()?['NM_AREA_APROVADORA'],'')),'\\','\\\\'),'\"','\\\"'),decodeUriComponent('%0D'),''),decodeUriComponent('%0A'),'\\n')}"
         },
         {
           "title": "Cycle",
-          "value": "@{triggerBody()?['NO_ANO']}"
+          "value": "@{replace(replace(replace(replace(string(coalesce(triggerBody()?['NO_ANO'],'')),'\\','\\\\'),'\"','\\\"'),decodeUriComponent('%0D'),''),decodeUriComponent('%0A'),'\\n')}"
         }
       ]
     }
