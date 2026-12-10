@@ -34,7 +34,7 @@ const FAIXA_MAX = 72;
 const RESERVA = 18;
 const LARG_MIN = 34; // largura mínima do balão, para continuar clicável
 const RESPIRO = 6; // px entre dois balões da mesma faixa
-const ROTULO_MARCO = 170; // px que o texto do marco ocupa à direita do losango
+const ROTULO_MARCO = 120; // px que o texto do marco ocupa à direita do losango
 
 const ICONE = {
   planejada: 'M4 8h8',
@@ -220,6 +220,9 @@ export default function Roadmap({
   // Quem decide a densidade do balão é a ALTURA da faixa: abaixo de 46 px não
   // cabem duas linhas, então título, situação e prazo vão todos na mesma linha.
   const compacto = faixaAlt < 46;
+  // Entre 46 e 58 px ainda cabem duas linhas, mas não três: o título vai para
+  // uma linha só e o rodapé (situação e prazo) continua.
+  const media = !compacto && faixaAlt < 58;
   const cols = blocos(zoom, idioma);
   const carga = useMemo(() => cargaPorMes(vista), [vista]);
   const hoje = hojeDia();
@@ -306,6 +309,7 @@ export default function Roadmap({
                           'cr-balao'
                           + (marco ? ' marco' : '')
                           + (compacto ? ' compacta' : '')
+                          + (media ? ' media' : '')
                           + (mexendo ? ' mexendo' : '')
                           + (selecionado === e.id ? ' sel' : '')
                           + (critico.has(e.id) ? ' critica' : '')
@@ -355,7 +359,7 @@ export default function Roadmap({
                                 <div className="cr-balao-pe">
                                   <Situacao s={e.situacao} compacto={p.w < 190} />
                                   <span className="cr-balao-prazo">
-                                    {p.w < 120
+                                    {p.w < 235
                                       ? Math.max(e.dur, 1) + 'd'
                                       : periodo(e.inicio, e.dur, idioma)}
                                   </span>

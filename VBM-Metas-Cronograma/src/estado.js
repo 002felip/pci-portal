@@ -6,7 +6,14 @@
 import { ENTREGAS, TRILHAS, LOTACAO } from './dados.js';
 import { MESES_H, N_DIAS, diaFim, hojeDia, limitar, novoId } from './util.js';
 
-export const CHAVE = 'vbm-cronograma-metas';
+/* O que fica guardado no navegador é versionado. A versão 1 trabalhava em
+   MESES (inicio 0..23, dur 1..6); a 2 trabalha em DIAS. Ler um estado da
+   versão 1 como se fosse da 2 empilharia tudo na primeira semana de janeiro,
+   então o que não for da versão corrente é descartado — a tela volta ao
+   exemplo em vez de aparecer quebrada. */
+export const VERSAO = 2;
+export const CHAVE = 'vbm-cronograma-metas-v' + VERSAO;
+const CHAVES_ANTIGAS = ['vbm-cronograma-metas'];
 const TETO_HISTORICO = 60;
 
 export const inicial = () => ({
@@ -238,17 +245,25 @@ export function reducer(est, acao) {
 
 export function salvar(est) {
   try {
-    localStorage.setItem(CHAVE, JSON.stringify({ entregas: est.entregas, trilhas: est.trilhas, auto: est.auto }));
+    localStorage.setItem(CHAVE, JSON.stringify({
+      versao: VERSAO, entregas: est.entregas, trilhas: est.trilhas, auto: est.auto,
+    }));
   } catch (err) { /* navegador sem armazenamento: o mockup segue na memória */ }
 }
 
 export function recuperar() {
   try {
+    CHAVES_ANTIGAS.forEach((k) => localStorage.removeItem(k));
     const bruto = localStorage.getItem(CHAVE);
     if (!bruto) return null;
     const dados = JSON.parse(bruto);
-    if (!dados || !Array.isArray(dados.entregas) || !dados.entregas.length) return null;
-    return dados;
+    if (!dados || dados.versao !== VERSAO) return null;
+    if (!Array.isArray(dados.entregas) || !dados.entregas.length) return null;
+    // Uma entrega sem início ou sem duração em dia inteiro não é desta versão.
+    const valido = dados.entregas.every(
+      (e) => e && typeof e.inicio === 'number' && typeof e.dur === 'number' && e.inicio >= 0,
+    );
+    return valido ? dados : null;
   } catch (err) {
     return null;
   }
