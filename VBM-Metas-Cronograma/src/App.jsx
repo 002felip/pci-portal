@@ -11,7 +11,7 @@ import { BUS } from './dados.js';
 import {
   caminhoCritico, indicadores, inicial, recuperar, reducer, salvar,
 } from './estado.js';
-import { LARG_MES, N_MESES, SITUACOES, hoje } from './util.js';
+import { N_MESES, SITUACOES, hoje } from './util.js';
 import { t, useAmbiente } from './i18n.js';
 
 const ABAS = [
@@ -110,7 +110,6 @@ export default function App() {
   const critico = useMemo(() => caminhoCritico(est.entregas), [est.entregas]);
   const kpi = useMemo(() => indicadores(est.entregas, hoje().mes), [est.entregas]);
   const selecionada = est.entregas.find((e) => e.id === selecionado) || null;
-  const larguraMes = LARG_MES[zoom];
 
   const exportar = () => {
     const blob = new Blob([JSON.stringify({ trilhas: est.trilhas, entregas: est.entregas }, null, 2)],
@@ -162,6 +161,16 @@ export default function App() {
             ↻
           </button>
           <button type="button" className="cr-btn" onClick={exportar}>{t('cr.exportar')}</button>
+          <button
+            type="button"
+            className="cr-btn"
+            onClick={() => {
+              if (document.fullscreenElement) document.exitFullscreen();
+              else document.documentElement.requestFullscreen();
+            }}
+          >
+            {t('cr.telaCheia')}
+          </button>
           <button type="button" className="cr-btn" onClick={() => window.print()}>{t('cr.imprimir')}</button>
           <button type="button" className="cr-btn" onClick={() => despachar({ tipo: 'restaurar' })}>{t('cr.restaurar')}</button>
         </div>
@@ -223,20 +232,6 @@ export default function App() {
           ))}
         </div>
 
-        <div className="cr-chaves">
-          <button type="button" className="cr-chave" role="switch" aria-checked={mostrarDeps} onClick={() => setMostrarDeps((v) => !v)}>
-            <i aria-hidden="true" />
-            {t('cr.deps')}
-          </button>
-          <button type="button" className="cr-chave" role="switch" aria-checked={mostrarCarga} onClick={() => setMostrarCarga((v) => !v)}>
-            <i aria-hidden="true" />
-            {t('cr.carga')}
-          </button>
-          <button type="button" className="cr-chave" role="switch" aria-checked={est.auto} onClick={() => despachar({ tipo: 'auto', valor: !est.auto })}>
-            <i aria-hidden="true" />
-            {t('cr.auto')}
-          </button>
-        </div>
       </div>
 
       <section className="dsc-card cr-card">
@@ -251,6 +246,20 @@ export default function App() {
               {t('cr.atalhos')}
             </p>
           </div>
+          <div className="cr-chaves">
+            <button type="button" className="cr-chave" role="switch" aria-checked={mostrarDeps} onClick={() => setMostrarDeps((v) => !v)}>
+              <i aria-hidden="true" />
+              {t('cr.deps')}
+            </button>
+            <button type="button" className="cr-chave" role="switch" aria-checked={mostrarCarga} onClick={() => setMostrarCarga((v) => !v)}>
+              <i aria-hidden="true" />
+              {t('cr.carga')}
+            </button>
+            <button type="button" className="cr-chave" role="switch" aria-checked={est.auto} onClick={() => despachar({ tipo: 'auto', valor: !est.auto })}>
+              <i aria-hidden="true" />
+              {t('cr.auto')}
+            </button>
+          </div>
         </div>
 
         {filtradas.length === 0 && <div className="dsc-vazio">{t('cr.vazio')}</div>}
@@ -259,8 +268,6 @@ export default function App() {
           <Roadmap
             entregas={filtradas}
             trilhas={est.trilhas}
-            larguraMes={larguraMes}
-            compacto={larguraMes < 60}
             zoom={zoom}
             aplicar={aplicar}
             selecionado={selecionado}
