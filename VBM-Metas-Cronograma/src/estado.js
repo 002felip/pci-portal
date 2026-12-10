@@ -4,7 +4,7 @@
    para o exemplo original. */
 
 import { ENTREGAS, TRILHAS, LOTACAO } from './dados.js';
-import { N_MESES, limitar, novoId } from './util.js';
+import { MESES_H, N_DIAS, diaFim, hojeDia, limitar, novoId } from './util.js';
 
 export const CHAVE = 'vbm-cronograma-metas';
 const TETO_HISTORICO = 60;
@@ -67,7 +67,7 @@ function cascata(entregas, fixo) {
       if (p) minimo = Math.max(minimo, p.inicio + Math.max(p.dur, 0));
     });
     if (e.id !== fixo && e.inicio < minimo) {
-      e.inicio = limitar(minimo, 0, N_MESES - Math.max(e.dur, 1));
+      e.inicio = limitar(minimo, 0, N_DIAS - Math.max(e.dur, 1));
     }
   });
   return entregas.map((e) => porId.get(e.id) || e);
@@ -121,25 +121,15 @@ export function cadeiaDe(entregas, id) {
 /* ── Derivados: carga por mês e indicadores ──────────────────────────── */
 
 export function cargaPorMes(entregas) {
-  const carga = new Array(N_MESES).fill(0);
-  entregas.forEach((e) => {
-    const n = Math.max(e.dur, 1);
-    for (let m = e.inicio; m < e.inicio + n && m < N_MESES; m += 1) {
-      if (m >= 0 && e.situacao !== 'concluida') carga[m] += e.esforco || 0;
-    }
+  return MESES_H.map((m) => {
+    const fimMes = m.inicio + m.dias - 1;
+    let soma = 0;
+    entregas.forEach((e) => {
+      if (e.situacao === 'concluida') return;
+      if (e.inicio <= fimMes && diaFim(e.inicio, e.dur) >= m.inicio) soma += e.esforco || 0;
+    });
+    return soma;
   });
-  return carga;
-}
-
-export function indicadores(entregas, mesHoje) {
-  const total = entregas.length;
-  const concluidas = entregas.filter((e) => e.situacao === 'concluida').length;
-  const risco = entregas.filter((e) => e.situacao === 'risco').length;
-  const atrasadas = entregas.filter(
-    (e) => e.situacao !== 'concluida' && e.inicio + Math.max(e.dur, 1) <= mesHoje,
-  ).length;
-  const avanco = total ? Math.round(entregas.reduce((s, e) => s + (e.progresso || 0), 0) / total) : 0;
-  return { total, concluidas, risco, atrasadas, avanco };
 }
 
 /* ── Reducer ─────────────────────────────────────────────────────────── */
@@ -156,15 +146,15 @@ export function reducer(est, acao) {
     case 'mover': {
       const entregas = est.entregas.map((e) =>
         e.id === acao.id
-          ? { ...e, inicio: limitar(acao.inicio, 0, N_MESES - Math.max(e.dur, 1)), trilha: acao.trilha || e.trilha }
+          ? { ...e, inicio: limitar(acao.inicio, 0, N_DIAS - Math.max(e.dur, 1)), trilha: acao.trilha || e.trilha }
           : e);
       return comHistorico(est, entregas, acao.id);
     }
     case 'redimensionar': {
       const entregas = est.entregas.map((e) => {
         if (e.id !== acao.id) return e;
-        const dur = limitar(acao.dur, e.marco ? 0 : 1, N_MESES);
-        return { ...e, inicio: limitar(acao.inicio, 0, N_MESES - Math.max(dur, 1)), dur };
+        const dur = limitar(acao.dur, e.marco ? 0 : 1, N_DIAS);
+        return { ...e, inicio: limitar(acao.inicio, 0, N_DIAS - Math.max(dur, 1)), dur };
       });
       return comHistorico(est, entregas, acao.id);
     }
@@ -173,8 +163,8 @@ export function reducer(est, acao) {
         if (e.id !== acao.id) return e;
         const novo = { ...e, ...acao.campos };
         novo.marco = !!novo.marco;
-        novo.dur = novo.marco ? 0 : limitar(Number(novo.dur) || 1, 1, N_MESES);
-        novo.inicio = limitar(Number(novo.inicio) || 0, 0, N_MESES - Math.max(novo.dur, 1));
+        novo.dur = novo.marco ? 0 : limitar(Number(novo.dur) || 1, 1, N_DIAS);
+        novo.inicio = limitar(Number(novo.inicio) || 0, 0, N_DIAS - Math.max(novo.dur, 1));
         novo.progresso = limitar(Number(novo.progresso) || 0, 0, 100);
         novo.esforco = limitar(Number(novo.esforco) || 0, 0, 40);
         if (novo.situacao === 'concluida') novo.progresso = 100;
@@ -189,8 +179,8 @@ export function reducer(est, acao) {
         trilha: acao.trilha || est.trilhas[0].id,
         responsavel: acao.responsavel || '',
         bu: acao.bu || '',
-        inicio: limitar(acao.inicio || 0, 0, N_MESES - 1),
-        dur: acao.marco ? 0 : limitar(acao.dur || 3, 1, N_MESES),
+        inicio: limitar(acao.inicio != null ? acao.inicio : hojeDia(), 0, N_DIAS - 1),
+        dur: acao.marco ? 0 : limitar(acao.dur || 60, 1, N_DIAS),
         situacao: 'planejada',
         progresso: 0,
         deps: [],

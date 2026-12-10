@@ -2,7 +2,7 @@
    Serve também como caminho acessível: quem não arrasta edita pelos campos. */
 
 import { useMemo, useState } from 'react';
-import { COR_SITUACAO, hoje, mesCompleto, periodo } from './util.js';
+import { COR_SITUACAO, diaFim, hojeDia, periodo, rotuloDia } from './util.js';
 import { t, useAmbiente } from './i18n.js';
 
 const COLUNAS = [
@@ -10,7 +10,8 @@ const COLUNAS = [
   { chave: 'trilha', rotulo: 'cr.trilha' },
   { chave: 'bu', rotulo: 'cr.bu' },
   { chave: 'responsavel', rotulo: 'cr.responsavel' },
-  { chave: 'inicio', rotulo: 'cr.periodo' },
+  { chave: 'inicio', rotulo: 'cr.inicio' },
+  { chave: 'fim', rotulo: 'cr.fim' },
   { chave: 'situacao', rotulo: 'cr.situacao' },
   { chave: 'progresso', rotulo: 'cr.progresso' },
 ];
@@ -22,13 +23,18 @@ export default function Tabela({ entregas, trilhas, selecionado, onSelecionar })
     () => Object.fromEntries(trilhas.map((x) => [x.id, x.nome])),
     [trilhas],
   );
-  const marcoHoje = hoje();
+  const hoje = hojeDia();
 
   const lista = useMemo(() => {
     const dir = ordem.asc ? 1 : -1;
     return [...entregas].sort((a, b) => {
-      const va = ordem.chave === 'trilha' ? nomeTrilha[a.trilha] : a[ordem.chave];
-      const vb = ordem.chave === 'trilha' ? nomeTrilha[b.trilha] : b[ordem.chave];
+      const valor = (x) => {
+        if (ordem.chave === 'trilha') return nomeTrilha[x.trilha];
+        if (ordem.chave === 'fim') return diaFim(x.inicio, x.dur);
+        return x[ordem.chave];
+      };
+      const va = valor(a);
+      const vb = valor(b);
       if (typeof va === 'number') return (va - vb) * dir;
       return String(va || '').localeCompare(String(vb || '')) * dir;
     });
@@ -54,7 +60,7 @@ export default function Tabela({ entregas, trilhas, selecionado, onSelecionar })
         </thead>
         <tbody>
           {lista.map((e) => {
-            const atrasada = e.situacao !== 'concluida' && e.inicio + Math.max(e.dur, 1) <= marcoHoje.mes;
+            const atrasada = e.situacao !== 'concluida' && diaFim(e.inicio, e.dur) < hoje;
             return (
               <tr
                 key={e.id}
@@ -71,7 +77,8 @@ export default function Tabela({ entregas, trilhas, selecionado, onSelecionar })
                 <td>{nomeTrilha[e.trilha]}</td>
                 <td>{e.bu}</td>
                 <td>{e.responsavel}</td>
-                <td className="num">{e.marco ? mesCompleto(e.inicio, idioma) : periodo(e.inicio, e.dur, idioma)}</td>
+                <td className="num">{rotuloDia(e.inicio, idioma, true)}</td>
+                <td className="num">{e.dur === 0 ? '—' : rotuloDia(diaFim(e.inicio, e.dur), idioma, true)}</td>
                 <td>
                   <span className="cr-sit s-tabela" style={{ '--c': COR_SITUACAO[e.situacao] }}>
                     <i aria-hidden="true" />

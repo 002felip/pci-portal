@@ -8,10 +8,8 @@ import Gantt from './Gantt.jsx';
 import Tabela from './Tabela.jsx';
 import Gaveta from './Gaveta.jsx';
 import { BUS } from './dados.js';
-import {
-  caminhoCritico, indicadores, inicial, recuperar, reducer, salvar,
-} from './estado.js';
-import { N_MESES, SITUACOES, hoje } from './util.js';
+import { caminhoCritico, inicial, recuperar, reducer, salvar } from './estado.js';
+import { SITUACOES, hojeDia } from './util.js';
 import { t, useAmbiente } from './i18n.js';
 
 const ABAS = [
@@ -19,16 +17,6 @@ const ABAS = [
   { id: 'gantt', rotulo: 'cr.gantt' },
   { id: 'tabela', rotulo: 'cr.tabela' },
 ];
-
-function Tile({ rotulo, valor, detalhe, tom, principal }) {
-  return (
-    <div className={'dsc-tile cr-tile' + (principal ? ' dsc-tile-total' : '') + (tom ? ' tom-' + tom : '')}>
-      <span className="cr-tile-rotulo">{rotulo}</span>
-      <strong className="cr-tile-valor">{valor}</strong>
-      {detalhe && <span className="cr-tile-detalhe">{detalhe}</span>}
-    </div>
-  );
-}
 
 export default function App() {
   const { idioma } = useAmbiente();
@@ -84,7 +72,7 @@ export default function App() {
       if (!e) return;
       if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') {
         ev.preventDefault();
-        const passo = ev.key === 'ArrowRight' ? 1 : -1;
+        const passo = (ev.key === 'ArrowRight' ? 1 : -1) * (ev.altKey ? 7 : 1);
         if (ev.shiftKey) aplicar({ tipo: 'redimensionar', id: e.id, inicio: e.inicio, dur: Math.max(1, e.dur + passo) });
         else aplicar({ tipo: 'mover', id: e.id, inicio: e.inicio + passo, trilha: e.trilha });
       } else if (ev.key === 'Delete' || ev.key === 'Backspace') {
@@ -108,7 +96,6 @@ export default function App() {
   }, [est.entregas, busca, situacao, bu]);
 
   const critico = useMemo(() => caminhoCritico(est.entregas), [est.entregas]);
-  const kpi = useMemo(() => indicadores(est.entregas, hoje().mes), [est.entregas]);
   const selecionada = est.entregas.find((e) => e.id === selecionado) || null;
 
   const exportar = () => {
@@ -124,8 +111,8 @@ export default function App() {
   const criar = (marco) => despachar({
     tipo: 'criar',
     trilha: selecionada ? selecionada.trilha : est.trilhas[0].id,
-    inicio: Math.max(0, Math.min(N_MESES - 3, hoje().mes)),
-    dur: marco ? 0 : 3,
+    inicio: hojeDia(),
+    dur: marco ? 0 : 60,
     marco,
     titulo: marco ? t('cr.novoMarco') : t('cr.nova'),
   });
@@ -133,11 +120,8 @@ export default function App() {
   return (
     <div className={'cr-pagina dsc' + (selecionada ? ' com-gaveta' : '')}>
       <header className="cr-topo">
-        <div className="cr-topo-txt">
-          <h2 className="cr-titulo">{t('cr.titulo')}</h2>
-          <p className="cr-sub">{t('cr.sub')}</p>
-        </div>
         <div className="cr-acoes">
+
           <button type="button" className="cr-btn primario" onClick={() => criar(false)}>+ {t('cr.nova')}</button>
           <button type="button" className="cr-btn" onClick={() => criar(true)}>◆ {t('cr.novoMarco')}</button>
           <button
@@ -175,13 +159,6 @@ export default function App() {
           <button type="button" className="cr-btn" onClick={() => despachar({ tipo: 'restaurar' })}>{t('cr.restaurar')}</button>
         </div>
       </header>
-
-      <div className="dsc-tiles cr-tiles">
-        <Tile principal rotulo={t('cr.total')} valor={kpi.total} detalhe={est.trilhas.length + ' ' + t('cr.trilha').toLowerCase() + 's'} />
-        <Tile rotulo={t('cr.concluidas')} valor={kpi.concluidas} tom="ok" detalhe={Math.round((kpi.concluidas / Math.max(kpi.total, 1)) * 100) + '%'} />
-        <Tile rotulo={t('cr.emRisco')} valor={kpi.risco + kpi.atrasadas} tom={kpi.risco + kpi.atrasadas ? 'risco' : 'neutro'} detalhe={kpi.atrasadas + ' ' + t('cr.atrasada').toLowerCase()} />
-        <Tile rotulo={t('cr.avanco')} valor={kpi.avanco + '%'} detalhe={t('cr.critico') + ': ' + critico.size} />
-      </div>
 
       <div className="dsc-barra cr-barra">
         <div className="dsc-abas" role="tablist" aria-label={t('cr.titulo')}>
@@ -237,7 +214,6 @@ export default function App() {
       <section className="dsc-card cr-card">
         <div className="dsc-card-head">
           <div>
-            <h3 className="dsc-card-titulo">{t('cr.' + aba)}</h3>
             <p className="dsc-card-sub">
               {filtradas.length}
               {' '}

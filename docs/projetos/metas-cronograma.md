@@ -67,8 +67,8 @@ como o `assets/app.js` do AIP Goals.
 
 ```js
 { id, titulo, trilha, responsavel, bu,
-  inicio,      // índice do mês, 0 = jan/2026 (MES_BASE)
-  dur,         // meses; 0 = marco (data única)
+  inicio,      // dia absoluto, 0 = 01/01/2026 (BASE)
+  dur,         // dias; 0 = marco (data única)
   situacao,    // planejada | andamento | risco | concluida
   progresso,   // 0..100
   deps: [],    // antecessoras (fim-para-início)
@@ -76,15 +76,21 @@ como o `assets/app.js` do AIP Goals.
   marco, nota }
 ```
 
-O tempo é sempre **mês absoluto em inteiro** (`ano*12 + mês`): somar e comparar prazos no meio do
-arrasto não passa por `Date` nem por fuso horário.
+O tempo é sempre **dia absoluto em inteiro** (dias desde 01/01/2026): somar e comparar prazos no
+meio do arrasto não passa por `Date` nem por fuso horário. O fim é o último dia da entrega,
+inclusivo (`inicio + dur − 1`).
+
+**O mês não trava nada.** Uma entrega pode começar no dia 14 de um mês e terminar no dia 2 de
+outro; a régua de meses desenhada ao fundo é só guia visual, com larguras diferentes (28 a 31
+dias). Em `dados.js` as datas são escritas como no calendário (`2026-10-05`) e viram dia absoluto
+na carga.
 
 ## Cabe na tela (sem rolagem)
 
 A página ocupa a altura da janela e **não rola**: quem se ajusta é o cronograma.
 
-- O quadro é medido (`ResizeObserver`) e a **largura do mês** sai dele:
-  `(largura do quadro − coluna das trilhas − 18 px) / 24`. Os dois anos inteiros ficam à vista,
+- O quadro é medido (`ResizeObserver`) e o **pixel por dia** sai dele:
+  `(largura do quadro − coluna das trilhas − 18 px) / 730`. Os dois anos inteiros ficam à vista,
   sem rolagem lateral.
 - A **altura da faixa** é o que sobra, dividido pelo número de faixas de todas as trilhas, entre
   30 px e 72 px. Abaixo de 46 px o balão entra em modo compacto: título, situação e prazo na mesma
@@ -93,8 +99,9 @@ A página ocupa a altura da janela e **não rola**: quem se ajusta é o cronogra
   ou abriu a gaveta de edição (a página encolhe no lugar de ficar escondida atrás dela) — o
   cronograma se refaz sozinho.
 - Se as entregas se empilharem a ponto de não caber nem com a faixa mínima (tela muito baixa, como
-  um notebook a 150 %), a faixa para de encolher e aí sim o quadro rola na vertical. Abaixo de
-  690 px de altura os indicadores saem de cena para dar lugar ao cronograma.
+  um notebook a 150 %), a faixa para de encolher e aí sim o quadro rola na vertical.
+- A tela não tem título próprio nem cartões de resumo: o nome vem da barra superior do Portal e o
+  espaço todo é do cronograma.
 - No celular a página volta a rolar normalmente: nada caberia numa tela de 390 px.
 
 O Gantt tem linha por entrega, então com muitas entregas ele rola na vertical dentro do cartão,
@@ -102,16 +109,20 @@ como qualquer Gantt — as linhas foram encurtadas para caber o máximo possíve
 
 ## O que a tela faz
 
-- **Arrastar** o balão move a entrega; o cartão acompanha o cursor em pixel e o **fantasma** mostra
-  onde ela vai encaixar. Arrastar na vertical muda de trilha.
-- **Pontas** do balão mudam a duração; o **ponto azul à direita** cria uma dependência no balão de
-  destino (ligações circulares são recusadas com aviso).
+- **Arrastar** o balão move a entrega. Como a escala é em dias e cada pixel vale menos de meio dia,
+  o cartão acompanha o cursor sem tranco, sem encaixar em mês nenhum; uma etiqueta mostra as datas
+  mudando enquanto se arrasta. Arrastar na vertical muda de trilha.
+- **Ponta esquerda** muda só a data de início; **ponta direita**, só a data de fim. O **ponto azul
+  fora da borda direita** cria uma dependência no balão de destino (ligações circulares são
+  recusadas com aviso).
+- Na gaveta, **Início** e **Fim** são campos de data: mudar o início leva o fim junto (a duração
+  não muda); mudar o fim mexe só na duração.
 - **Reposicionar sucessoras** (ligado por padrão) empurra quem depende da entrega movida, sem nunca
   puxar ninguém para trás — a folga existente é preservada.
 - **Caminho crítico** (cadeia mais longa) em azul mais forte; **linha de hoje** tracejada.
 - **Faixa de carga** soma as pessoas alocadas por mês e fica âmbar/vermelha acima do limite da equipe.
-- **Desfazer/refazer** (Ctrl+Z / Ctrl+Shift+Z), setas movem a entrega selecionada, Shift+setas mudam
-  a duração, Delete exclui.
+- **Desfazer/refazer** (Ctrl+Z / Ctrl+Shift+Z); setas movem a entrega selecionada um dia por vez
+  (com Alt, uma semana), Shift+setas mudam a duração, Delete exclui.
 - **Escala** mês / trimestre / semestre, filtros por situação, unidade e busca.
 - **Exportar JSON**, **Tela cheia** e **Imprimir** (CSS de impressão esconde barra, filtros e gaveta).
 - **Dependências**, **Carga** e **Reposicionar sucessoras** ficam no cabeçalho do cartão, porque

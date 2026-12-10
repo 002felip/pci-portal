@@ -2,39 +2,39 @@
    lss.css: cabeçalho de meses, duas trilhas por linha — Planejado e
    Realizado — e a linha de hoje), aqui com as barras arrastáveis.
    Diferente do Roadmap, o Gantt ocupa a largura disponível (sem rolagem
-   lateral), como no Portal: a largura do mês é medida e vira a escala do
-   arrasto. */
+   lateral), como no Portal: a largura é medida e vira a escala do arrasto.
+   Tudo em dias, como no Roadmap — o mês é só a régua ao fundo. */
 
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { COR_SITUACAO, N_MESES, colunas, hoje, iniciais, periodo } from './util.js';
+import { COR_SITUACAO, MESES_H, N_DIAS, blocos, hojeDia, iniciais, periodo } from './util.js';
 import { useArrasto, comPrevia } from './useArrasto.js';
 import { t, useAmbiente } from './i18n.js';
 
 export default function Gantt({ entregas, trilhas, aplicar, selecionado, onSelecionar, critico, zoom }) {
   const { idioma } = useAmbiente();
   const medidor = useRef(null);
-  const [larguraMes, setLarguraMes] = useState(40);
+  const [pxDia, setPxDia] = useState(1);
 
   useLayoutEffect(() => {
     const el = medidor.current;
     if (!el) return undefined;
-    const medir = () => setLarguraMes(Math.max(6, el.clientWidth / N_MESES));
+    const medir = () => setPxDia(Math.max(0.2, el.clientWidth / N_DIAS));
     medir();
     const obs = new ResizeObserver(medir);
     obs.observe(el);
     return () => obs.disconnect();
   }, []);
 
-  const { previa, iniciar, arrastou } = useArrasto({ larguraMes, trilhaEm: null, aplicar });
+  const { previa, iniciar, arrastou } = useArrasto({ pxDia, trilhaEm: null, aplicar });
   const vista = entregas.map((e) => comPrevia(e, previa));
-  const marcoHoje = hoje();
-  const cols = colunas(zoom, idioma);
+  const hoje = hojeDia();
+  const cols = blocos(zoom, idioma);
 
   const grupos = useMemo(() => trilhas
     .map((tr) => ({ tr, lista: vista.filter((e) => e.trilha === tr.id).sort((a, b) => a.inicio - b.inicio) }))
     .filter((g) => g.lista.length), [vista, trilhas]);
 
-  const pct = useCallback((m) => (m / N_MESES) * 100, []);
+  const pct = useCallback((dias) => (dias / N_DIAS) * 100, []);
 
   return (
     <div className="gt cr-gantt">
@@ -43,9 +43,13 @@ export default function Gantt({ entregas, trilhas, aplicar, selecionado, onSelec
         <div className="gt-proj">{t('cr.roadmap')}</div>
         <div className="gt-site">{t('cr.bu')}</div>
         <div className="gt-coach-cab">{t('cr.responsavel')}</div>
-        <div className="gt-meses" style={{ '--n': cols.length }} ref={medidor}>
+        <div className="gt-meses" ref={medidor}>
           {cols.map((c) => (
-            <span key={c.i} className={c.mostrarAno ? 'ano' : ''}>
+            <span
+              key={c.i}
+              className={c.mostrarAno ? 'ano' : ''}
+              style={{ left: pct(c.inicio) + '%', width: pct(c.dias) + '%' }}
+            >
               {c.texto}
               {c.mostrarAno ? ' ' + String(c.ano).slice(2) : ''}
             </span>
@@ -68,7 +72,7 @@ export default function Gantt({ entregas, trilhas, aplicar, selecionado, onSelec
             const marco = e.dur === 0;
             const largura = Math.max(e.dur, 1);
             const mexendo = previa && previa.id === e.id && previa.modo !== 'elo';
-            const atrasada = e.situacao !== 'concluida' && e.inicio + largura <= marcoHoje.mes;
+            const atrasada = e.situacao !== 'concluida' && e.inicio + largura - 1 < hoje;
             return (
               <div
                 key={e.id}
@@ -93,14 +97,16 @@ export default function Gantt({ entregas, trilhas, aplicar, selecionado, onSelec
                   <small>{e.responsavel.split(' ')[0]}</small>
                 </div>
                 <div className="gt-tempo">
-                  <div className="gt-grade" style={{ '--n': N_MESES }}>
-                    {Array.from({ length: N_MESES }, (_, i) => <span key={i} />)}
+                  <div className="gt-grade">
+                    {MESES_H.map((m) => (
+                      <span key={m.i} style={{ left: pct(m.inicio) + '%' }} />
+                    ))}
                   </div>
                   {marco ? (
                     <div className="gt-trilha real">
                       <span
                         className="cr-gt-marco"
-                        style={{ left: pct(e.inicio + 0.5) + '%' }}
+                        style={{ left: pct(e.inicio) + '%' }}
                         title={e.titulo + ' · ' + periodo(e.inicio, 0, idioma)}
                         onPointerDown={(ev) => iniciar(ev, e, 'mover')}
                       />
@@ -130,8 +136,8 @@ export default function Gantt({ entregas, trilhas, aplicar, selecionado, onSelec
                       </div>
                     </>
                   )}
-                  {marcoHoje.mes >= 0 && marcoHoje.mes < N_MESES && (
-                    <div className="gt-hoje" style={{ left: pct(marcoHoje.mes + marcoHoje.fracao) + '%' }} />
+                  {hoje >= 0 && hoje < N_DIAS && (
+                    <div className="gt-hoje" style={{ left: pct(hoje) + '%' }} />
                   )}
                 </div>
               </div>

@@ -4,7 +4,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { BUS, RESPONSAVEIS } from './dados.js';
-import { N_MESES, SITUACOES, mesCompleto } from './util.js';
+import { N_DIAS, SITUACOES, deISO, diaFim, limitar, paraISO } from './util.js';
 import { t, useAmbiente } from './i18n.js';
 
 export default function Gaveta({ entrega, entregas, trilhas, aplicar, aoFechar }) {
@@ -106,25 +106,42 @@ export default function Gaveta({ entrega, entregas, trilhas, aplicar, aoFechar }
         <div className="cr-dupla">
           <label className="cr-campo">
             <span>{t('cr.inicio')}</span>
-            <select value={form.inicio} onChange={(ev) => mudar('inicio', Number(ev.target.value), true)}>
-              {Array.from({ length: N_MESES }, (_, i) => (
-                <option key={i} value={i}>{mesCompleto(i, idioma)}</option>
-              ))}
-            </select>
+            <input
+              type="date"
+              value={paraISO(form.inicio)}
+              min={paraISO(0)}
+              max={paraISO(N_DIAS - 1)}
+              onChange={(ev) => {
+                if (!ev.target.value) return;
+                // Mover o início leva o fim junto: a duração não muda.
+                const novoInicio = limitar(deISO(ev.target.value), 0, N_DIAS - Math.max(form.dur, 1));
+                setForm((f) => ({ ...f, inicio: novoInicio }));
+                gravar({ inicio: novoInicio });
+              }}
+            />
           </label>
           <label className="cr-campo">
-            <span>{t('cr.duracao')}</span>
+            <span>{t('cr.fim')}</span>
             <input
-              type="number"
-              min="1"
-              max={N_MESES}
+              type="date"
               disabled={form.marco}
-              value={form.marco ? 0 : form.dur}
-              onChange={(ev) => mudar('dur', Number(ev.target.value))}
-              onBlur={() => gravar()}
+              value={form.marco ? paraISO(form.inicio) : paraISO(diaFim(form.inicio, form.dur))}
+              min={paraISO(form.inicio)}
+              max={paraISO(N_DIAS - 1)}
+              onChange={(ev) => {
+                if (!ev.target.value) return;
+                // Mudar só o fim muda só a duração — o início fica onde está.
+                const fim = limitar(deISO(ev.target.value), form.inicio, N_DIAS - 1);
+                const dur = fim - form.inicio + 1;
+                setForm((f) => ({ ...f, dur }));
+                gravar({ dur });
+              }}
             />
           </label>
         </div>
+        <p className="cr-vazio-txt">
+          {form.marco ? t('cr.marco') : Math.max(form.dur, 1) + ' ' + t('cr.dias')}
+        </p>
 
         <label className="cr-marca">
           <input

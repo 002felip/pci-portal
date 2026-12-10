@@ -20,10 +20,8 @@ body { background: var(--page); }
   height: calc(100vh - var(--barra-alt)); min-height: 0;
   padding: .9rem clamp(.8rem, 2.4vw, 1.8rem) .9rem; max-width: min(100vw, 2560px); margin: 0 auto; }
 
-/* ── Título e ações ─────────────────────────────────────────────────── */
-.cr-topo { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem 1.6rem; flex-wrap: wrap; }
-.cr-titulo { font-size: clamp(1.5rem, 1.1rem + 1vw, 2rem); font-weight: 600; letter-spacing: -.02em; color: var(--accent); margin: 0; }
-.cr-sub { margin: .25rem 0 0; font-size: .78rem; color: var(--d-ink-soft); }
+/* ── Ações (o título fica na barra superior do Portal) ─────────────── */
+.cr-topo { display: flex; justify-content: flex-end; flex: none; }
 .cr-acoes { display: flex; gap: .4rem; flex-wrap: wrap; }
 
 .cr-btn { display: inline-flex; align-items: center; gap: .35rem; min-height: 34px; padding: .45rem .85rem; border-radius: .6rem;
@@ -37,15 +35,6 @@ body { background: var(--page); }
 .cr-btn.primario:hover { background: var(--primario-hover); border-color: var(--primario-hover); }
 .cr-btn.perigo { color: var(--erro); border-color: var(--erro); background: var(--erro-bg); }
 .cr-btn.so-icone { padding: .45rem .6rem; font-size: 1rem; line-height: 1; }
-
-/* ── Indicadores ────────────────────────────────────────────────────── */
-.cr-tiles { flex: none; }
-.cr-tile { min-height: 84px; padding: .7rem .95rem; gap: .15rem; }
-.cr-tile-rotulo { font-size: .68rem; text-transform: uppercase; letter-spacing: .05em; color: var(--d-ink-soft); }
-.cr-tile-valor { font-size: 1.6rem; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-.cr-tile-detalhe { font-size: .7rem; color: var(--d-ink-soft); }
-.cr-tile.tom-ok .cr-tile-valor { color: var(--ok); }
-.cr-tile.tom-risco .cr-tile-valor { color: var(--alerta); }
 
 /* ── Barra de filtros ───────────────────────────────────────────────── */
 .cr-barra { flex: none; }
@@ -108,9 +97,11 @@ body { background: var(--page); }
 .cr-trilha-cont { margin-left: auto; min-width: 22px; text-align: center; padding: 1px 6px; border-radius: 999px;
   background: var(--d-track); color: var(--d-ink-soft); font: 600 .62rem 'Poppins', sans-serif; }
 .cr-trilha-tempo { position: relative; }
-.cr-grade { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); pointer-events: none; }
-.cr-grade span { border-left: 1px solid var(--d-line-soft); }
-.cr-grade span.ano { border-left: 1px solid var(--d-stroke); }
+/* Régua de meses ao fundo: linhas posicionadas pelo dia em que cada mês
+   começa — os meses têm larguras diferentes e não travam nada. */
+.cr-grade { position: absolute; inset: 0; pointer-events: none; }
+.cr-grade span { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--d-line-soft); }
+.cr-grade span.ano { border-left-color: var(--d-stroke); }
 
 /* ── Balão de entrega ───────────────────────────────────────────────── */
 .cr-balao { position: absolute; display: flex; align-items: stretch; border-radius: .6rem; cursor: grab;
@@ -153,8 +144,10 @@ body { background: var(--page); }
 .cr-punho { position: absolute; top: 0; bottom: 0; width: 9px; cursor: ew-resize; z-index: 3; touch-action: none; }
 .cr-punho.esq { left: 0; } .cr-punho.dir { right: 0; }
 .cr-punho::before { content: ''; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
-  width: 2px; height: 14px; border-radius: 2px; background: var(--d-stroke); opacity: 0; transition: opacity .15s; }
-.cr-balao:hover .cr-punho::before { opacity: 1; }
+  width: 3px; height: 16px; border-radius: 2px; background: var(--c); opacity: 0; transition: opacity .15s; }
+.cr-balao:hover .cr-punho::before, .cr-balao.sel .cr-punho::before { opacity: .85; }
+.cr-punho:hover { background: var(--d-sel); border-radius: .5rem; }
+.cr-punho:hover::before { opacity: 1; }
 
 .cr-elo-punho { position: absolute; right: -16px; top: 50%; transform: translateY(-50%); width: 12px; height: 12px; border-radius: 50%;
   background: var(--d-solid); border: 2px solid var(--vbm-blue); cursor: crosshair; opacity: 0; transition: opacity .15s; z-index: 4; touch-action: none; }
@@ -174,10 +167,9 @@ body { background: var(--page); }
 .cr-tela.gesto .cr-balao:not(.mexendo) { pointer-events: none; opacity: .5; filter: none; }
 .cr-tela.gesto-elo .cr-balao:not(.mexendo) { opacity: .8; filter: none; }
 .cr-tela.gesto .cr-balao.mexendo, .cr-tela.gesto-elo .cr-balao.mexendo { opacity: 1; }
-.cr-fantasma { position: absolute; z-index: 5; border: 1.5px dashed var(--vbm-blue); border-radius: .6rem;
-  background: var(--d-sel); display: flex; align-items: center; justify-content: center; pointer-events: none; }
-.cr-fantasma span { font: 600 .6rem 'Poppins', sans-serif; color: var(--vbm-blue-dark); white-space: nowrap; }
-:root[data-theme="dark"] .cr-fantasma span { color: var(--vbm-blue-light); }
+/* Datas vivas enquanto se arrasta: o usuário vê o prazo mudar dia a dia. */
+.cr-datas { position: absolute; left: 0; top: -21px; z-index: 5; white-space: nowrap; padding: 2px 7px; border-radius: .45rem;
+  background: var(--log-bg); color: #fff; font: 600 .62rem 'Poppins', sans-serif; pointer-events: none; }
 
 /* foco na cadeia (passar o mouse acende antecessoras e sucessoras) */
 .cr-tela.tem-foco .cr-balao.apagado { opacity: .3; filter: saturate(.4); }
@@ -234,6 +226,11 @@ body { background: var(--page); }
 .cr-gantt .gt-trilha.plan { top: 19px; }
 .cr-gantt .gt-trilha.real .gt-seg { top: 1px; height: 9px; }
 .cr-gantt .gt-coach { display: flex; align-items: center; gap: .35rem; }
+.cr-gantt .gt-meses, .cr-gantt .gt-grade { display: block; position: relative; }
+.cr-gantt .gt-meses span { position: absolute; top: 0; bottom: 0; display: flex; align-items: flex-end; justify-content: center;
+  border-left: 1px solid var(--d-line-soft); }
+.cr-gantt .gt-grade { position: absolute; inset: 0; }
+.cr-gantt .gt-grade span { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--d-line-soft); }
 .cr-gantt .gt-cab { padding: .35rem 0 .5rem; }
 .cr-gt-linha { cursor: pointer; }
 .cr-gt-linha.sel { background: var(--d-sel); }
@@ -308,18 +305,8 @@ body { background: var(--page); }
 @media (min-width: 721px) and (max-width: 1440px), (min-width: 721px) and (max-height: 820px) {
   :root { --barra-alt: 56px; }
   .cr-pagina { padding-top: .7rem; gap: .55rem; }
-  .cr-titulo { font-size: 1.35rem; }
-  .cr-sub, .cr-tile-detalhe, .cr-card .dsc-card-sub { display: none; }
-  .cr-tile { min-height: 56px; padding: .45rem .75rem; }
-  .cr-tile-valor { font-size: 1.2rem; }
-  .cr-tile-rotulo { font-size: .62rem; }
+  .cr-card .dsc-card-sub { display: none; }
   .cr-card { padding: .6rem .8rem .6rem; gap: .3rem; }
-}
-/* Tela muito baixa (notebook a 150 %, ~600 px úteis): os indicadores saem de
-   cena para o cronograma ficar com a altura que resta. */
-@media (min-width: 721px) and (max-height: 690px) {
-  .cr-tiles { display: none; }
-  .cr-topo { gap: .4rem 1rem; }
 }
 @media (max-width: 720px) {
   .cr-pagina { display: block; height: auto; overflow: visible; padding: .9rem .8rem 2rem; }
@@ -328,7 +315,6 @@ body { background: var(--page); }
      mais que a tela, então a coluna da unidade sai e as outras encolhem. */
   .cr-gantt { --col-proj: minmax(104px, 2fr); --col-site: 0px; --col-coach: 52px; font-size: .66rem; }
   .cr-gantt .gt-site, .cr-gantt .gt-coach small, .cr-gantt .gt-cab .gt-site { display: none; }
-  .cr-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .cr-acoes .cr-btn { font-size: .7rem; }
   .cr-gaveta { width: 100vw; top: auto; height: 76vh; border-left: 0; border-top: 1px solid var(--d-line); }
   .cr-pagina.com-gaveta { padding-right: .8rem; }

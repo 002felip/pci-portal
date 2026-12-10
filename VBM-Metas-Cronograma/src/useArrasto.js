@@ -1,19 +1,19 @@
 /* Arrasto das entregas: mover, mudar a duração pelas pontas e ligar uma
    entrega na outra. Regras de interação aprendidas no mockup anterior:
 
-   1. o cartão acompanha o cursor em PIXEL (sem pular de mês em mês) e quem
-      encaixa no mês é o fantasma desenhado atrás;
+   1. a escala é em DIAS, então o cartão acompanha o cursor sem tranco: cada
+      pixel vale menos de meio dia e a entrega não se encaixa em mês nenhum;
    2. enquanto se arrasta, nenhum outro cartão reage ao mouse;
    3. a tela só é redesenhada uma vez por quadro (requestAnimationFrame);
    4. um arrasto nunca vira clique (o clique só abre a gaveta se não houve
       movimento).  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { N_MESES, limitar } from './util.js';
+import { N_DIAS, limitar } from './util.js';
 
 const LIMIAR = 3; // px para distinguir clique de arrasto
 
-export function useArrasto({ larguraMes, trilhaEm, aplicar }) {
+export function useArrasto({ pxDia, trilhaEm, aplicar }) {
   const [previa, setPrevia] = useState(null);
   const gesto = useRef(null);
   const quadro = useRef(0);
@@ -68,7 +68,7 @@ export function useArrasto({ larguraMes, trilhaEm, aplicar }) {
       const dx = ev.clientX - g.x0;
       const dy = ev.clientY - g.y0;
       if (Math.abs(dx) > LIMIAR || Math.abs(dy) > LIMIAR) arrastou.current = true;
-      const passos = Math.round(dx / larguraMes);
+      const passos = Math.round(dx / pxDia);
       const a = g.atual;
       a.px = dx;
       a.py = dy;
@@ -77,12 +77,12 @@ export function useArrasto({ larguraMes, trilhaEm, aplicar }) {
 
       if (g.modo === 'mover') {
         const janela = Math.max(g.dur0, 1);
-        a.inicio = limitar(g.inicio0 + passos, 0, N_MESES - janela);
+        a.inicio = limitar(g.inicio0 + passos, 0, N_DIAS - janela);
         a.dur = g.dur0;
         a.trilha = (trilhaEm && trilhaEm(ev.clientY)) || g.trilha0;
       } else if (g.modo === 'dir') {
         a.inicio = g.inicio0;
-        a.dur = g.marco ? 0 : limitar(g.dur0 + passos, 1, N_MESES - g.inicio0);
+        a.dur = g.marco ? 0 : limitar(g.dur0 + passos, 1, N_DIAS - g.inicio0);
       } else if (g.modo === 'esq') {
         const fim = g.inicio0 + Math.max(g.dur0, 1);
         a.inicio = limitar(g.inicio0 + passos, 0, fim - 1);
@@ -137,7 +137,7 @@ export function useArrasto({ larguraMes, trilhaEm, aplicar }) {
       document.body.classList.remove('cr-arrastando');
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [!!previa, larguraMes, trilhaEm, aplicar, agendar]);
+  }, [!!previa, pxDia, trilhaEm, aplicar, agendar]);
 
   return { previa, iniciar, arrastou };
 }

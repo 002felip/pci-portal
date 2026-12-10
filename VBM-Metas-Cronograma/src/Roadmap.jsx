@@ -1,17 +1,23 @@
 /* Roadmap — balões de entrega por trilha, com arrasto, ligações e carga.
 
-   O cronograma CABE NA TELA: o quadro é medido e a escala sai dele — a
-   largura do mês é (largura do quadro - coluna das trilhas) / 24 e a altura
-   da faixa é o que sobra dividido pelo número de faixas. Assim não há
-   rolagem lateral nem vertical no caso normal; se as entregas se empilharem
-   demais, a faixa para de encolher (32 px) e aí sim o quadro rola.
+   ESCALA EM DIAS. O mês é régua, não grade: uma entrega pode começar no dia 14
+   e terminar no dia 2 do mês seguinte. Como cada pixel vale menos de meio dia,
+   o cartão acompanha o cursor sem tranco — não há encaixe nem fantasma.
 
-   A geometria continua calculada, não medida: cada trilha tem altura conhecida
-   a partir das suas faixas, então o SVG das dependências cai no lugar certo
-   sem ler o DOM. */
+   O cronograma CABE NA TELA: o quadro é medido e a escala sai dele — o pixel
+   por dia é (largura do quadro − coluna das trilhas) / 730 e a altura da faixa
+   é o que sobra dividido pelo número de faixas. Se as entregas se empilharem
+   demais, a faixa para de encolher e aí sim o quadro rola.
+
+   A geometria é calculada, não medida: cada trilha tem altura conhecida a
+   partir das suas faixas, então o SVG das dependências cai no lugar certo sem
+   ler o DOM. */
 
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { COR_SITUACAO, N_MESES, colunas, faixas, hoje, iniciais, limitar, mesCompleto, periodo, rotuloMes, anoDoMes } from './util.js';
+import {
+  COR_SITUACAO, MESES_H, N_DIAS, blocos, diaFim, faixas, hojeDia, iniciais,
+  limitar, mesCompleto, periodo, rotuloMes,
+} from './util.js';
 import { cadeiaDe, cargaPorMes, LOTACAO } from './estado.js';
 import { useArrasto, comPrevia } from './useArrasto.js';
 import { t, useAmbiente } from './i18n.js';
@@ -23,11 +29,12 @@ const GAP = 7;
 const ALT_CARGA = 50;
 const FAIXA_MIN = 30;
 const FAIXA_MAX = 72;
-const MES_MIN = 26;
-// Sobra à direita para o que passa da borda do último mês: o ponto de ligação
+// Sobra à direita para o que passa da borda do último dia: o ponto de ligação
 // do balão e o rótulo de um marco no fim do horizonte.
 const RESERVA = 18;
-
+const LARG_MIN = 34; // largura mínima do balão, para continuar clicável
+const RESPIRO = 6; // px entre dois balões da mesma faixa
+const ROTULO_MARCO = 170; // px que o texto do marco ocupa à direita do losango
 
 const ICONE = {
   planejada: 'M4 8h8',
@@ -74,10 +81,11 @@ function Elos({ entregas, posicao, largura, altura, previa, critico, mostrar, id
         const curva = Math.max(18, Math.min(60, Math.abs(x2 - x1) / 2 + 10));
         saida.push({
           id: d + '>' + e.id,
-          de: d,
-          para: e.id,
           critica: critico.has(d) && critico.has(e.id),
-          tensa: x2 < x1 - 2,
+          // Ligação "tensa" é a que começa antes de a antecessora terminar —
+          // isso se mede em DIAS, não em pixels: o losango do marco é desenhado
+          // centrado na data e enganaria a conta.
+          tensa: e.inicio < p.inicio + Math.max(p.dur, 0),
           d: `M${x1} ${y1} C ${x1 + curva} ${y1}, ${x2 - curva} ${y2}, ${x2} ${y2}`,
           titulo: p.titulo + ' → ' + e.titulo,
           seta: [x2, y2],
@@ -136,9 +144,11 @@ export default function Roadmap({
     return () => obs.disconnect();
   }, []);
 
-  const larguraMes = Math.max(MES_MIN, (caixa.w - LADO - RESERVA) / N_MESES);
+  const pxDia = Math.max(0.6, (caixa.w - LADO - RESERVA) / N_DIAS);
+  const larguraTempo = N_DIAS * pxDia;
 
-  const trilhaEm = useCallback((clientY) => {
+  // Qual trilha está sob o cursor (arrastar na vertical muda de trilha).
+  const trilhaSob = useCallback((clientY) => {
     const mapa = trilhasRef.current;
     const achou = Object.keys(mapa).find((id) => {
       const el = mapa[id];
@@ -149,23 +159,25 @@ export default function Roadmap({
     return achou || null;
   }, []);
 
-  const { previa, iniciar, arrastou } = useArrasto({ larguraMes, trilhaEm, aplicar });
+  const { previa, iniciar, arrastou } = useArrasto({ pxDia, trilhaEm: trilhaSob, aplicar });
   const vista = entregas.map((e) => comPrevia(e, previa));
 
-  // Faixas de cada trilha (quem fica em que linha dentro da trilha).
-  const porTrilha = useMemo(() => trilhas.map((tr) => {
-    const lista = vista.filter((e) => e.trilha === tr.id);
-    const { faixaDe, total } = faixas(lista);
-    return { tr, lista, faixaDe, total };
-  }), [vista, trilhas]);
+  // Faixas de cada trilha (quem fica em que linha dentro da trilha). O respiro
+  // entre balões e o rótulo dos marcos são em pixels, convertidos para dias.
+  const porTrilha = useMemo(() => {
+    const medidas = { gap: RESPIRO / pxDia, marco: ROTULO_MARCO / pxDia };
+    return trilhas.map((tr) => {
+      const itens = vista.filter((e) => e.trilha === tr.id);
+      const { faixaDe, total } = faixas(itens, medidas);
+      return { tr, lista: itens, faixaDe, total };
+    });
+  }, [vista, trilhas, pxDia]);
 
   // Altura da faixa: o que sobra do quadro dividido pelas faixas de todas as
   // trilhas, dentro de um piso e um teto para não ficar nem apertado nem oco.
   const faixaAlt = useMemo(() => {
     const nTrilhas = Math.max(porTrilha.length, 1);
     const totalFaixas = Math.max(porTrilha.reduce((soma, x) => soma + x.total, 0), 1);
-    // Altura do corpo = nTrilhas*2*PAD + totalFaixas*faixaAlt + (totalFaixas-nTrilhas)*GAP.
-    // Invertendo essa conta chega-se à faixa que preenche o quadro exatamente.
     const livre = caixa.h - CAB - (mostrarCarga ? ALT_CARGA : 0)
       - (totalFaixas - nTrilhas) * GAP - nTrilhas * PAD * 2;
     return limitar(Math.floor(livre / totalFaixas), FAIXA_MIN, FAIXA_MAX);
@@ -191,30 +203,26 @@ export default function Roadmap({
     const marco = e.dur === 0;
     const yl = PAD + f * (faixaAlt + GAP);
     return {
-      x: e.inicio * larguraMes + (marco ? larguraMes / 2 - 15 : 3),
+      x: e.inicio * pxDia + (marco ? -15 : 0),
       y: tr.topo + yl,
       yl,
-      w: marco ? 30 : Math.max(44, Math.max(e.dur, 1) * larguraMes - 6),
+      w: marco ? 30 : Math.max(LARG_MIN, Math.max(e.dur, 1) * pxDia - RESPIRO),
       h: faixaAlt,
     };
-  }, [plano, larguraMes, faixaAlt]);
+  }, [plano, pxDia, faixaAlt]);
 
   // Começou um gesto: apaga o foco de hover, senão o balão arrastado ficaria
   // esmaecido junto com os outros.
   useLayoutEffect(() => { if (previa) setFoco(null); }, [!!previa]);
 
-  const cadeia = useMemo(
-    () => (foco ? cadeiaDe(vista, foco) : null),
-    [foco, vista],
-  );
+  const cadeia = useMemo(() => (foco ? cadeiaDe(vista, foco) : null), [foco, vista]);
 
   // Quem decide a densidade do balão é a ALTURA da faixa: abaixo de 46 px não
   // cabem duas linhas, então título, situação e prazo vão todos na mesma linha.
   const compacto = faixaAlt < 46;
-  const cols = colunas(zoom, idioma);
+  const cols = blocos(zoom, idioma);
   const carga = useMemo(() => cargaPorMes(vista), [vista]);
-  const marcoHoje = hoje();
-  const larguraTempo = N_MESES * larguraMes;
+  const hoje = hojeDia();
 
   return (
     <div className="cr-quadro" ref={rolo}>
@@ -222,9 +230,9 @@ export default function Roadmap({
         className={'cr-tela'
           + (previa ? (previa.modo === 'elo' ? ' gesto-elo' : ' gesto') : '')
           + (cadeia ? ' tem-foco' : '')}
-        style={{ '--larg': larguraMes + 'px', '--lado': LADO + 'px', width: '100%' }}
+        style={{ '--lado': LADO + 'px', width: '100%' }}
       >
-        {/* cabeçalho de meses */}
+        {/* cabeçalho: meses, trimestres ou semestres */}
         <div className="cr-cab" style={{ height: CAB + 'px' }}>
           <div className="cr-cab-lado">
             <span>{t('cr.trilha')}</span>
@@ -234,7 +242,7 @@ export default function Roadmap({
               <div
                 key={c.i}
                 className={'cr-cab-col' + (c.mostrarAno ? ' ano' : '')}
-                style={{ left: c.i * larguraMes + 'px', width: c.passo * larguraMes + 'px' }}
+                style={{ left: c.inicio * pxDia + 'px', width: c.dias * pxDia + 'px' }}
               >
                 <b>{c.texto}</b>
                 {c.mostrarAno && <i>{c.ano}</i>}
@@ -261,9 +269,14 @@ export default function Roadmap({
                   <span className="cr-trilha-cont">{info.lista.length}</span>
                 </div>
                 <div className="cr-trilha-tempo">
-                  <div className="cr-grade" style={{ '--n': N_MESES }}>
-                    {Array.from({ length: N_MESES }, (_, i) => (
-                      <span key={i} className={anoDoMes(i) !== anoDoMes(i - 1) && i > 0 ? 'ano' : ''} />
+                  {/* régua de meses ao fundo — guia visual, não trava nada */}
+                  <div className="cr-grade">
+                    {MESES_H.map((m) => (
+                      <span
+                        key={m.i}
+                        className={m.mes === 0 ? 'ano' : ''}
+                        style={{ left: m.inicio * pxDia + 'px' }}
+                      />
                     ))}
                   </div>
                   {info.lista.map((e) => {
@@ -271,7 +284,7 @@ export default function Roadmap({
                     const mexendo = previa && previa.id === e.id && previa.modo !== 'elo';
                     const apagado = cadeia && !cadeia.has(e.id);
                     const marco = e.dur === 0;
-                    const atrasada = e.situacao !== 'concluida' && e.inicio + Math.max(e.dur, 1) <= marcoHoje.mes;
+                    const atrasada = e.situacao !== 'concluida' && diaFim(e.inicio, e.dur) < hoje;
                     const estilo = {
                       left: p.x + 'px',
                       top: p.yl + 'px',
@@ -281,7 +294,9 @@ export default function Roadmap({
                       '--ct': tr.cor,
                     };
                     if (mexendo) {
-                      estilo.transform = `translate(${previa.px}px, ${previa.py}px)`;
+                      // Horizontal já vem do `left` em dias (menos de meio dia por
+                      // pixel): nada de translateX, senão o cartão descolaria.
+                      estilo.transform = `translateY(${previa.py}px)`;
                     }
                     return (
                       <div
@@ -312,6 +327,9 @@ export default function Roadmap({
                         onMouseEnter={() => { if (!previa) setFoco(e.id); }}
                         onMouseLeave={() => { if (!previa) setFoco(null); }}
                       >
+                        {mexendo && (
+                          <span className="cr-datas">{periodo(e.inicio, e.dur, idioma)}</span>
+                        )}
                         {marco ? (
                           <>
                             <span className="cr-diamante" aria-hidden="true" />
@@ -321,30 +339,25 @@ export default function Roadmap({
                           <>
                             <span
                               className="cr-punho esq"
+                              title={t('cr.mudarInicio')}
                               onPointerDown={(ev) => iniciar(ev, e, 'esq')}
-                              aria-hidden="true"
                             />
                             <div className="cr-balao-corpo">
                               <div className="cr-balao-topo">
                                 <span className="cr-balao-titulo">{e.titulo}</span>
                                 {compacto ? (
-                                  <>
-                                    <Situacao s={e.situacao} compacto />
-                                    <span className="cr-balao-prazo">
-                                      {Math.max(e.dur, 1)}
-                                      {t('cr.mesesAbrev')}
-                                    </span>
-                                  </>
+                                  <Situacao s={e.situacao} compacto />
                                 ) : (
                                   <span className="cr-avatar" title={e.responsavel}>{iniciais(e.responsavel)}</span>
                                 )}
                               </div>
                               {!compacto && (
                                 <div className="cr-balao-pe">
-                                  <Situacao s={e.situacao} compacto={p.w < 170} />
+                                  <Situacao s={e.situacao} compacto={p.w < 190} />
                                   <span className="cr-balao-prazo">
-                                    {Math.max(e.dur, 1)}
-                                    {t('cr.mesesAbrev')}
+                                    {p.w < 120
+                                      ? Math.max(e.dur, 1) + 'd'
+                                      : periodo(e.inicio, e.dur, idioma)}
                                   </span>
                                 </div>
                               )}
@@ -354,8 +367,8 @@ export default function Roadmap({
                             </div>
                             <span
                               className="cr-punho dir"
+                              title={t('cr.mudarFim')}
                               onPointerDown={(ev) => iniciar(ev, e, 'dir')}
-                              aria-hidden="true"
                             />
                             <span
                               className="cr-elo-punho"
@@ -368,20 +381,6 @@ export default function Roadmap({
                       </div>
                     );
                   })}
-                  {/* fantasma: onde a entrega vai encaixar */}
-                  {previa && previa.modo !== 'elo' && previa.trilha === tr.id && (() => {
-                    const alvo = vista.find((e) => e.id === previa.id);
-                    if (!alvo) return null;
-                    const p = posicao(alvo);
-                    return (
-                      <div
-                        className="cr-fantasma"
-                        style={{ left: p.x + 'px', top: p.yl + 'px', width: p.w + 'px', height: p.h + 'px' }}
-                      >
-                        <span>{periodo(previa.inicio, previa.dur, idioma)}</span>
-                      </div>
-                    );
-                  })()}
                 </div>
               </div>
             );
@@ -411,11 +410,11 @@ export default function Roadmap({
         ))}
 
         {/* linha de hoje */}
-        {marcoHoje.mes >= 0 && marcoHoje.mes < N_MESES && (
+        {hoje >= 0 && hoje < N_DIAS && (
           <div
             className="cr-hoje"
             style={{
-              left: LADO + (marcoHoje.mes + marcoHoje.fracao) * larguraMes + 'px',
+              left: LADO + hoje * pxDia + 'px',
               top: CAB - 8 + 'px',
               height: plano.altura + 8 + (mostrarCarga ? ALT_CARGA : 0) + 'px',
             }}
@@ -424,7 +423,7 @@ export default function Roadmap({
           </div>
         )}
 
-        {/* faixa de carga */}
+        {/* faixa de carga, mês a mês */}
         {mostrarCarga && (
           <div className="cr-carga" style={{ height: ALT_CARGA + 'px' }}>
             <div className="cr-carga-lado">
@@ -437,18 +436,20 @@ export default function Roadmap({
             </div>
             <div className="cr-carga-tempo">
               {carga.map((v, i) => {
+                const m = MESES_H[i];
                 const taxa = LOTACAO ? v / LOTACAO : 0;
                 const nivel = taxa > 1 ? 'alta' : taxa > 0.8 ? 'cheia' : v ? 'ok' : 'vazia';
+                const larg = m.dias * pxDia;
                 return (
                   <div
                     key={i}
                     className={'cr-carga-col ' + nivel}
-                    style={{ left: i * larguraMes + 'px', width: larguraMes + 'px' }}
+                    style={{ left: m.inicio * pxDia + 'px', width: larg + 'px' }}
                     title={mesCompleto(i, idioma) + ': ' + v + ' ' + t('cr.pessoas')}
                   >
                     <span className="cr-carga-barra" style={{ height: Math.min(100, taxa * 100) + '%' }} />
-                    {larguraMes >= 60 && <b>{v || ''}</b>}
-                    {larguraMes >= 60 && <i>{rotuloMes(i, idioma)}</i>}
+                    {larg >= 60 && <b>{v || ''}</b>}
+                    {larg >= 60 && <i>{rotuloMes(i, idioma)}</i>}
                   </div>
                 );
               })}
