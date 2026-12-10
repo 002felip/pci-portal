@@ -1,19 +1,33 @@
 /* Roadmap — balões de entrega por trilha, com arrasto, ligações e carga.
-   A geometria é calculada (não medida): cada trilha tem altura conhecida a
-   partir das faixas das suas entregas, então o SVG das dependências cai no
-   lugar certo sem ler o DOM. */
+
+   O cronograma CABE NA TELA: o quadro é medido e a escala sai dele — a
+   largura do mês é (largura do quadro - coluna das trilhas) / 24 e a altura
+   da faixa é o que sobra dividido pelo número de faixas. Assim não há
+   rolagem lateral nem vertical no caso normal; se as entregas se empilharem
+   demais, a faixa para de encolher (32 px) e aí sim o quadro rola.
+
+   A geometria continua calculada, não medida: cada trilha tem altura conhecida
+   a partir das suas faixas, então o SVG das dependências cai no lugar certo
+   sem ler o DOM. */
 
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { COR_SITUACAO, N_MESES, colunas, faixas, hoje, iniciais, mesCompleto, periodo, rotuloMes, anoDoMes } from './util.js';
+import { COR_SITUACAO, N_MESES, colunas, faixas, hoje, iniciais, limitar, mesCompleto, periodo, rotuloMes, anoDoMes } from './util.js';
 import { cadeiaDe, cargaPorMes, LOTACAO } from './estado.js';
 import { useArrasto, comPrevia } from './useArrasto.js';
 import { t, useAmbiente } from './i18n.js';
 
 const LADO = 210;
 const CAB = 46;
-const PAD = 12;
-const GAP = 8;
-const ALT_CARGA = 54;
+const PAD = 8;
+const GAP = 7;
+const ALT_CARGA = 50;
+const FAIXA_MIN = 30;
+const FAIXA_MAX = 72;
+const MES_MIN = 26;
+// Sobra à direita para o que passa da borda do último mês: o ponto de ligação
+// do balão e o rótulo de um marco no fim do horizonte.
+const RESERVA = 18;
+
 
 const ICONE = {
   planejada: 'M4 8h8',
@@ -101,14 +115,28 @@ function Elos({ entregas, posicao, largura, altura, previa, critico, mostrar, id
 }
 
 export default function Roadmap({
-  entregas, trilhas, larguraMes, compacto, aplicar, selecionado, onSelecionar,
+  entregas, trilhas, aplicar, selecionado, onSelecionar,
   mostrarDeps, mostrarCarga, critico, zoom,
 }) {
   const { idioma } = useAmbiente();
-  const faixaAlt = compacto ? 34 : 58;
   const trilhasRef = useRef({});
   const rolo = useRef(null);
   const [foco, setFoco] = useState(null);
+  const [caixa, setCaixa] = useState({ w: 1200, h: 460 });
+
+  // O quadro manda na escala: mudou de tamanho (janela, tela cheia, gaveta
+  // aberta), o cronograma se refaz para continuar cabendo.
+  useLayoutEffect(() => {
+    const el = rolo.current;
+    if (!el) return undefined;
+    const medir = () => setCaixa({ w: el.clientWidth, h: el.clientHeight });
+    medir();
+    const obs = new ResizeObserver(medir);
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
+
+  const larguraMes = Math.max(MES_MIN, (caixa.w - LADO - RESERVA) / N_MESES);
 
   const trilhaEm = useCallback((clientY) => {
     const mapa = trilhasRef.current;
@@ -124,19 +152,36 @@ export default function Roadmap({
   const { previa, iniciar, arrastou } = useArrasto({ larguraMes, trilhaEm, aplicar });
   const vista = entregas.map((e) => comPrevia(e, previa));
 
-  // Geometria: faixas por trilha e topo acumulado.
+  // Faixas de cada trilha (quem fica em que linha dentro da trilha).
+  const porTrilha = useMemo(() => trilhas.map((tr) => {
+    const lista = vista.filter((e) => e.trilha === tr.id);
+    const { faixaDe, total } = faixas(lista);
+    return { tr, lista, faixaDe, total };
+  }), [vista, trilhas]);
+
+  // Altura da faixa: o que sobra do quadro dividido pelas faixas de todas as
+  // trilhas, dentro de um piso e um teto para não ficar nem apertado nem oco.
+  const faixaAlt = useMemo(() => {
+    const nTrilhas = Math.max(porTrilha.length, 1);
+    const totalFaixas = Math.max(porTrilha.reduce((soma, x) => soma + x.total, 0), 1);
+    // Altura do corpo = nTrilhas*2*PAD + totalFaixas*faixaAlt + (totalFaixas-nTrilhas)*GAP.
+    // Invertendo essa conta chega-se à faixa que preenche o quadro exatamente.
+    const livre = caixa.h - CAB - (mostrarCarga ? ALT_CARGA : 0)
+      - (totalFaixas - nTrilhas) * GAP - nTrilhas * PAD * 2;
+    return limitar(Math.floor(livre / totalFaixas), FAIXA_MIN, FAIXA_MAX);
+  }, [porTrilha, caixa.h, mostrarCarga]);
+
+  // Geometria: topo acumulado de cada trilha.
   const plano = useMemo(() => {
     let topo = 0;
     const mapa = {};
-    trilhas.forEach((tr) => {
-      const lista = vista.filter((e) => e.trilha === tr.id);
-      const { faixaDe, total } = faixas(lista);
+    porTrilha.forEach(({ tr, lista, faixaDe, total }) => {
       const altura = PAD * 2 + total * faixaAlt + Math.max(0, total - 1) * GAP;
       mapa[tr.id] = { topo, altura, faixaDe, total, lista };
       topo += altura;
     });
     return { mapa, altura: topo };
-  }, [vista, trilhas, faixaAlt]);
+  }, [porTrilha, faixaAlt]);
 
   const posicao = useCallback((e) => {
     if (!e || !e.id) return null;
@@ -163,17 +208,13 @@ export default function Roadmap({
     [foco, vista],
   );
 
+  // Quem decide a densidade do balão é a ALTURA da faixa: abaixo de 46 px não
+  // cabem duas linhas, então título, situação e prazo vão todos na mesma linha.
+  const compacto = faixaAlt < 46;
   const cols = colunas(zoom, idioma);
   const carga = useMemo(() => cargaPorMes(vista), [vista]);
   const marcoHoje = hoje();
   const larguraTempo = N_MESES * larguraMes;
-
-  // Centraliza o mês corrente na primeira pintura.
-  useLayoutEffect(() => {
-    if (!rolo.current) return;
-    rolo.current.scrollLeft = Math.max(0, marcoHoje.mes * larguraMes - rolo.current.clientWidth / 2 + LADO / 2);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [larguraMes]);
 
   return (
     <div className="cr-quadro" ref={rolo}>
@@ -181,7 +222,7 @@ export default function Roadmap({
         className={'cr-tela'
           + (previa ? (previa.modo === 'elo' ? ' gesto-elo' : ' gesto') : '')
           + (cadeia ? ' tem-foco' : '')}
-        style={{ '--larg': larguraMes + 'px', '--lado': LADO + 'px', width: LADO + larguraTempo + 'px' }}
+        style={{ '--larg': larguraMes + 'px', '--lado': LADO + 'px', width: '100%' }}
       >
         {/* cabeçalho de meses */}
         <div className="cr-cab" style={{ height: CAB + 'px' }}>
@@ -286,7 +327,15 @@ export default function Roadmap({
                             <div className="cr-balao-corpo">
                               <div className="cr-balao-topo">
                                 <span className="cr-balao-titulo">{e.titulo}</span>
-                                {!compacto && (
+                                {compacto ? (
+                                  <>
+                                    <Situacao s={e.situacao} compacto />
+                                    <span className="cr-balao-prazo">
+                                      {Math.max(e.dur, 1)}
+                                      {t('cr.mesesAbrev')}
+                                    </span>
+                                  </>
+                                ) : (
                                   <span className="cr-avatar" title={e.responsavel}>{iniciais(e.responsavel)}</span>
                                 )}
                               </div>

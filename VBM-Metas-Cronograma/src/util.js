@@ -84,7 +84,9 @@ export function faixas(lista) {
   const fim = []; // último mês ocupado em cada faixa
   const mapa = new Map();
   ordenadas.forEach((e) => {
-    const largura = Math.max(1, e.dur);
+    // O marco é uma data só, mas o rótulo dele avança uns dois meses à direita:
+    // reservar essa largura evita que o texto caia por cima da entrega seguinte.
+    const largura = e.dur === 0 ? 3 : Math.max(1, e.dur);
     let f = 0;
     while (f < fim.length && fim[f] > e.inicio) f += 1;
     fim[f] = e.inicio + largura;
