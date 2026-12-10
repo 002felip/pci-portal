@@ -69,6 +69,7 @@ pci-portal/
 ├── VBM-Performance-Hub/    ← Hub + VBM-Performance-Studio, COO, COO Historical, Health of the Business, Lean Six Sigma
 ├── VBM-Stable-and-Capable/ ← SPC: PDFs, importação do PCI Master e dashboard
 ├── VBM-Aip-Goals/          ← AIP Goals: Goal Cards, aprovação e registro (Início, Desdobramento, T02, T03, T04, T06, T07 e T11 publicados)
+├── VBM-Metas-Cronograma/   ← Mockup do cronograma de metas e entregas (React; sem API e sem banco)
 ├── VBM-Vdt/                ← Value Driver Tree (Python)
 ├── VBM-Cockpit/            ← Strategic Cockpit (Python + React)
 └── .claude/skills/         ← skills do projeto (setup-dashboards, vbm-design, ajuste-responsividade, otimizacao-da-aplicacao)
@@ -90,6 +91,7 @@ a API de cada aplicação entra **antes** do `express.static` da pasta dela.
 | 4 | `/VBM-Performance-Hub/*` | `VBM-Performance-Hub/portal.js` + estáticos | **IBP.USERS** |
 | 5 | `/VBM-Stable-and-Capable/*` | `VBM-Stable-and-Capable/portal.js` + estáticos | **IBP.USERS** |
 | 5a | `/VBM-Aip-Goals/*` | `VBM-Aip-Goals/portal.js` + estáticos | Aberto a usuário autenticado (papéis no app) |
+| 5b | `/VBM-Metas-Cronograma/*` | `VBM-Metas-Cronograma/portal.js` + estáticos | Aberto a usuário autenticado (mockup, sem dados) |
 | 6 | `/VBM-Vdt/*` | proxy para `127.0.0.1:8101` | aberto |
 | 7 | `/VBM-Cockpit/*` | proxy para `127.0.0.1:8102` | aberto |
 | 8 | `/assets/*`, `/`, `/index.html` | página inicial | **IBP.USERS** (sem acesso, a página sai sem os cards) |
@@ -255,6 +257,15 @@ rastreável). Página única com vistas pelo hash; publicadas **Início** (`#ini
   `aip-goals-banco.js`; pessoas pelo MDM do Kaizen (`CI.KZN_MDM_HIERARQUIA`), no mesmo banco. Scripts e ordem de
   ligação em `VBM-Aip-Goals/database/`.
 - Mais: [`docs/projetos/aip-goals.md`](projetos/aip-goals.md).
+
+### 6.3b VBM-Metas-Cronograma — `/VBM-Metas-Cronograma/`
+
+**Mockup** do cronograma de metas e entregas (roadmap de balões + Gantt + tabela), em React
+empacotado com esbuild em `assets/app.js`. Sem API, sem banco e sem gravação no servidor: os dados
+são fictícios e as alterações do usuário ficam no `localStorage` do navegador. Ainda **não listada
+na página inicial** — o acesso é pelo endereço direto.
+
+- Mais: [`docs/projetos/metas-cronograma.md`](projetos/metas-cronograma.md).
 
 ### 6.4 VBM-Vdt — `/VBM-Vdt/`
 

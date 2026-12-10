@@ -16,6 +16,8 @@
  *                             banco do Kaizen, PDFs no Azure Blob, gerador Python)
  *   /VBM-Aip-Goals/           VBM-Aip-Goals/portal.js  (API em <pasta>/api; Goal Cards
  *                             das metas de AIP — fluxo de aprovação e registro)
+ *   /VBM-Metas-Cronograma/    VBM-Metas-Cronograma/portal.js  (mockup do cronograma de
+ *                             metas e entregas, React; sem API e sem banco)
  *
  *   /VBM-Vdt/       VBM-Vdt/      (Python/FastAPI)  processos filhos em portas
  *   /VBM-Cockpit/   VBM-Cockpit/  (Python/FastAPI)  internas — ver apps-python.js
@@ -123,6 +125,19 @@ try {
 }
 portal.get("/VBM-Aip-Goals", exigirBarraFinal());
 portal.use("/VBM-Aip-Goals", express.static(path.join(__dirname, "VBM-Aip-Goals"), { index: "index.html", dotfiles: "ignore" }));
+
+// ── VBM-Metas-Cronograma ──
+// Mockup do cronograma de metas e entregas (React empacotado em assets/app.js).
+// Sem API e sem banco: o portal.js só cuida do cache dos assets e bloqueia os
+// arquivos internos da pasta (portal.js, src/, package.json). Ainda NÃO está
+// na lista da tela inicial do Portal: o acesso é pelo endereço direto.
+try {
+  require("./VBM-Metas-Cronograma/portal")(portal);
+} catch (err) {
+  console.error("[portal] falha ao montar VBM-Metas-Cronograma:", err.message);
+}
+portal.get("/VBM-Metas-Cronograma", exigirBarraFinal());
+portal.use("/VBM-Metas-Cronograma", express.static(path.join(__dirname, "VBM-Metas-Cronograma"), { index: "index.html", dotfiles: "ignore" }));
 
 // ── Aplicações Python: VBM-Vdt e VBM-Cockpit ──
 // Cada uma roda como processo filho numa porta interna; o Portal encaminha

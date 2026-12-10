@@ -15,6 +15,7 @@ projeto: arquivos, rotas, dados, variáveis, fluxos, testes e pontos de atençã
 | ↳ VBM Lean Six Sigma | `/VBM-Performance-Hub/VBM-Lean-Six-Sigma/` | Node/Express + planilhas Excel (sem banco) | [lean-six-sigma.md](lean-six-sigma.md) |
 | VBM Stable & Capable | `/VBM-Stable-and-Capable/` | Node/Express + Python + HTML/JS | [stable-and-capable.md](stable-and-capable.md) |
 | AIP Goals | `/VBM-Aip-Goals/` | Node/Express + HTML/JS | [aip-goals.md](aip-goals.md) |
+| VBM Metas e Entregas (mockup) | `/VBM-Metas-Cronograma/` | React empacotado (sem API e sem banco) | [metas-cronograma.md](metas-cronograma.md) |
 | VBM Value Driver Tree (VDT) | `/VBM-Vdt/` | Python/FastAPI + SQLite | [vdt.md](vdt.md) |
 | VBM Strategic Cockpit | `/VBM-Cockpit/` | Python/FastAPI + React + Lakebase | [cockpit.md](cockpit.md) |
 
