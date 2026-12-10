@@ -6,10 +6,19 @@
 /* O painel de Configurações do Setup Dashboards fica fora da tela à direita
    (translateX(100%)); sem o clip ele daria rolagem lateral no celular.
    `clip` não cria container de rolagem, então os sticky continuam valendo. */
-html, body { overflow-x: clip; }
+html, body { overflow-x: clip; height: 100%; }
 body { background: var(--page); }
 :root { --barra-alt: 64px; }
-.cr-pagina { display: block; padding: 1.3rem clamp(1rem, 3vw, 2.2rem) 2.4rem; max-width: min(96vw, 2400px); margin: 0 auto; }
+/* Em tela cheia o Setup Dashboards esconde a barra superior (html.is-fs);
+   o cronograma passa a usar a altura inteira. */
+:root.is-fs { --barra-alt: 0px; }
+@media (display-mode: fullscreen) { :root { --barra-alt: 0px; } }
+
+/* A página ocupa a altura da janela e NÃO rola: quem se ajusta é o
+   cronograma, que mede o espaço que sobrou (ver Roadmap.jsx). */
+.cr-pagina { display: flex; flex-direction: column; gap: .7rem; overflow: auto;
+  height: calc(100vh - var(--barra-alt)); min-height: 0;
+  padding: .9rem clamp(.8rem, 2.4vw, 1.8rem) .9rem; max-width: min(100vw, 2560px); margin: 0 auto; }
 
 /* ── Título e ações ─────────────────────────────────────────────────── */
 .cr-topo { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem 1.6rem; flex-wrap: wrap; }
@@ -30,16 +39,16 @@ body { background: var(--page); }
 .cr-btn.so-icone { padding: .45rem .6rem; font-size: 1rem; line-height: 1; }
 
 /* ── Indicadores ────────────────────────────────────────────────────── */
-.cr-tiles { margin-top: 1.1rem; }
-.cr-tile { min-height: 104px; gap: .3rem; }
+.cr-tiles { flex: none; }
+.cr-tile { min-height: 84px; padding: .7rem .95rem; gap: .15rem; }
 .cr-tile-rotulo { font-size: .68rem; text-transform: uppercase; letter-spacing: .05em; color: var(--d-ink-soft); }
-.cr-tile-valor { font-size: 1.85rem; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.cr-tile-valor { font-size: 1.6rem; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .cr-tile-detalhe { font-size: .7rem; color: var(--d-ink-soft); }
 .cr-tile.tom-ok .cr-tile-valor { color: var(--ok); }
 .cr-tile.tom-risco .cr-tile-valor { color: var(--alerta); }
 
 /* ── Barra de filtros ───────────────────────────────────────────────── */
-.cr-barra { margin-top: 1.1rem; }
+.cr-barra { flex: none; }
 .cr-busca { position: relative; display: inline-flex; align-items: center; }
 .cr-busca svg { position: absolute; left: .6rem; fill: none; stroke: var(--d-ink-soft); stroke-width: 1.5; }
 .cr-busca input { min-height: 34px; width: clamp(160px, 22vw, 280px); padding: .4rem .7rem .4rem 1.8rem; border-radius: .6rem;
@@ -64,11 +73,17 @@ body { background: var(--page); }
 .cr-chave:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
 
 /* ── Cartão da vista ────────────────────────────────────────────────── */
-.cr-card { margin-top: 1rem; padding: 1.1rem 1.2rem 1rem; }
-.cr-pagina.com-gaveta .cr-card { padding-right: 1.2rem; }
+/* Gaveta aberta: a página encolhe em vez de ficar escondida atrás dela — o
+   cronograma mede o espaço novo e se refaz sozinho. */
+.cr-pagina.com-gaveta { padding-right: calc(min(380px, 94vw) + .8rem); }
+.cr-card { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: .5rem; padding: .85rem 1rem .8rem; }
+.cr-card .dsc-card-head { flex: none; align-items: center; }
+.cr-card .dsc-card-head > div:first-child { min-width: 0; }
 
 /* ═══ Roadmap ═══════════════════════════════════════════════════════ */
-.cr-quadro { overflow: auto; margin-inline: -.3rem; padding-inline: .3rem; max-height: min(66vh, 720px); }
+/* Sem rolagem lateral: a escala já cabe na largura; o `hidden` em x só apara
+   o que passa da borda (rótulo de marco no último mês, por exemplo). */
+.cr-quadro { flex: 1; min-height: 200px; overflow-x: hidden; overflow-y: auto; }
 .cr-tela { position: relative; min-width: 100%; }
 .cr-cab, .cr-trilha, .cr-carga { display: grid; grid-template-columns: var(--lado) 1fr; }
 
@@ -113,8 +128,11 @@ body { background: var(--page); }
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .cr-balao-pe { display: flex; align-items: center; justify-content: space-between; gap: .4rem; margin-top: auto; }
 .cr-balao-prazo { font: 600 .62rem 'Poppins', sans-serif; color: var(--d-ink-soft); font-variant-numeric: tabular-nums; }
-.cr-balao.compacta .cr-balao-corpo { padding: .3rem .45rem .4rem; }
-.cr-balao.compacta .cr-balao-titulo { -webkit-line-clamp: 1; font-size: .66rem; }
+.cr-balao.compacta .cr-balao-corpo { padding: .25rem .45rem .35rem; justify-content: center; }
+.cr-balao.compacta .cr-balao-topo { align-items: center; gap: .35rem; }
+.cr-balao.compacta .cr-balao-titulo { -webkit-line-clamp: 1; font-size: .68rem; }
+.cr-balao.compacta .cr-balao-prazo { flex: none; }
+.cr-marco-rotulo { max-width: calc(var(--larg) * 2.6); overflow: hidden; text-overflow: ellipsis; }
 
 .cr-avatar { flex: none; width: 21px; height: 21px; border-radius: 50%; display: grid; place-items: center;
   background: var(--d-pill); color: var(--vbm-blue-dark); font: 600 .56rem 'Poppins', sans-serif; }
@@ -201,11 +219,22 @@ body { background: var(--page); }
 .cr-carga-col i { font: 400 .54rem 'Poppins', sans-serif; font-style: normal; color: var(--d-ink-soft); text-transform: capitalize; }
 
 /* ═══ Gantt (classes .gt do Portal + interação) ═════════════════════ */
-.cr-gantt { --col-proj: minmax(190px, 2.6fr); --col-site: minmax(80px, .8fr); --col-coach: 112px; margin-top: .4rem; }
+.cr-gantt { --col-proj: minmax(190px, 2.6fr); --col-site: minmax(80px, .8fr); --col-coach: 112px;
+  flex: 1; min-height: 220px; overflow: auto; padding-right: 2px; }
 .cr-gt-bloco { margin-bottom: .2rem; }
-.cr-gt-grupo { display: flex; align-items: center; gap: .45rem; padding: .55rem .1rem .3rem;
+.cr-gt-grupo { display: flex; align-items: center; gap: .45rem; padding: .4rem .1rem .15rem;
   font: 600 .68rem 'Poppins', sans-serif; text-transform: uppercase; letter-spacing: .04em; color: var(--d-ink-soft); }
 .cr-gt-grupo small { text-transform: none; letter-spacing: 0; font-weight: 400; font-size: .64rem; }
+/* Linhas mais baixas que as do Gantt original: aqui cabem 23 entregas, e o
+   objetivo é ver o maior número possível sem rolar. */
+.cr-gantt .gt-linha { padding: .28rem 0; }
+.cr-gantt .gt-tempo { height: 34px; }
+.cr-gantt .gt-trilha { height: 12px; }
+.cr-gantt .gt-trilha.real { top: 4px; }
+.cr-gantt .gt-trilha.plan { top: 19px; }
+.cr-gantt .gt-trilha.real .gt-seg { top: 1px; height: 9px; }
+.cr-gantt .gt-coach { display: flex; align-items: center; gap: .35rem; }
+.cr-gantt .gt-cab { padding: .35rem 0 .5rem; }
 .cr-gt-linha { cursor: pointer; }
 .cr-gt-linha.sel { background: var(--d-sel); }
 .cr-gt-linha.critica .gt-proj { color: var(--vbm-blue-dark); font-weight: 600; }
@@ -222,7 +251,7 @@ body { background: var(--page); }
 .cr-leg-crit { width: 18px; height: 0; border-top: 2.4px solid var(--vbm-blue-dark); display: inline-block; }
 
 /* ═══ Tabela ════════════════════════════════════════════════════════ */
-.cr-tabela-caixa { overflow: auto; max-height: min(62vh, 680px); }
+.cr-tabela-caixa { flex: 1; min-height: 220px; overflow: auto; }
 .cr-tabela { width: 100%; border-collapse: collapse; font-size: .74rem; }
 .cr-tabela th { position: sticky; top: 0; z-index: 2; background: var(--log-bg); color: #fff; text-align: left; padding: 0; }
 .cr-tabela th button { width: 100%; text-align: left; border: 0; background: none; color: inherit; padding: .55rem .7rem;
@@ -250,6 +279,7 @@ body { background: var(--page); }
 .cr-x:hover { color: var(--d-ink); background: var(--d-hover); }
 .cr-gaveta-corpo { flex: 1; min-height: 0; overflow: auto; padding: .9rem 1.1rem 1.2rem; display: flex; flex-direction: column; gap: .75rem; }
 .cr-campo { display: flex; flex-direction: column; gap: .25rem; }
+.cr-campo .dsc-seg { flex-wrap: wrap; overflow: visible; }
 .cr-campo > span { display: flex; align-items: center; justify-content: space-between; font: 500 .66rem 'Poppins', sans-serif;
   text-transform: uppercase; letter-spacing: .04em; color: var(--d-ink-soft); }
 .cr-campo > span b { font-variant-numeric: tabular-nums; color: var(--d-ink); }
@@ -277,13 +307,23 @@ body { background: var(--page); }
 /* ═══ Responsividade (padrão do Portal) ════════════════════════════ */
 @media (min-width: 721px) and (max-width: 1440px), (min-width: 721px) and (max-height: 820px) {
   :root { --barra-alt: 56px; }
-  .cr-pagina { padding-top: 1rem; }
-  .cr-tile { min-height: 92px; }
-  .cr-tile-valor { font-size: 1.55rem; }
-  .cr-quadro { max-height: min(58vh, 560px); }
+  .cr-pagina { padding-top: .7rem; gap: .55rem; }
+  .cr-titulo { font-size: 1.35rem; }
+  .cr-sub, .cr-tile-detalhe, .cr-card .dsc-card-sub { display: none; }
+  .cr-tile { min-height: 56px; padding: .45rem .75rem; }
+  .cr-tile-valor { font-size: 1.2rem; }
+  .cr-tile-rotulo { font-size: .62rem; }
+  .cr-card { padding: .6rem .8rem .6rem; gap: .3rem; }
+}
+/* Tela muito baixa (notebook a 150 %, ~600 px úteis): os indicadores saem de
+   cena para o cronograma ficar com a altura que resta. */
+@media (min-width: 721px) and (max-height: 690px) {
+  .cr-tiles { display: none; }
+  .cr-topo { gap: .4rem 1rem; }
 }
 @media (max-width: 720px) {
-  .cr-pagina { padding: .9rem .8rem 2rem; }
+  .cr-pagina { display: block; height: auto; overflow: visible; padding: .9rem .8rem 2rem; }
+  .cr-quadro, .cr-tabela-caixa, .cr-gantt { height: 64vh; min-height: 0; }
   /* O Gantt do Portal tem colunas com largura mínima; no celular elas somam
      mais que a tela, então a coluna da unidade sai e as outras encolhem. */
   .cr-gantt { --col-proj: minmax(104px, 2fr); --col-site: 0px; --col-coach: 52px; font-size: .66rem; }
@@ -291,7 +331,7 @@ body { background: var(--page); }
   .cr-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .cr-acoes .cr-btn { font-size: .7rem; }
   .cr-gaveta { width: 100vw; top: auto; height: 76vh; border-left: 0; border-top: 1px solid var(--d-line); }
-  .cr-tabela-caixa, .cr-quadro { max-height: 60vh; }
+  .cr-pagina.com-gaveta { padding-right: .8rem; }
 }
 @media (pointer: coarse) {
   .cr-btn, .cr-chave, .cr-busca input, .cr-mini select { min-height: 44px; }

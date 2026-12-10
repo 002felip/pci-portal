@@ -79,6 +79,27 @@ como o `assets/app.js` do AIP Goals.
 O tempo é sempre **mês absoluto em inteiro** (`ano*12 + mês`): somar e comparar prazos no meio do
 arrasto não passa por `Date` nem por fuso horário.
 
+## Cabe na tela (sem rolagem)
+
+A página ocupa a altura da janela e **não rola**: quem se ajusta é o cronograma.
+
+- O quadro é medido (`ResizeObserver`) e a **largura do mês** sai dele:
+  `(largura do quadro − coluna das trilhas − 18 px) / 24`. Os dois anos inteiros ficam à vista,
+  sem rolagem lateral.
+- A **altura da faixa** é o que sobra, dividido pelo número de faixas de todas as trilhas, entre
+  30 px e 72 px. Abaixo de 46 px o balão entra em modo compacto: título, situação e prazo na mesma
+  linha.
+- Mudou o tamanho da janela, entrou em **tela cheia** (botão no topo; a barra superior sai de cena)
+  ou abriu a gaveta de edição (a página encolhe no lugar de ficar escondida atrás dela) — o
+  cronograma se refaz sozinho.
+- Se as entregas se empilharem a ponto de não caber nem com a faixa mínima (tela muito baixa, como
+  um notebook a 150 %), a faixa para de encolher e aí sim o quadro rola na vertical. Abaixo de
+  690 px de altura os indicadores saem de cena para dar lugar ao cronograma.
+- No celular a página volta a rolar normalmente: nada caberia numa tela de 390 px.
+
+O Gantt tem linha por entrega, então com muitas entregas ele rola na vertical dentro do cartão,
+como qualquer Gantt — as linhas foram encurtadas para caber o máximo possível.
+
 ## O que a tela faz
 
 - **Arrastar** o balão move a entrega; o cartão acompanha o cursor em pixel e o **fantasma** mostra
@@ -92,7 +113,9 @@ arrasto não passa por `Date` nem por fuso horário.
 - **Desfazer/refazer** (Ctrl+Z / Ctrl+Shift+Z), setas movem a entrega selecionada, Shift+setas mudam
   a duração, Delete exclui.
 - **Escala** mês / trimestre / semestre, filtros por situação, unidade e busca.
-- **Exportar JSON** e **Imprimir** (CSS de impressão esconde barra, filtros e gaveta).
+- **Exportar JSON**, **Tela cheia** e **Imprimir** (CSS de impressão esconde barra, filtros e gaveta).
+- **Dependências**, **Carga** e **Reposicionar sucessoras** ficam no cabeçalho do cartão, porque
+  controlam a vista e não filtram os dados.
 
 ## Design
 
