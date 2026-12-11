@@ -1016,10 +1016,11 @@ body.is-largo .secao { background: color-mix(in srgb, var(--panel) 45%, var(--ca
 .dd-cab-pais th:first-child { text-align: left; vertical-align: bottom; }
 .dd-cab-pais th[scope="colgroup"] { color: var(--accent-strong); letter-spacing: .14em; }
 .dd-col-bu a { font: 700 0.8rem var(--font-display); letter-spacing: 0; text-transform: none; color: var(--ink-strong); text-decoration: none; }
-/* Colunas das BUs com a mesma largura (11/12/2026): o nome quebra em duas linhas quando não cabe */
-.dd-tabela { table-layout: fixed; }
+/* Colunas das BUs com larguras parecidas (11/12/2026): o espaço é dividido por igual entre as BUs e o nome não quebra;
+   só a coluna de um nome mais longo cresce o necessário (a fonte encolhe um pouco em telas estreitas) */
 .dd-tabela .dd-cab-pais th:first-child { width: 22%; }
-.dd-tabela thead th.dd-col-bu { white-space: normal; vertical-align: middle; line-height: 1.2; overflow-wrap: break-word; hyphens: manual; }
+.dd-tabela thead th.dd-col-bu { width: calc(78% / (var(--dd-cols, 8) - 1)); white-space: nowrap; vertical-align: middle; }
+.dd-tabela thead th.dd-col-bu a { font-size: clamp(0.68rem, 0.45rem + 0.35vw, 0.8rem); }
 @media (max-width: 720px) { .dd-tabela { min-width: 44rem; } }
 .dd-col-bu a:hover { color: var(--accent-strong); text-decoration: underline; }
 .dd-tabela :is(tbody, tfoot) th { padding: 0.5rem 0.625rem; text-align: left; font: 400 0.8rem var(--font-ui); letter-spacing: 0; text-transform: none; white-space: normal; color: var(--text); border-bottom: 1px solid var(--line); }
