@@ -31,6 +31,7 @@ function bancoSimulado(papeis = [{ TP_GRUPO: 'ADMIN', NM_SITE: null }]) {
     if (/SELECT DISTINCT TOP \(60\) LTRIM\(RTRIM\(NM_HIERARQUIA_N4\)\)/.test(sql)) return rs([{ T: 'DIR, SOSSEGO OPS - VINICIUS MOREIRA ASSIS' }, { T: 'SEM SEPARADOR' }]);
     if (/AS FILHAS/.test(sql)) return rs([{ FILHAS: UNIDADES.filter((u) => u.ID_UNIDADE_PAI === p.id[1]).length, CARDS: p.id[1] === 11 ? 1 : 0 }]);
     if (/FROM sys\.columns/.test(sql)) return rs([{ N: global.AIP_DATAS_OBRIGATORIAS || 0 }]);
+    if (/SELECT ID_META, NO_META FROM PM\.AIP_META WHERE ID_CICLO = @ciclo AND CD_NIVEL = @nivel/.test(sql)) return rs([{ ID_META: 101, NO_META: 1 }, { ID_META: 102, NO_META: 2 }, { ID_META: 103, NO_META: 3 }]);
     if (/FROM CI\.KZN_MDM_HIERARQUIA WHERE CD_EMAIL = @email/.test(sql)) return rs(PESSOAS.filter((x) => x.EMAIL === p.email[1]));
     if (/NM_USUARIO LIKE @ini/.test(sql)) return rs(PESSOAS.filter((x) => (x.NOME || '').startsWith(p.ini[1].slice(0, -1))));
     if (/= @nome COLLATE/.test(sql)) return rs(PESSOAS.filter((x) => x.NOME === p.nome[1]));
@@ -130,7 +131,7 @@ test('banco: painel, Goal Card (rascunho/versões/comentários) e Versões no fo
   // Meta 0 = resultado consolidado (D-50): sem ficha própria; só vira Aprovado quando todas as metas da unidade estão aprovadas
   assert.strictEqual(p.cards[0].consolidado, true);
   assert.notStrictEqual(p.cards[0].estado, 'aprovado');
-  assert.deepStrictEqual(p.cards[0].meta, { numero: 0, titulo: "COO's Scorecard Result", tipo: 'formula', peso: 40, resultado: true });
+  assert.deepStrictEqual(p.cards[0].meta, { numero: 0, nivel: null, ordem: 0, titulo: "COO's Scorecard Result", tipo: 'formula', peso: 40, resultado: true });
   assert.strictEqual(p.cards[1].estado, 'em_aprovacao');
   assert.strictEqual(p.cards[1].desde, '2026-11-18');
   assert.strictEqual(p.cards[1].contribuidor, 'Bruno Costa');
@@ -372,4 +373,15 @@ test('banco: etapa atual = primeira janela que contém hoje (mesma regra da Admi
     assert.strictEqual((await fonte.ciclo(dia('2026-12-14'))).etapaAtual, ETAPAS[2].CD_ETAPA);
     assert.strictEqual((await fonte.ciclo(dia('2026-12-16'))).etapaAtual, ETAPAS[2].CD_ETAPA); // entre janelas: a última que já começou
   } finally { ETAPAS.forEach((e, i) => Object.assign(e, copia[i])); }
+});
+
+test('banco: ordem das metas (D-79) grava NO_ORDEM 1..n na ordem pedida e recusa lista que não é a do nível', async () => {
+  const { fonte, log } = bancoSimulado();
+  const ctx = { quem: 'C1', idCiclo: 7 };
+  assert.deepStrictEqual(await fonte.ordenarMetas('BU', [3, 1, 2], ctx), { ok: true });
+  const ups = log.filter((x) => /UPDATE PM\.AIP_META SET NO_ORDEM/.test(x.sql)).map((x) => [x.p.no[1], x.p.ordem[1], x.p.nivel[1]]);
+  assert.deepStrictEqual(ups, [[3, 1, 'BU'], [1, 2, 'BU'], [2, 3, 'BU']]);
+  assert.ok(log.some((x) => /INSERT PM\.AIP_EVENTO_LOG/.test(x.sql) && x.p.secao && x.p.secao[1] === 'metas'));
+  assert.deepStrictEqual(await fonte.ordenarMetas('BU', [1, 2], ctx), { erro: 'METAS' });
+  assert.deepStrictEqual(await fonte.ordenarMetas('BU', [1, 2, 4], ctx), { erro: 'METAS' });
 });

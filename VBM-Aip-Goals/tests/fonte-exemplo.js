@@ -41,6 +41,7 @@ function criarFonteExemplo({ papeisDe = (email, hoje) => ex.pendenciasExemplo(ho
     aprovarEmLote: async (cards) => ({ aprovados: cards.length, cards: cards.map((c) => ({ card: c.card, estado: 'aprovado', proximoNivel: null })), pulados: [] }),
     comentar: async (card, secao, texto, ctx) => ({ id: `${card.card}-n${Date.now()}`, secao, autor: ctx.nome, papel: 'aprovador', quando: new Date().toISOString().slice(0, 10), texto, respostas: [] }),
     salvarConfiguracao: async () => ({ simulado: true }),
+    ordenarMetas: async () => ({ simulado: true }),
     acaoCiclo: async (acao) => ({ simulado: true, ...(acao === 'novo' ? { novoCiclo: { id: 'AIP-2028', nome: 'AIP 2028', ano: 2028 } } : {}) }),
   };
 }

@@ -90,6 +90,7 @@ create table aip_meta (
   id_ciclo integer not null constraint fk_aip_meta_aip_ciclo references aip_ciclo (id_ciclo),
   cd_nivel varchar(20) not null,
   no_meta smallint not null,
+  no_ordem smallint,
   nm_titulo varchar(100) not null,
   tp_meta varchar(20) not null,
   tp_orientacao varchar(20) not null,
@@ -97,6 +98,7 @@ create table aip_meta (
   vl_peso numeric(6,2), -- peso das metas do CEO e do COO (um valor só); as metas da BU têm um peso por site na AIP_META_PESO
   sg_ativa char(1) not null default 'S' constraint ck_aip_meta_sg_ativa check (sg_ativa in ('S', 'N')),
   constraint uq_aip_meta unique (id_ciclo, cd_nivel, no_meta),
+  constraint ck_aip_meta_ordem check (no_ordem is null or no_ordem >= 0),
   constraint ck_aip_meta_nivel check (cd_nivel in ('CEO', 'COO', 'BU', 'N5', 'N6', 'N7', 'N8', 'N9')),
   constraint ck_aip_meta_peso_unico check ((cd_nivel in ('CEO', 'COO') and vl_peso is not null) or (cd_nivel = 'BU' and vl_peso is null) or (cd_nivel like 'N_' and (no_meta = 0 or vl_peso is null))),
   constraint ck_aip_meta_tipo check (tp_meta in ('FORMULA', 'MARCOS')),

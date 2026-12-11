@@ -196,6 +196,7 @@
     "ID_CICLO": "Ciclo da meta.",
     "CD_NIVEL": "Nível da meta: CEO, COO, BU ou N5 a N9 (níveis abaixo da BU, D-43).",
     "NO_META": "Número mostrado nas telas (ex.: 04); único no nível.",
+    "NO_ORDEM": "Posição da meta na lista do nível (D-79), gravada quando o administrador arrasta as metas na Goals Matrix ou no AIP Goals. Vazio = segue o NO_META; a meta 0 fica sempre no topo.",
     "NM_TITULO": "Título da meta (Goal Title).",
     "TP_META": "FORMULA (Por fórmula) ou MARCOS (Por marcos).",
     "TP_ORIENTACAO": "MAIOR (maior é melhor) ou MENOR (menor é melhor).",
@@ -213,7 +214,7 @@
    "grupo": "des",
    "pos": [
     1,
-    622
+    641
    ],
    "proposito": "Os níveis de aprovação do ciclo, na ordem do fluxo (ex.: 1 Área reguladora das metas, 2 Diretor das Business Units, 3 Diretor COO). O card submetido vai ao nível 1 e, a cada aprovação, segue ao próximo nível que vale para o tipo da sua unidade; só o último nível torna a versão oficial. Cadastrados pelo administrador antes de o ciclo começar; um novo ciclo copia os do anterior.",
    "regras": [
@@ -277,7 +278,7 @@
    "grupo": "des",
    "pos": [
     1,
-    491
+    510
    ],
    "proposito": "O peso de cada meta da BU em cada site. Somado aos pontos herdados, fecha os 100 pontos do site (RN-16). As metas do CEO e do COO têm um peso só, na própria AIP_META.",
    "regras": [
@@ -461,13 +462,6 @@
  },
  "ligacoes": [
   {
-   "filho": "AIP_META",
-   "campo": "ID_META_ORIGEM",
-   "pai": "AIP_META",
-   "chave": "ID_META",
-   "rotulo": "desdobrada de"
-  },
-  {
    "filho": "AIP_CICLO",
    "campo": "ID_CICLO_ORIGEM",
    "pai": "AIP_CICLO",
@@ -503,11 +497,39 @@
    "rotulo": "é a BU"
   },
   {
+   "filho": "AIP_GOAL_CARD",
+   "campo": "ID_META",
+   "pai": "AIP_META",
+   "chave": "ID_META",
+   "rotulo": "card da"
+  },
+  {
+   "filho": "AIP_GOAL_CARD",
+   "campo": "ID_SITE",
+   "pai": "UNIDADE_ORGANIZACIONAL",
+   "chave": "ID_UNIDADE_ORGANIZACIONAL",
+   "rotulo": "da BU"
+  },
+  {
+   "filho": "AIP_GOAL_CARD",
+   "campo": "ID_NIVEL_APROVACAO",
+   "pai": "AIP_NIVEL_APROVACAO",
+   "chave": "ID_NIVEL_APROVACAO",
+   "rotulo": "aguarda o nível"
+  },
+  {
    "filho": "AIP_META",
    "campo": "ID_CICLO",
    "pai": "AIP_CICLO",
    "chave": "ID_CICLO",
    "rotulo": "meta do"
+  },
+  {
+   "filho": "AIP_META",
+   "campo": "ID_META_ORIGEM",
+   "pai": "AIP_META",
+   "chave": "ID_META",
+   "rotulo": "desdobrada de"
   },
   {
    "filho": "AIP_META_PESO",
@@ -550,27 +572,6 @@
    "pai": "AIP_NIVEL_APROVACAO",
    "chave": "ID_NIVEL_APROVACAO",
    "rotulo": "aprova no nível"
-  },
-  {
-   "filho": "AIP_GOAL_CARD",
-   "campo": "ID_META",
-   "pai": "AIP_META",
-   "chave": "ID_META",
-   "rotulo": "card da"
-  },
-  {
-   "filho": "AIP_GOAL_CARD",
-   "campo": "ID_SITE",
-   "pai": "UNIDADE_ORGANIZACIONAL",
-   "chave": "ID_UNIDADE_ORGANIZACIONAL",
-   "rotulo": "da BU"
-  },
-  {
-   "filho": "AIP_GOAL_CARD",
-   "campo": "ID_NIVEL_APROVACAO",
-   "pai": "AIP_NIVEL_APROVACAO",
-   "chave": "ID_NIVEL_APROVACAO",
-   "rotulo": "aguarda o nível"
   },
   {
    "filho": "AIP_GOAL_CARD_VERSAO",

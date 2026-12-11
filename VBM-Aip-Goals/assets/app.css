@@ -911,7 +911,15 @@ body.is-largo .secao { background: color-mix(in srgb, var(--panel) 45%, var(--ca
 /* Área das metas do COO: painel suave com borda leve (como a biblioteca do Kaizen) */
 .dd-trilha { padding: 1.125rem 1.25rem 1.25rem; border-radius: 1.25rem; border: 1px solid var(--card-line);
   background: color-mix(in srgb, var(--panel) 72%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
-.dd-coo { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.875rem; margin: 1.125rem 0 0; padding: 0; list-style: none; }
+.dd-coo { display: grid; grid-template-columns: repeat(var(--dd-n, 5), minmax(0, 1fr)); gap: clamp(0.375rem, 0.7vw, 0.875rem); margin: 1.125rem 0 0; padding: 0; list-style: none; }
+/* Todas as metas do COO numa linha só (11/12/2026): o card e as fontes encolhem com a largura do próprio card (cqi) */
+.dd-card { --pad: clamp(0.5rem, 6cqi, 1.125rem); }
+.dd-coo .dd-card { padding: var(--pad) var(--pad) 0; gap: clamp(0.25rem, 3cqi, 0.5rem); }
+.dd-coo .dd-card-tit { font-size: clamp(0.7rem, 6.4cqi, 0.92rem); }
+.dd-coo .dd-card-num b { font-size: clamp(1.2rem, 15cqi, 2.5rem); }
+.dd-coo .dd-card-num span, .dd-coo .dd-card-faixas { font-size: clamp(0.58rem, 4.6cqi, 0.74rem); }
+.dd-coo .dd-card-rod { margin: auto calc(-1 * var(--pad)) 0; padding: clamp(0.375rem, 4cqi, 0.625rem) var(--pad) clamp(0.5rem, 4cqi, 0.75rem); }
+@media (max-width: 720px) { .dd-coo { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .dd-meta { display: flex; min-width: 0; container: ddcard / inline-size; }
 /* [RESPONSIVO] Card da meta do COO — o container manda: card estreito (notebook 1024–1180px) põe o rótulo do peso embaixo do número */
 @container ddcard (max-width: 14rem) {
@@ -1008,11 +1016,18 @@ body.is-largo .secao { background: color-mix(in srgb, var(--panel) 45%, var(--ca
 .dd-cab-pais th:first-child { text-align: left; vertical-align: bottom; }
 .dd-cab-pais th[scope="colgroup"] { color: var(--accent-strong); letter-spacing: .14em; }
 .dd-col-bu a { font: 700 0.8rem var(--font-display); letter-spacing: 0; text-transform: none; color: var(--ink-strong); text-decoration: none; }
+/* Colunas das BUs com a mesma largura (11/12/2026): o nome quebra em duas linhas quando não cabe */
+.dd-tabela { table-layout: fixed; }
+.dd-tabela .dd-cab-pais th:first-child { width: 22%; }
+.dd-tabela thead th.dd-col-bu { white-space: normal; vertical-align: bottom; line-height: 1.2; overflow-wrap: break-word; hyphens: manual; }
+@media (max-width: 720px) { .dd-tabela { min-width: 44rem; } }
 .dd-col-bu a:hover { color: var(--accent-strong); text-decoration: underline; }
 .dd-tabela :is(tbody, tfoot) th { padding: 0.5rem 0.625rem; text-align: left; font: 400 0.8rem var(--font-ui); letter-spacing: 0; text-transform: none; white-space: normal; color: var(--text); border-bottom: 1px solid var(--line); }
 .dd-tabela tfoot th { font-weight: 600; color: var(--ink-strong); border-bottom: 0; border-top: 1.5px solid var(--base-line); }
 .dd-tabela .dd-cel { width: 8%; padding-block: 0.375rem; text-align: center; vertical-align: middle; }
 .dd-tabela .dd-grupo td.dd-cel { letter-spacing: 0; }
+.dd-meta-in { display: flex; align-items: center; min-width: 0; } /* nome longo quebra ao lado do número, não embaixo */
+.dd-meta-in .dd-n { flex: none; }
 .dd-n { display: inline-block; min-width: 1.75rem; color: var(--text-soft); font-variant-numeric: tabular-nums; }
 .dd-meta-nome { margin-right: 0.5rem; font-weight: 600; color: var(--ink-strong); }
 .dd-tag { display: inline-flex; align-items: center; margin-right: 0.25rem; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); background: var(--flat-bg); color: var(--flat); font: 600 0.62rem var(--font-ui); letter-spacing: .04em; vertical-align: middle; }
@@ -1949,3 +1964,13 @@ body.is-largo .page:has(#vistaAprov:not([hidden])) { padding-inline: clamp(0.75r
   #vistaMetas .p2-titulo .ab-ano { font-size: 3.5rem; }
   #vistaMetas .p2-trilha { margin-top: 1.75rem; }
 }
+
+/* Ordem das metas (D-79): alça de arrastar, só para o administrador; teclado com ↑ ↓ */
+.ord-alca { display: inline-grid; place-items: center; width: 1.5rem; height: 1.75rem; margin: -0.25rem 0.25rem -0.25rem -0.375rem; padding: 0; border: 0; border-radius: 0.375rem;
+  background: transparent; color: var(--text-faint); cursor: grab; vertical-align: middle; touch-action: none; }
+.ord-alca .ico { width: 1rem; height: 1rem; fill: currentColor; stroke: none; }
+.ord-alca:hover { color: var(--accent-strong); background: color-mix(in srgb, var(--accent-strong) 10%, transparent); }
+.ord-alca:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; color: var(--accent-strong); }
+.ord-alca:active { cursor: grabbing; }
+tr.is-arrastando { opacity: 0.45; }
+tr.is-arrastando > * { background: color-mix(in srgb, var(--accent-strong) 8%, transparent); }

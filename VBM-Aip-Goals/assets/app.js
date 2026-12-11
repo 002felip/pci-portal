@@ -42,6 +42,7 @@
       'p2.ph.calibracaoRot': 'em aprovação', 'p2.ph.calibracaoDet': '{a} com o Diretor da BU · {b} com P&CI/COO',
       'p2.ph.paradas': '{n} paradas há mais de {l} dias úteis', 'p2.ph.parada1': '1 parada há mais de {l} dias úteis',
       'p2.ph.oficialRot': 'aprovados', 'p2.ph.oficialDet': '{a} de {t} Goal Cards aprovados<br>{g} negados · {c} a concluir',
+      'ord.alca': 'Arrastar para reordenar a meta {n} (ou use as setas ↑ ↓)', 'ord.ok': 'Ordem das metas salva para todos', 'ord.erro': 'Não foi possível salvar a ordem das metas.',
       'm3.titulo': "AIP Goals", 'm3.aneisAria': 'Jornada do ciclo · Goal Cards da BU por etapa', 'm3.atualizar': 'Atualizar metas', 'm3.lista': 'Metas do desdobramento',
       'm3.caption': 'Metas da Business Unit com peso, status, ponto focal, versão e última atualização', 'm3.colPeso': 'Peso (pts)', 'm3.colStatus': 'Status', 'm3.colContrib': 'Ponto focal', 'm3.colAtualizacao': 'Última atualização', 'm3.colNivel': 'Nível', 'm3.colDesde': 'Na situação desde',
       'm3.erroTit': 'Não foi possível carregar as metas', 'm3.semAcessoTit': 'Sem Business Unit no seu recorte',
@@ -169,6 +170,7 @@
       'p2.ph.calibracaoRot': 'pending approval', 'p2.ph.calibracaoDet': '{a} with the BU Director · {b} with P&CI/COO',
       'p2.ph.paradas': '{n} stalled for more than {l} business days', 'p2.ph.parada1': '1 stalled for more than {l} business days',
       'p2.ph.oficialRot': 'approved', 'p2.ph.oficialDet': '{a} of {t} Goal Cards approved<br>{g} denied · {c} to complete',
+      'ord.alca': 'Drag to reorder goal {n} (or use the ↑ ↓ keys)', 'ord.ok': 'Goal order saved for everyone', 'ord.erro': 'Could not save the goal order.',
       'm3.titulo': "AIP Goals", 'm3.aneisAria': 'Cycle journey · BU Goal Cards by stage', 'm3.atualizar': 'Refresh goals', 'm3.lista': 'Cascaded goals',
       'm3.caption': 'Business Unit goals with weight, status, focal point, version and last update', 'm3.colPeso': 'Weight (pts)', 'm3.colStatus': 'Status', 'm3.colContrib': 'Focal Point', 'm3.colAtualizacao': 'Last update', 'm3.colNivel': 'Level', 'm3.colDesde': 'In status since',
       'm3.erroTit': 'Could not load the goals', 'm3.semAcessoTit': 'No Business Unit in your scope',
@@ -327,7 +329,11 @@
       .then(function (j) { dados = j; renderTudo(); })
       .catch(function (err) { console.error('[aip-goals] inicio:', err); });
   }
-  function renderTudo() { if (!dados) return; renderAbertura(); aplicarPerfis(); renderPendentes(); }
+  function renderTudo() {
+    if (!dados) return; renderAbertura(); aplicarPerfis(); renderPendentes();
+    // Papéis chegaram depois das metas (aberto direto no AIP Goals ou na Goals Matrix): redesenha para mostrar as alças de ordem (D-79)
+    if (souAdmin()) { if (m3.dados && !$('vistaMetas').hidden) m3Render(); if (dd.dados && !$('vistaDesdobramento').hidden) ddRender(); }
+  }
   // Menu Aprovações (D-70): quantos cards esperam a decisão do usuário
   function renderPendentes() {
     var el = $('navAprov'); if (!el) return;
@@ -652,6 +658,64 @@
     $('m3Corpo').hidden = qual !== 'ok'; $('m3Erro').hidden = qual !== 'erro'; $('m3SemAcesso').hidden = qual !== 'acesso';
     $('m3Aneis').parentNode.hidden = qual !== 'ok';
   }
+  // ── Ordem das metas (D-79): o administrador arrasta (ou usa ↑ ↓ na alça) no AIP Goals e na Goals Matrix; vale para todos.
+  // A meta 0 (desdobrada do nível acima) não tem alça e fica sempre no topo.
+  function souAdmin() { return ((dados && dados.usuario && dados.usuario.papeis) || []).some(function (p) { return p.papel === 'admin'; }); }
+  function ordAlca(numero) {
+    var rot = S.t('ord.alca', { n: numero });
+    return '<button type="button" class="ord-alca" draggable="true" aria-label="' + esc(rot) + '" title="' + esc(rot) + '">' + ico('i-grip') + '</button>';
+  }
+  function ordLista(tbody) { return Array.prototype.map.call(tbody.querySelectorAll('tr[data-ord]'), function (tr) { return Number(tr.getAttribute('data-ord')); }); }
+  function ordSalvar(nivel, numeros) {
+    return fetch('api/metas/ordem', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ nivel: nivel, numeros: numeros }) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(j.error || S.t('ord.erro')); return j; }); })
+      .then(function () { toast(S.t('ord.ok')); }, function (e) { toast((e && e.message) || S.t('ord.erro'), true); })
+      .then(function () { m3.cache = {}; if (!$('vistaMetas').hidden) m3Carregar('sil'); dd.dados = null; if (!$('vistaDesdobramento').hidden) ddCarregar('sil'); });
+  }
+  // Liga arrastar e teclado num tbody: só as linhas com data-ord se movem, entre si; ao soltar, grava a ordem nova
+  function ordLigar(tbody, nivelDe) {
+    if (tbody.getAttribute('data-ord-ligado')) return;
+    tbody.setAttribute('data-ord-ligado', '1');
+    var arrastada = null, antes = null, timer = null;
+    var gravar = function () {
+      var nova = ordLista(tbody);
+      if (antes && nova.join() !== antes.join()) ordSalvar(nivelDe(), nova);
+      antes = null;
+    };
+    tbody.addEventListener('dragstart', function (e) {
+      var al = e.target.closest && e.target.closest('.ord-alca'); if (!al) return;
+      arrastada = al.closest('tr'); antes = ordLista(tbody);
+      arrastada.classList.add('is-arrastando');
+      e.dataTransfer.effectAllowed = 'move';
+      try { e.dataTransfer.setData('text/plain', arrastada.getAttribute('data-ord')); e.dataTransfer.setDragImage(arrastada, 24, 20); } catch (x) { /* navegador sem suporte */ }
+    });
+    tbody.addEventListener('dragover', function (e) {
+      if (!arrastada) return;
+      var alvo = e.target.closest && e.target.closest('tr[data-ord]');
+      e.preventDefault(); e.dataTransfer.dropEffect = 'move';
+      if (!alvo || alvo === arrastada || alvo.parentNode !== tbody) return;
+      var r = alvo.getBoundingClientRect();
+      tbody.insertBefore(arrastada, e.clientY > r.top + r.height / 2 ? alvo.nextSibling : alvo);
+    });
+    tbody.addEventListener('drop', function (e) { if (arrastada) e.preventDefault(); });
+    tbody.addEventListener('dragend', function () {
+      if (!arrastada) return;
+      arrastada.classList.remove('is-arrastando'); var al = arrastada.querySelector('.ord-alca'); arrastada = null;
+      gravar(); if (al) al.focus();
+    });
+    tbody.addEventListener('keydown', function (e) {
+      var al = e.target.closest && e.target.closest('.ord-alca'); if (!al || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+      e.preventDefault();
+      var tr = al.closest('tr'), viz = tr;
+      do { viz = e.key === 'ArrowUp' ? viz.previousElementSibling : viz.nextElementSibling; } while (viz && !viz.hasAttribute('data-ord'));
+      if (!viz) return;
+      if (!antes) antes = ordLista(tbody);
+      tbody.insertBefore(tr, e.key === 'ArrowUp' ? viz : viz.nextSibling);
+      al.focus();
+      clearTimeout(timer); timer = setTimeout(gravar, 700); // várias setas seguidas = uma gravação
+    });
+  }
+
   function m3Carregar(fresco) {
     var chave = m3.bu || '*';
     if (m3.cache[chave] && fresco !== true) { m3.dados = m3.cache[chave]; m3Render(); if (fresco !== 'sil') return Promise.resolve(); }
@@ -716,6 +780,8 @@
       }).join('');
       return '<span class="m3-parcelas" aria-hidden="true">' + h + (resto ? '<span class="m3-parcela is-vazia" style="flex-grow:' + resto + '"></span>' : '') + '</span>';
     };
+    var m3Fixa = function (x) { return x.consolidado || x.meta.numero === 0; }; // meta 0 (desdobrada) não se move
+    var m3Ord = souAdmin() && metas.filter(function (x) { return !m3Fixa(x); }).length > 1;
     $('m3Linhas').innerHTML = metas.map(function (m, k) {
       var link = '#goal-card?card=' + encodeURIComponent(m.card);
       // Resultado consolidado do nível acima (CEO, COO, N5+): só o peso, sem Goal Card para escrever ou ver (D-48)
@@ -723,8 +789,9 @@
         '<td class="m3-centro"><span class="m3-peso"><b>' + esc(fpts(m.meta.peso)) + '</b>' + parcelas(k) + '</span></td>' +
         // Status: Aprovado só quando todas as metas que compõem o resultado estão aprovadas; senão traço (D-50)
         '<td class="m3-centro">' + (m.estado === 'aprovado' ? '<span class="st st-aprovado">' + esc(S.t('est.aprovado')) + '</span>' : '—') + '</td><td class="m3-centro">—</td><td class="m3-centro">—</td><td class="m3-centro">—</td><td class="m3-acao m3-centro"></td></tr>';
-      return '<tr>' +
-        '<td class="num">' + esc(m.meta.numero) + '</td>' +
+      var ordM = m3Ord && !m3Fixa(m);
+      return '<tr' + (ordM ? ' data-ord="' + esc(m.meta.numero) + '"' : '') + '>' +
+        '<td class="num">' + (ordM ? ordAlca(m.meta.numero) : '') + esc(m.meta.numero) + '</td>' +
         '<td><a class="m3-meta-link" data-card="' + esc(m.card) + '" href="' + esc(link) + '"><span class="m3-meta-tit">' + esc(m.meta.titulo) + '</span><span class="m3-meta-tipo">' + esc(S.t('m3.tipo.' + m.meta.tipo)) + ' · ' + esc(m.card) + '</span></a></td>' +
         '<td class="m3-centro"><span class="m3-peso"><b>' + esc(fpts(m.meta.peso)) + '</b>' + parcelas(k) + '</span></td>' +
         '<td class="m3-centro">' + (m.semAlteracao ? '—' : '<span class="st st-' + esc(m.estado) + '"' + (m.nivelAprov ? ' title="' + esc(m.nivelAprov.nome) + '"' : '') + '>' + esc(S.t('est.' + m.estado) + (m.nivelAprov && m.estado === 'em_aprovacao' ? ' · ' + m.nivelAprov.nome : '')) + '</span>') + '</td>' +
@@ -735,6 +802,7 @@
     }).join('');
     $('m3Rodape').innerHTML = '<tr><td></td><td>' + esc(S.t('m3.total')) + '</td><td class="m3-centro"><span class="m3-peso"><b' + (d.alertaPesos ? ' class="m3-alerta"' : '') + '>' +
       esc(fpts(t.pesoTotal || 0)) + '</b><span>/ ' + esc(fpts(esp)) + '</span></span></td><td colspan="5"></td></tr>';
+    if (m3Ord) ordLigar($('m3Linhas'), function () { var x = ((m3.dados || {}).metas || []).filter(function (y) { return !y.consolidado && y.meta.numero !== 0; })[0]; return (x && x.meta.nivel) || 'BU'; });
     m3RenderUnidade();
   }
   // Seletor País › BU com as BUs do recorte do usuário (sempre uma BU escolhida)
@@ -896,6 +964,7 @@
 
     // Cards das metas do COO: a barra dos 100% com a fatia da meta em ênfase e a evolução dos Goal Cards que ela gerou nas BUs
     var resId = (sc.filter(function (m) { return m.resultado; })[0] || {}).id;
+    $('ddCoo').style.setProperty('--dd-n', Math.max(1, sc.length));
     $('ddCoo').innerHTML = sc.map(function (m) {
       var alvo = m.resultado ? linhas.filter(function (l) { return l.resultado; }) : linhas.filter(function (l) { return (m.metasBu || []).indexOf(l.numero) >= 0; });
       var cels = [];
@@ -948,8 +1017,9 @@
     var linhaHtml = function (l) {
       var tags = ''; // sem selos "Nova" nem código COO ao lado do título da meta
       var apagada = dd.sel && !(l.origem === dd.sel || (l.resultado && dd.sel === resId));
-      return '<tr class="dd-linha' + (apagada ? ' is-apagada' : '') + (dd.sel && !apagada ? ' is-acesa' : '') + '">' +
-        '<th scope="row" class="dd-meta-cel"><span class="dd-n">' + (l.resultado ? '—' : esc(l.numero)) + '</span><span class="dd-meta-nome">' + esc(l.titulo) + '</span>' + tags + '</th>' +
+      var ord = ddOrd && !l.resultado;
+      return '<tr class="dd-linha' + (apagada ? ' is-apagada' : '') + (dd.sel && !apagada ? ' is-acesa' : '') + '"' + (ord ? ' data-ord="' + esc(l.numero) + '"' : '') + '>' +
+        '<th scope="row" class="dd-meta-cel"><span class="dd-meta-in">' + (ord ? ordAlca(l.numero) : '') + '<span class="dd-n">' + (l.resultado ? '—' : esc(l.numero)) + '</span><span class="dd-meta-nome">' + esc(l.titulo) + '</span>' + tags + '</span></th>' +
         bus.map(function (b) {
           var x = l.celulas[b.sigla];
           if (!x) return '<td class="dd-cel"><span class="dd-vazio" aria-hidden="true">–</span></td>';
@@ -961,11 +1031,13 @@
         }).join('') + '</tr>';
     };
     var res = linhas.filter(function (l) { return l.resultado; }), esp = linhas.filter(function (l) { return !l.resultado; });
+    var ddOrd = souAdmin() && esp.length > 1;
     var somaEsp = function (sig) { return esp.reduce(function (t, l) { return t + (l.celulas[sig] ? l.celulas[sig].peso : 0); }, 0); };
     var grupo = function (rot, valores) { return '<tr class="p2-pais dd-grupo"><td>' + esc(rot) + '</td>' + valores.map(function (v) { return '<td class="dd-cel">' + esc(v) + '</td>'; }).join('') + '</tr>'; };
     $('ddLinhas').innerHTML =
       grupo(S.t('dd.grupoResultado'), bus.map(function (b) { return fpts(par.pesoResultadoCoo || 0) + '%'; })) + res.map(linhaHtml).join('') +
       grupo(S.t('dd.grupoEspecificas'), bus.map(function (b) { return fpts(somaEsp(b.sigla)) + '%'; })) + esp.map(linhaHtml).join('');
+    if (ddOrd) ordLigar($('ddLinhas'), function () { return 'BU'; });
     var pt = par.pesoTotal || 100;
     $('ddRodape').innerHTML = '<tr><th scope="row">' + esc(S.t('dd.total')) + '</th>' + tot.map(function (t) {
       return '<td class="dd-cel"><span class="dd-total' + (t.alerta ? ' is-alerta' : '') + '">' + ico(t.alerta ? 'i-alert' : 'i-st-aprovado') + esc(S.fmt(t.total, 0)) + '</span></td>';

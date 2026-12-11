@@ -94,6 +94,7 @@ T = {
    'ID_META': 'Número interno da meta.',
    'ID_CICLO': 'Ciclo da meta.', 'CD_NIVEL': 'Nível da meta: CEO, COO, BU ou N5 a N9 (níveis abaixo da BU, D-43).',
    'NO_META': 'Número mostrado nas telas (ex.: 04); único no nível.',
+   'NO_ORDEM': 'Posição da meta na lista do nível (D-79), gravada quando o administrador arrasta as metas na Goals Matrix ou no AIP Goals. Vazio = segue o NO_META; a meta 0 fica sempre no topo.',
    'NM_TITULO': 'Título da meta (Goal Title).',
    'TP_META': 'FORMULA (Por fórmula) ou MARCOS (Por marcos).',
    'TP_ORIENTACAO': 'MAIOR (maior é melhor) ou MENOR (menor é melhor).',
