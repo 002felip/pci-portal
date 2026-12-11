@@ -8,12 +8,14 @@
    ===================================================================================================================== */
 SET NOCOUNT ON;
 GO
+-- Cada comando que usa NO_ORDEM roda por EXEC: assim o script também funciona em ferramentas que não separam os blocos
+-- por GO (o SQL Server compilaria o lote inteiro antes de a coluna existir e responderia "Invalid column name 'NO_ORDEM'").
 IF COL_LENGTH('PM.AIP_META', 'NO_ORDEM') IS NULL
-  ALTER TABLE PM.AIP_META ADD NO_ORDEM SMALLINT NULL;
+  EXEC('ALTER TABLE PM.AIP_META ADD NO_ORDEM SMALLINT NULL');
 GO
 IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = 'CK_AIP_META_ORDEM')
-  ALTER TABLE PM.AIP_META ADD CONSTRAINT CK_AIP_META_ORDEM CHECK (NO_ORDEM IS NULL OR NO_ORDEM >= 0);
+  EXEC('ALTER TABLE PM.AIP_META ADD CONSTRAINT CK_AIP_META_ORDEM CHECK (NO_ORDEM IS NULL OR NO_ORDEM >= 0)');
 GO
-SELECT CD_NIVEL, COUNT(*) AS METAS, SUM(CASE WHEN NO_ORDEM IS NULL THEN 0 ELSE 1 END) AS COM_ORDEM
-FROM PM.AIP_META WHERE SG_ATIVA = 'S' GROUP BY CD_NIVEL ORDER BY CD_NIVEL;
+EXEC('SELECT CD_NIVEL, COUNT(*) AS METAS, SUM(CASE WHEN NO_ORDEM IS NULL THEN 0 ELSE 1 END) AS COM_ORDEM
+      FROM PM.AIP_META WHERE SG_ATIVA = ''S'' GROUP BY CD_NIVEL ORDER BY CD_NIVEL');
 GO
