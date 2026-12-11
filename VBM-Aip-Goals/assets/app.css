@@ -1975,3 +1975,6 @@ body.is-largo .page:has(#vistaAprov:not([hidden])) { padding-inline: clamp(0.75r
 .ord-alca:active { cursor: grabbing; }
 tr.is-arrastando { opacity: 0.45; }
 tr.is-arrastando > * { background: color-mix(in srgb, var(--accent-strong) 8%, transparent); }
+/* AIP Goals: a alça ocupa o vazio à esquerda do número (a coluna # é larga e o número fica à direita) */
+.m3-tabela td.num { position: relative; padding-left: 2rem; }
+.m3-tabela td.num .ord-alca { position: absolute; left: 0.5rem; top: 50%; margin: 0; transform: translateY(-50%); }
