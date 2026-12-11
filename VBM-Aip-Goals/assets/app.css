@@ -1019,7 +1019,7 @@ body.is-largo .secao { background: color-mix(in srgb, var(--panel) 45%, var(--ca
 /* Colunas das BUs com a mesma largura (11/12/2026): o nome quebra em duas linhas quando não cabe */
 .dd-tabela { table-layout: fixed; }
 .dd-tabela .dd-cab-pais th:first-child { width: 22%; }
-.dd-tabela thead th.dd-col-bu { white-space: normal; vertical-align: bottom; line-height: 1.2; overflow-wrap: break-word; hyphens: manual; }
+.dd-tabela thead th.dd-col-bu { white-space: normal; vertical-align: middle; line-height: 1.2; overflow-wrap: break-word; hyphens: manual; }
 @media (max-width: 720px) { .dd-tabela { min-width: 44rem; } }
 .dd-col-bu a:hover { color: var(--accent-strong); text-decoration: underline; }
 .dd-tabela :is(tbody, tfoot) th { padding: 0.5rem 0.625rem; text-align: left; font: 400 0.8rem var(--font-ui); letter-spacing: 0; text-transform: none; white-space: normal; color: var(--text); border-bottom: 1px solid var(--line); }
