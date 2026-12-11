@@ -132,13 +132,24 @@ function progressoEtapas(cards, etapas, niveis) {
 }
 
 // T03 — metas de uma BU: quantidade e peso por situação, soma dos pesos e alerta da RN-16.
+// Ordem de exibição das metas (D-79): a gravada pelo administrador; sem ela, o número. A meta 0 (desdobrada do nível acima) é sempre a primeira.
+const ordemMeta = (m) => (m.numero === 0 ? -1 : m.ordem != null ? Number(m.ordem) : Number(m.numero));
+// Ordem nova pedida pelo administrador: nível válido e números inteiros, sem repetição e sem a meta 0
+const NIVEIS_META = ['CEO', 'COO', 'BU', 'N5', 'N6', 'N7', 'N8', 'N9'];
+function validarOrdem(corpo) {
+  const nivel = String((corpo || {}).nivel || '').toUpperCase(), numeros = (corpo || {}).numeros;
+  if (!NIVEIS_META.includes(nivel) || !Array.isArray(numeros) || !numeros.length || numeros.length > 60) return null;
+  if (!numeros.every((n) => Number.isInteger(n) && n > 0 && n < 1000) || new Set(numeros).size !== numeros.length) return null;
+  return { nivel, numeros };
+}
+
 function agregarMetas(cards, pesoEsperado, limite, hoje = new Date()) {
   const metas = cards
     .map((c) => {
       const diasUteis = c.desde ? diasUteisEntre(c.desde, hoje) : 0;
       return { ...c, diasUteis, parada: c.estado === 'em_aprovacao' && diasUteis > limite };
     })
-    .sort((a, b) => a.meta.numero - b.meta.numero);
+    .sort((a, b) => ordemMeta(a.meta) - ordemMeta(b.meta) || a.meta.numero - b.meta.numero);
   const soma = (l) => r2(l.reduce((t, c) => t + (Number(c.meta.peso) || 0), 0));
   const peso = Object.fromEntries(ESTADOS.map((e) => [e, soma(metas.filter((c) => c.estado === e))]));
   const qtd = Object.fromEntries(ESTADOS.map((e) => [e, metas.filter((c) => c.estado === e).length]));
@@ -167,9 +178,10 @@ function agregarDesdobramento(base, cards, bus) {
   const linhas = [{ numero: 0, titulo: "COO's Scorecard Result", tipo: 'formula', resultado: true, origem: null, nova: false,
     celulas: Object.fromEntries(bus.map((b) => [b.sigla, celula(b.sigla, 0, resultado)])) }]
     .concat(base.metasBu
-      .map((m) => ({ numero: m.numero, titulo: m.titulo, tipo: m.tipo, resultado: false, origem: m.origem || null, nova: !!m.nova,
+      .map((m) => ({ numero: m.numero, ordem: m.ordem != null ? m.ordem : m.numero, titulo: m.titulo, tipo: m.tipo, resultado: false, origem: m.origem || null, nova: !!m.nova,
         celulas: Object.fromEntries(bus.map((b) => [b.sigla, celula(b.sigla, m.numero, m.pesos[b.sigla])])) }))
-      .filter((l) => Object.values(l.celulas).some(Boolean)));
+      .filter((l) => Object.values(l.celulas).some(Boolean))
+      .sort((a, b) => ordemMeta(a) - ordemMeta(b) || a.numero - b.numero));
   const totais = bus.map((b) => {
     const especificas = r2(linhas.filter((l) => !l.resultado).reduce((t, l) => t + (l.celulas[b.sigla] ? l.celulas[b.sigla].peso : 0), 0));
     const aprovado = r2(linhas.reduce((t, l) => t + (l.celulas[b.sigla] && l.celulas[b.sigla].estado === 'aprovado' ? l.celulas[b.sigla].peso : 0), 0));
@@ -897,6 +909,19 @@ function criarAipGoalsRouter({ dados, agora = () => new Date() } = {}) {
       res.json({ ok: true, aba, ...(r && r.simulado ? { simulado: true } : {}), evento: { tipo: 'configuracao', quem: ctx.email, quando: ctx.hoje.toISOString() } });
     } catch (err) { falha(res, '/configuracao/salvar', err, 'Não foi possível salvar a configuração.'); }
   });
+  // Ordem das metas (D-79): só o administrador reordena; vale para todos (Goals Matrix e AIP Goals). A meta 0 não entra
+  router.post('/metas/ordem', express.json({ limit: '10kb' }), async (req, res) => {
+    try {
+      const ctx = await exigirAdmin(req, res, true); if (!ctx) return;
+      const pedido = validarOrdem(req.body);
+      if (!pedido) return res.status(400).json({ error: 'Ordem inválida.', codigo: 'PARAMETRO' });
+      const base = await dados.painel(ctx.hoje); if (!base) return semCiclo(res);
+      if (base.ciclo.aberto === false) return res.status(409).json({ error: 'Ciclo fechado: a ordem não pode mudar.', codigo: 'CICLO_FECHADO' });
+      const r = await dados.ordenarMetas(pedido.nivel, pedido.numeros, ctx);
+      if (r && r.erro) return res.status(400).json({ error: 'A lista não corresponde às metas do nível.', codigo: 'PARAMETRO' });
+      res.json({ ok: true, ...(r && r.simulado ? { simulado: true } : {}) });
+    } catch (err) { falha(res, '/metas/ordem', err, 'Não foi possível gravar a ordem das metas.'); }
+  });
   // Ciclo: fechar, reabrir ou abrir o próximo (só um aberto por vez)
   router.post('/configuracao/ciclo', express.json({ limit: '10kb' }), async (req, res) => {
     try {
@@ -958,4 +983,4 @@ function criarAipGoalsRouter({ dados, agora = () => new Date() } = {}) {
   return router;
 }
 
-module.exports = { progressoEtapas, atividadePadrao, montarFluxo, ehDecisor, corrigivelNoNivel1, direcionadoA, validarConfiguracao, LIMITES_CAMPO, camposLongos, validarNovoCiclo, filaAprovacao, IDADES, MAX_COMENTARIO, criarAipGoalsRouter, camposObrigatorios, validarDecisao, modoDoCard, podeDecidir, linhaDoCard, ehAprovador, contribuidorDe, ehAdmin, podeEditar, OBRIGATORIOS, LIMITE_COMENTARIO, agregarPainel, agregarMetas, agregarDesdobramento, diasUteisEntre, ESTADOS, validarConfiguracao, somaPesosPorNivel, unidadesAtivas, ABAS_CONFIG, GRUPOS, dataValida, filtrarEventos, TIPOS_EVENTO, SECOES_LOG, PERIODOS };
+module.exports = { validarOrdem, ordemMeta, progressoEtapas, atividadePadrao, montarFluxo, ehDecisor, corrigivelNoNivel1, direcionadoA, validarConfiguracao, LIMITES_CAMPO, camposLongos, validarNovoCiclo, filaAprovacao, IDADES, MAX_COMENTARIO, criarAipGoalsRouter, camposObrigatorios, validarDecisao, modoDoCard, podeDecidir, linhaDoCard, ehAprovador, contribuidorDe, ehAdmin, podeEditar, OBRIGATORIOS, LIMITE_COMENTARIO, agregarPainel, agregarMetas, agregarDesdobramento, diasUteisEntre, ESTADOS, validarConfiguracao, somaPesosPorNivel, unidadesAtivas, ABAS_CONFIG, GRUPOS, dataValida, filtrarEventos, TIPOS_EVENTO, SECOES_LOG, PERIODOS };

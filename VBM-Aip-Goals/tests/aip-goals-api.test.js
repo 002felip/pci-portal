@@ -578,3 +578,20 @@ test('Janelas do ciclo ligadas a atividades (D-75): cascata, proposta (só envia
   assert.ok(validarConfiguracao('ciclo', et([{}, {}, { atividade: 'nivel', nivel: 1 }, { atividade: 'nivel', nivel: 1 }]), base, hoje).some((e) => e.codigo === 'ATIVIDADE_DUP'));
   assert.ok(validarConfiguracao('ciclo', et([{}, {}, { atividade: 'nivel', nivel: 7 }]), base, hoje).some((e) => e.codigo === 'ATIVIDADE'));
 });
+
+test('ordem das metas (D-79): meta 0 sempre primeiro; validação do pedido; só o administrador grava', async () => {
+  const { ordemMeta, validarOrdem } = require('../aip-goals-api');
+  const lista = [{ meta: { numero: 2, ordem: 1 } }, { meta: { numero: 0 } }, { meta: { numero: 1, ordem: 2 } }, { meta: { numero: 3 } }];
+  assert.deepStrictEqual(agregarMetas(lista, 100, 3, HOJE).metas.map((c) => c.meta.numero), [0, 2, 1, 3]);
+  assert.strictEqual(ordemMeta({ numero: 0, ordem: 9 }), -1);
+  assert.deepStrictEqual(validarOrdem({ nivel: 'bu', numeros: [3, 1] }), { nivel: 'BU', numeros: [3, 1] });
+  for (const ruim of [{ nivel: 'BU', numeros: [0, 1] }, { nivel: 'BU', numeros: [1, 1] }, { nivel: 'X', numeros: [1] }, { nivel: 'BU', numeros: [] }, { nivel: 'BU', numeros: ['1'] }]) assert.strictEqual(validarOrdem(ruim), null);
+  const admin = await servidor(criarAipGoalsRouter({ agora: () => HOJE, papeisDe: () => [{ papel: 'admin' }] }));
+  const focal = await servidor(criarAipGoalsRouter({ agora: () => HOJE, papeisDe: () => [{ papel: 'ponto_focal', bu: 'Salobo' }] }));
+  try {
+    const h = { 'X-Forwarded-Email': 'a@vale.com' };
+    assert.strictEqual((await enviar(admin, '/api/metas/ordem', { nivel: 'BU', numeros: [2, 1] }, h)).status, 200);
+    assert.strictEqual((await enviar(admin, '/api/metas/ordem', { nivel: 'BU', numeros: [0, 1] }, h)).status, 400);
+    assert.strictEqual((await enviar(focal, '/api/metas/ordem', { nivel: 'BU', numeros: [2, 1] }, h)).status, 403);
+  } finally { admin.close(); focal.close(); }
+});

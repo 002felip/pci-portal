@@ -231,7 +231,7 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
 
   // ── Goal Cards do ciclo (T02, T03, T13, T14) ──
   const SQL_CARDS = `SELECT gc.ID_NIVEL_APROVACAO, na.NO_NIVEL AS NO_NIVEL_APROV, na.NM_AREA_APROVADORA, ${CAMPOS_JANELA}, gc.ID_GOAL_CARD, gc.CD_GOAL_CARD, gc.TP_ESTADO, CASE WHEN gc.DS_RASCUNHO IS NULL THEN 0 ELSE 1 END AS TEM_RASCUNHO, gc.CD_MATRICULA, gc.DT_ATUALIZACAO, gc.ID_SITE,
-      m.NO_META, m.NM_TITULO, m.TP_META, m.TP_ORIENTACAO, m.ID_META_ORIGEM, ${NOME_SITE('s')} AS NM_SITE, s.NM_PAIS, s.NO_NIVEL_HIERARQUIA AS NO_NIVEL_UN,
+      m.NO_META, m.NO_ORDEM, m.CD_NIVEL AS CD_NIVEL_META, m.NM_TITULO, m.TP_META, m.TP_ORIENTACAO, m.ID_META_ORIGEM, ${NOME_SITE('s')} AS NM_SITE, s.NM_PAIS, s.NO_NIVEL_HIERARQUIA AS NO_NIVEL_UN,
       CASE WHEN m.CD_NIVEL IN ('CEO', 'COO') OR (m.NO_META = 0 AND m.CD_NIVEL <> 'BU') THEN m.VL_PESO WHEN m.NO_META = 0 THEN c.QTDE_PONTOS_HERDADOS_BU ELSE mp.VL_PESO END AS VL_PESO,
       v.NO_VERSAO, v.DT_VERSAO, v.CD_MATRICULA_AUTOR, v.DT_DECISAO
     FROM PM.AIP_GOAL_CARD gc
@@ -251,10 +251,12 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
     if ((e === 'EM_REVISAO' || e === 'APROVADO') && l.DT_DECISAO) return isoDia(l.DT_DECISAO);
     return isoDia(l.DT_ATUALIZACAO);
   }
+  // Ordem de exibição da meta (D-79): a gravada pelo administrador; sem ela, o próprio número. A meta 0 (desdobrada) é sempre a primeira.
+  const ordemDe = (l) => (l.NO_META === 0 ? 0 : l.NO_ORDEM != null ? Number(l.NO_ORDEM) : Number(l.NO_META));
   function cardDe(l, nomes) {
     const estado = ESTADO_DE[l.TP_ESTADO];
     return { card: l.CD_GOAL_CARD, id: l.ID_GOAL_CARD, bu: { sigla: String(l.NM_SITE).trim(), pais: String(l.NM_PAIS || '').trim() },
-      meta: { numero: l.NO_META, titulo: l.NO_META === 0 ? (l.NM_TITULO || TITULO_RESULTADO) : l.NM_TITULO, tipo: String(l.TP_META).toLowerCase(), peso: Number(l.VL_PESO) || 0, ...(l.NO_META === 0 ? { resultado: true } : {}), ...(l.ID_META_ORIGEM ? { cascata: true } : {}) },
+      meta: { numero: l.NO_META, nivel: l.CD_NIVEL_META || null, ordem: ordemDe(l), titulo: l.NO_META === 0 ? (l.NM_TITULO || TITULO_RESULTADO) : l.NM_TITULO, tipo: String(l.TP_META).toLowerCase(), peso: Number(l.VL_PESO) || 0, ...(l.NO_META === 0 ? { resultado: true } : {}), ...(l.ID_META_ORIGEM ? { cascata: true } : {}) },
       // Meta 0 fora da BU = resultado consolidado do nível acima: só peso, sem Goal Card para escrever ou ver
       ...(l.NO_META === 0 ? { consolidado: true } : {}),
       // Card recém-criado, ninguém mexeu na ficha (sem rascunho salvo e sem versão): a lista mostra "—" no lugar de Rascunho (D-49)
@@ -288,10 +290,10 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
 
   // ── Metas do ciclo ──
   async function metasDoCiclo(idCiclo, q = runQuery) {
-    const r = await q(`SELECT m.ID_META, m.CD_NIVEL, m.NO_META, m.NM_TITULO, m.TP_META, m.TP_ORIENTACAO, m.VL_PESO, m.SG_ATIVA, m.ID_META_ORIGEM,
+    const r = await q(`SELECT m.ID_META, m.CD_NIVEL, m.NO_META, m.NO_ORDEM, m.NM_TITULO, m.TP_META, m.TP_ORIENTACAO, m.VL_PESO, m.SG_ATIVA, m.ID_META_ORIGEM,
         o.NO_META AS NO_ORIGEM, o.CD_NIVEL AS NIVEL_ORIGEM
       FROM PM.AIP_META m LEFT JOIN PM.AIP_META o ON o.ID_META = m.ID_META_ORIGEM
-      WHERE m.ID_CICLO = @ciclo ORDER BY m.CD_NIVEL, m.NO_META`, { ciclo: P.int(idCiclo) });
+      WHERE m.ID_CICLO = @ciclo ORDER BY m.CD_NIVEL, CASE WHEN m.NO_META = 0 THEN 0 ELSE COALESCE(m.NO_ORDEM, m.NO_META) END, m.NO_META`, { ciclo: P.int(idCiclo) });
     const pr = await q(`SELECT mp.ID_META, mp.ID_SITE, mp.VL_PESO FROM PM.AIP_META_PESO mp JOIN PM.AIP_META m ON m.ID_META = mp.ID_META WHERE m.ID_CICLO = @ciclo`, { ciclo: P.int(idCiclo) });
     return { metas: r.recordset, pesos: pr.recordset };
   }
@@ -304,7 +306,7 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
     const { metas, pesos } = await metasDoCiclo(c.ID_CICLO);
     const ativas = metas.filter((m) => m.SG_ATIVA === 'S');
     const bu = ativas.filter((m) => m.CD_NIVEL === 'BU' && m.NO_META > 0);
-    const metasBu = bu.map((m) => ({ numero: m.NO_META, titulo: m.NM_TITULO, tipo: m.TP_META.toLowerCase(), nova: false,
+    const metasBu = bu.map((m) => ({ numero: m.NO_META, ordem: ordemDe(m), titulo: m.NM_TITULO, tipo: m.TP_META.toLowerCase(), nova: false,
       origem: m.NIVEL_ORIGEM === 'COO' ? codigoOrigem(c.NO_ANO, m.NO_ORIGEM) : null,
       pesos: Object.fromEntries(pesos.filter((p) => p.ID_META === m.ID_META && sigla.has(p.ID_SITE)).map((p) => [sigla.get(p.ID_SITE), Number(p.VL_PESO)])) }));
     // Código próprio do resultado do CEO (meta 0): o da meta 1 do COO é outro, e ids iguais selecionavam os dois cards juntos
@@ -1175,6 +1177,24 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
     });
   }
 
+  // Ordem das metas de um nível (D-79): o administrador arrasta na Goals Matrix ou no AIP Goals; vale para todos.
+  // numeros = todas as metas ativas do nível (menos a 0, que fica sempre no topo), na ordem nova.
+  async function ordenarMetas(nivel, numeros, ctx) {
+    return transacao(async (q) => {
+      const r = await q("SELECT ID_META, NO_META FROM PM.AIP_META WHERE ID_CICLO = @ciclo AND CD_NIVEL = @nivel AND SG_ATIVA = 'S' AND NO_META > 0",
+        { ciclo: P.int(ctx.idCiclo), nivel: P.vc(nivel, 20) });
+      const atuais = r.recordset.map((m) => m.NO_META).sort((a, b) => a - b);
+      if (atuais.length !== numeros.length || [...numeros].sort((a, b) => a - b).some((n, i) => n !== atuais[i])) return { erro: 'METAS' };
+      for (let i = 0; i < numeros.length; i++) {
+        await q('UPDATE PM.AIP_META SET NO_ORDEM = @ordem WHERE ID_CICLO = @ciclo AND CD_NIVEL = @nivel AND NO_META = @no',
+          { ordem: P.sm(i + 1), ciclo: P.int(ctx.idCiclo), nivel: P.vc(nivel, 20), no: P.sm(numeros[i]) });
+      }
+      await evento(q, { ciclo: ctx.idCiclo, tipo: 'CONFIGURACAO', quem: ctx.quem, grupo: 'ADMIN', secao: 'metas', comentario: `reordenou as metas (${nivel}): ${numeros.join(', ')}` });
+      console.log(`${TAG} ordem das metas ${nivel} no ciclo ${ctx.idCiclo}: ${numeros.join(', ')} (por ${ctx.quem})`);
+      return { ok: true };
+    });
+  }
+
   // Fechar, reabrir ou abrir um novo ciclo no ano escolhido (cópia do atual: BUs, grupos, metas e pesos; datas no novo ano)
   async function acaoCiclo(acao, ano, ctx, etapas) {
     return transacao(async (q) => {
@@ -1224,8 +1244,8 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
         LEFT JOIN PM.AIP_NIVEL_APROVACAO na ON na.ID_NIVEL_APROVACAO = p.ID_NIVEL_APROVACAO
         LEFT JOIN PM.AIP_NIVEL_APROVACAO nn ON nn.ID_CICLO = @novo AND nn.NO_NIVEL = na.NO_NIVEL
         WHERE p.ID_CICLO = @origem AND p.SG_ATIVO = 'S'`, prm);
-      await q(`INSERT PM.AIP_META (ID_CICLO, CD_NIVEL, NO_META, NM_TITULO, TP_META, TP_ORIENTACAO, VL_PESO)
-        SELECT @novo, CD_NIVEL, NO_META, NM_TITULO, TP_META, TP_ORIENTACAO, VL_PESO FROM PM.AIP_META WHERE ID_CICLO = @origem AND SG_ATIVA = 'S'`, prm);
+      await q(`INSERT PM.AIP_META (ID_CICLO, CD_NIVEL, NO_META, NO_ORDEM, NM_TITULO, TP_META, TP_ORIENTACAO, VL_PESO)
+        SELECT @novo, CD_NIVEL, NO_META, NO_ORDEM, NM_TITULO, TP_META, TP_ORIENTACAO, VL_PESO FROM PM.AIP_META WHERE ID_CICLO = @origem AND SG_ATIVA = 'S'`, prm);
       // Origem (meta do COO) refeita entre as metas do novo ciclo, pelo nível e número
       await q(`UPDATE n SET n.ID_META_ORIGEM = nn.ID_META
         FROM PM.AIP_META n
@@ -1279,7 +1299,7 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
     },
     contexto, ciclo: async (hoje) => { const cc = await cicloCompleto(hoje); return cc ? cc.ciclo : null; },
     painel, desdobramento, goalCard, versoes, actionLog, configuracao,
-    buscarPessoas, hierarquiaMdm, salvarRascunho, submeter, reabrir, decidir, aprovarEmLote, comentar, registrarNegado, salvarConfiguracao, acaoCiclo,
+    buscarPessoas, hierarquiaMdm, salvarRascunho, submeter, reabrir, decidir, aprovarEmLote, comentar, registrarNegado, salvarConfiguracao, ordenarMetas, acaoCiclo,
     _sql: { SQL_CARDS }, // exposto para o teste de sintaxe
   };
 }

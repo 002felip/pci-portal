@@ -24,6 +24,7 @@ passa para `BDIBPBMSA_PRD`. A aplicação não tem mais dados de exemplo: os de 
 | `020_pm_canal_teams_por_bu.sql` | Cada BU no seu canal do Teams: cria `PM.AIP_CANAL_TEAMS` (de–para unidade → equipe e canal, com uma linha de canal padrão) e as colunas `CD_EQUIPE_TEAMS`/`CD_CANAL_TEAMS` na fila. Traz a lista das BUs pronta para preencher com os ids tirados do link do canal | Depois do `019`, quando os canais existirem no Teams |
 | `021_pm_notificacao_gerar_alinhada.sql` | Põe `PM.SP_AIP_NOTIFICACAO_GERAR` com o mesmo SQL da aplicação (inglês e canal por BU): ela tinha ficado no texto do `018` e a via de recuperação reproduzia o defeito que deveria consertar. Recria também os avisos que nasceram com `CD_CANAL_TEAMS` nulo, porque o gatilho "Quando um item é criado" não volta atrás numa linha já vista | Depois do `020`, e depois de publicar a aplicação |
 | `018_pm_notificacao_fila.sql` | Deixa a fila pronta para o gatilho "Quando um item é criado" do Power Automate, no mesmo desenho do Flow do Kaizen: `PM.AIP_NOTIFICACAO` ganha colunas achatadas (nome, e-mail, título, texto) e o gatilho `PM.TG_AIP_EVENTO_NOTIFICA` cria a linha a cada submissão, decisão ou mudança de ciclo. O pacote do Flow está em `VBM-Aip-Goals/automate/` | Depois do `017`, quando for ligar as notificações |
+| `022_pm_ordem_metas.sql` | Ordem das metas (D-79): coluna `NO_ORDEM` em `PM.AIP_META`, gravada quando o administrador arrasta as metas na Goals Matrix ou no AIP Goals. **Rode antes do deploy** (DEV e PRD). Não apaga nada; pode repetir |
 
 ## Produção (`prd/`)
 

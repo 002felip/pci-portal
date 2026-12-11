@@ -696,6 +696,15 @@
      "fk": null
     },
     {
+     "n": "NO_ORDEM",
+     "ty": "smallint",
+     "req": false,
+     "gen": false,
+     "ident": false,
+     "pk": false,
+     "fk": null
+    },
+    {
      "n": "NM_TITULO",
      "ty": "varchar(100)",
      "req": true,
@@ -1085,13 +1094,6 @@
  ],
  "fks": [
   {
-   "from": "AIP_META",
-   "col": "ID_META_ORIGEM",
-   "to": "AIP_META",
-   "tocol": "ID_META",
-   "name": "FK_AIP_META_AIP_META"
-  },
-  {
    "from": "AIP_CICLO",
    "col": "ID_CICLO_ORIGEM",
    "to": "AIP_CICLO",
@@ -1127,11 +1129,39 @@
    "name": "FK_AIP_CICLO_SITE_UNIDADE"
   },
   {
+   "from": "AIP_GOAL_CARD",
+   "col": "ID_META",
+   "to": "AIP_META",
+   "tocol": "ID_META",
+   "name": "FK_AIP_GOAL_CARD_AIP_META"
+  },
+  {
+   "from": "AIP_GOAL_CARD",
+   "col": "ID_SITE",
+   "to": "UNIDADE_ORGANIZACIONAL",
+   "tocol": "ID_UNIDADE_ORGANIZACIONAL",
+   "name": "FK_AIP_GOAL_CARD_UNIDADE"
+  },
+  {
+   "from": "AIP_GOAL_CARD",
+   "col": "ID_NIVEL_APROVACAO",
+   "to": "AIP_NIVEL_APROVACAO",
+   "tocol": "ID_NIVEL_APROVACAO",
+   "name": "FK_AIP_GOAL_CARD_AIP_NIVEL_APROVACAO"
+  },
+  {
    "from": "AIP_META",
    "col": "ID_CICLO",
    "to": "AIP_CICLO",
    "tocol": "ID_CICLO",
    "name": "FK_AIP_META_AIP_CICLO"
+  },
+  {
+   "from": "AIP_META",
+   "col": "ID_META_ORIGEM",
+   "to": "AIP_META",
+   "tocol": "ID_META",
+   "name": "FK_AIP_META_AIP_META"
   },
   {
    "from": "AIP_META_PESO",
@@ -1174,27 +1204,6 @@
    "to": "AIP_NIVEL_APROVACAO",
    "tocol": "ID_NIVEL_APROVACAO",
    "name": "FK_AIP_PAPEL_AIP_NIVEL_APROVACAO"
-  },
-  {
-   "from": "AIP_GOAL_CARD",
-   "col": "ID_META",
-   "to": "AIP_META",
-   "tocol": "ID_META",
-   "name": "FK_AIP_GOAL_CARD_AIP_META"
-  },
-  {
-   "from": "AIP_GOAL_CARD",
-   "col": "ID_SITE",
-   "to": "UNIDADE_ORGANIZACIONAL",
-   "tocol": "ID_UNIDADE_ORGANIZACIONAL",
-   "name": "FK_AIP_GOAL_CARD_UNIDADE"
-  },
-  {
-   "from": "AIP_GOAL_CARD",
-   "col": "ID_NIVEL_APROVACAO",
-   "to": "AIP_NIVEL_APROVACAO",
-   "tocol": "ID_NIVEL_APROVACAO",
-   "name": "FK_AIP_GOAL_CARD_AIP_NIVEL_APROVACAO"
   },
   {
    "from": "AIP_GOAL_CARD_VERSAO",
@@ -1344,6 +1353,11 @@
   },
   {
    "t": "AIP_META",
+   "name": "CK_AIP_META_ORDEM",
+   "def": "CHECK (((no_ordem IS NULL) OR (no_ordem >= 0)))"
+  },
+  {
+   "t": "AIP_META",
    "name": "CK_AIP_META_NIVEL",
    "def": "CHECK (((cd_nivel)::text = ANY ((ARRAY['CEO'::character varying, 'COO'::character varying, 'BU'::character varying, 'N5'::character varying, 'N6'::character varying, 'N7'::character varying, 'N8'::character varying, 'N9'::character varying])::text[])))"
   },
@@ -1399,16 +1413,6 @@
   },
   {
    "t": "AIP_GOAL_CARD",
-   "name": "CK_AIP_GOAL_CARD_ESTADO",
-   "def": "CHECK (((tp_estado)::text = ANY ((ARRAY['RASCUNHO'::character varying, 'EM_APROVACAO'::character varying, 'EM_REVISAO'::character varying, 'APROVADO'::character varying])::text[])))"
-  },
-  {
-   "t": "AIP_GOAL_CARD",
-   "name": "CK_AIP_GOAL_CARD_OFICIAL",
-   "def": "CHECK ((((tp_estado)::text = 'APROVADO'::text) = (no_versao_oficial IS NOT NULL)))"
-  },
-  {
-   "t": "AIP_GOAL_CARD",
    "name": "UQ_AIP_GOAL_CARD_CD",
    "def": "UNIQUE (cd_goal_card)"
   },
@@ -1416,6 +1420,16 @@
    "t": "AIP_GOAL_CARD",
    "name": "UQ_AIP_GOAL_CARD",
    "def": "UNIQUE (id_meta, id_site)"
+  },
+  {
+   "t": "AIP_GOAL_CARD",
+   "name": "CK_AIP_GOAL_CARD_ESTADO",
+   "def": "CHECK (((tp_estado)::text = ANY ((ARRAY['RASCUNHO'::character varying, 'EM_APROVACAO'::character varying, 'EM_REVISAO'::character varying, 'APROVADO'::character varying])::text[])))"
+  },
+  {
+   "t": "AIP_GOAL_CARD",
+   "name": "CK_AIP_GOAL_CARD_OFICIAL",
+   "def": "CHECK ((((tp_estado)::text = 'APROVADO'::text) = (no_versao_oficial IS NOT NULL)))"
   },
   {
    "t": "AIP_GOAL_CARD_VERSAO",

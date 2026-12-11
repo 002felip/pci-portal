@@ -149,7 +149,7 @@ h2 { font-size: 1.1rem; margin: 6px 0 0; }
       <h1>DER do AIP Goals</h1>
       <p class="sub">VBM AIP Goals · modelo proposto (fase 1) · Azure SQL, convenções do Schema IBP · 19/11/2026 · níveis de aprovação por ciclo (30/11/2026) · janela do ciclo no comando do fluxo e comentário da devolução opcional (04/12/2026)</p>
     </div>
-    <div class="stats"><span><b>13</b> tabelas</span><span><b>113</b> campos</span><span><b>23</b> ligações</span><span><b>46</b> regras</span></div>
+    <div class="stats"><span><b>13</b> tabelas</span><span><b>114</b> campos</span><span><b>23</b> ligações</span><span><b>45</b> regras</span></div>
   </header>
 
   <div class="legend" aria-label="Legenda">
@@ -167,11 +167,6 @@ h2 { font-size: 1.1rem; margin: 6px 0 0; }
     <div class="scroll">
 <svg id="der" viewBox="0 0 1780 1043" role="img" aria-label="Diagrama do banco do AIP Goals: o ciclo e os grupos à esquerda, o desdobramento de metas e pesos no centro, o Goal Card com versões e decisões e, à direita, comentários, log e notificações.">
 <g class="edges">
-<g class="edge" data-rel="AIP_META AIP_META"><title>FK_AIP_META_AIP_META: AIP_META.ID_META_ORIGEM → AIP_META.ID_META</title>
-<path class="wire" d="M820,409.5 L844,409.5 L844,276.5 L820,276.5"/>
-<g class="card"><path d="M832,409.5 L820,403.5 M832,409.5 L820,409.5 M832,409.5 L820,415.5"/><circle cx="838" cy="409.5" r="3.5" class="hollow"/><path d="M827,270.5 L827,282.5"/><circle cx="835" cy="276.5" r="3.5" class="hollow"/></g>
-<text class="elabel" x="844.0" y="343.0" transform="rotate(-90 844.0 343.0)" dy="-5" text-anchor="middle">desdobrada de</text>
-</g>
 <g class="edge" data-rel="AIP_CICLO AIP_CICLO"><title>FK_AIP_CICLO_AIP_CICLO: AIP_CICLO.ID_CICLO_ORIGEM → AIP_CICLO.ID_CICLO</title>
 <path class="wire" d="M350,145.5 L374,145.5 L374,69.5 L350,69.5"/>
 <g class="card"><path d="M362,145.5 L350,139.5 M362,145.5 L350,145.5 M362,145.5 L350,151.5"/><circle cx="368" cy="145.5" r="3.5" class="hollow"/><path d="M357,63.5 L357,75.5"/><circle cx="365" cy="69.5" r="3.5" class="hollow"/></g>
@@ -197,25 +192,45 @@ h2 { font-size: 1.1rem; margin: 6px 0 0; }
 <g class="card"><path d="M478,88.5 L490,82.5 M478,88.5 L490,88.5 M478,88.5 L490,94.5"/><circle cx="472" cy="88.5" r="3.5" class="hollow"/><path d="M357,817.5 L357,829.5 M362,817.5 L362,829.5"/></g>
 <text class="elabel" x="420.0" y="456.0" transform="rotate(-90 420.0 456.0)" dy="-5" text-anchor="middle">é a BU</text>
 </g>
+<g class="edge" data-rel="AIP_GOAL_CARD AIP_META"><title>FK_AIP_GOAL_CARD_AIP_META: AIP_GOAL_CARD.ID_META → AIP_META.ID_META</title>
+<path class="wire" d="M960,107.5 L890.0,107.5 L890.0,276.5 L820,276.5"/>
+<g class="card"><path d="M948,107.5 L960,101.5 M948,107.5 L960,107.5 M948,107.5 L960,113.5"/><circle cx="942" cy="107.5" r="3.5" class="hollow"/><path d="M827,270.5 L827,282.5 M832,270.5 L832,282.5"/></g>
+<text class="elabel" x="890.0" y="192.0" transform="rotate(-90 890.0 192.0)" dy="-5" text-anchor="middle">card da</text>
+</g>
+<g class="edge" data-rel="AIP_GOAL_CARD UNIDADE_ORGANIZACIONAL"><title>FK_AIP_GOAL_CARD_UNIDADE: AIP_GOAL_CARD.ID_SITE → UNIDADE_ORGANIZACIONAL.ID_UNIDADE_ORGANIZACIONAL</title>
+<path class="wire" d="M960,126.5 L906.0,126.5 L906.0,1007 L436.0,1007 L436.0,823.5 L350,823.5"/>
+<g class="card"><path d="M948,126.5 L960,120.5 M948,126.5 L960,126.5 M948,126.5 L960,132.5"/><circle cx="942" cy="126.5" r="3.5" class="hollow"/><path d="M357,817.5 L357,829.5 M362,817.5 L362,829.5"/></g>
+<text class="elabel" x="906.0" y="566.75" transform="rotate(-90 906.0 566.75)" dy="-5" text-anchor="middle">da BU</text>
+</g>
+<g class="edge" data-rel="AIP_GOAL_CARD AIP_NIVEL_APROVACAO"><title>FK_AIP_GOAL_CARD_AIP_NIVEL_APROVACAO: AIP_GOAL_CARD.ID_NIVEL_APROVACAO → AIP_NIVEL_APROVACAO.ID_NIVEL_APROVACAO</title>
+<path class="wire" d="M960,183.5 L874.0,183.5 L874.0,690.5 L820,690.5"/>
+<g class="card"><path d="M948,183.5 L960,177.5 M948,183.5 L960,183.5 M948,183.5 L960,189.5"/><circle cx="942" cy="183.5" r="3.5" class="hollow"/><path d="M827,684.5 L827,696.5"/><circle cx="835" cy="690.5" r="3.5" class="hollow"/></g>
+<text class="elabel" x="874.0" y="437.0" transform="rotate(-90 874.0 437.0)" dy="-5" text-anchor="middle">aguarda o nível</text>
+</g>
 <g class="edge" data-rel="AIP_META AIP_CICLO"><title>FK_AIP_META_AIP_CICLO: AIP_META.ID_CICLO → AIP_CICLO.ID_CICLO</title>
-<path class="wire" d="M490,295.5 L436.0,295.5 L436.0,69.5 L350,69.5"/>
+<path class="wire" d="M490,295.5 L404.0,295.5 L404.0,69.5 L350,69.5"/>
 <g class="card"><path d="M478,295.5 L490,289.5 M478,295.5 L490,295.5 M478,295.5 L490,301.5"/><circle cx="472" cy="295.5" r="3.5" class="hollow"/><path d="M357,63.5 L357,75.5 M362,63.5 L362,75.5"/></g>
-<text class="elabel" x="436.0" y="182.5" transform="rotate(-90 436.0 182.5)" dy="-5" text-anchor="middle">meta do</text>
+<text class="elabel" x="404.0" y="182.5" transform="rotate(-90 404.0 182.5)" dy="-5" text-anchor="middle">meta do</text>
+</g>
+<g class="edge" data-rel="AIP_META AIP_META"><title>FK_AIP_META_AIP_META: AIP_META.ID_META_ORIGEM → AIP_META.ID_META</title>
+<path class="wire" d="M820,428.5 L844,428.5 L844,276.5 L820,276.5"/>
+<g class="card"><path d="M832,428.5 L820,422.5 M832,428.5 L820,428.5 M832,428.5 L820,434.5"/><circle cx="838" cy="428.5" r="3.5" class="hollow"/><path d="M827,270.5 L827,282.5"/><circle cx="835" cy="276.5" r="3.5" class="hollow"/></g>
+<text class="elabel" x="844.0" y="352.5" transform="rotate(-90 844.0 352.5)" dy="-5" text-anchor="middle">desdobrada de</text>
 </g>
 <g class="edge" data-rel="AIP_META_PESO AIP_META"><title>FK_AIP_META_PESO_AIP_META: AIP_META_PESO.ID_META → AIP_META.ID_META</title>
-<path class="wire" d="M820,540.5 L838,540.5 L838,276.5 L820,276.5"/>
-<g class="card"><path d="M832,540.5 L820,534.5 M832,540.5 L820,540.5 M832,540.5 L820,546.5"/><circle cx="838" cy="540.5" r="3.5" class="hollow"/><path d="M827,270.5 L827,282.5 M832,270.5 L832,282.5"/></g>
-<text class="elabel" x="838.0" y="408.5" transform="rotate(-90 838.0 408.5)" dy="-5" text-anchor="middle">peso da</text>
+<path class="wire" d="M820,559.5 L838,559.5 L838,276.5 L820,276.5"/>
+<g class="card"><path d="M832,559.5 L820,553.5 M832,559.5 L820,559.5 M832,559.5 L820,565.5"/><circle cx="838" cy="559.5" r="3.5" class="hollow"/><path d="M827,270.5 L827,282.5 M832,270.5 L832,282.5"/></g>
+<text class="elabel" x="838.0" y="418.0" transform="rotate(-90 838.0 418.0)" dy="-5" text-anchor="middle">peso da</text>
 </g>
 <g class="edge" data-rel="AIP_META_PESO UNIDADE_ORGANIZACIONAL"><title>FK_AIP_META_PESO_UNIDADE: AIP_META_PESO.ID_SITE → UNIDADE_ORGANIZACIONAL.ID_UNIDADE_ORGANIZACIONAL</title>
-<path class="wire" d="M490,559.5 L404.0,559.5 L404.0,823.5 L350,823.5"/>
-<g class="card"><path d="M478,559.5 L490,553.5 M478,559.5 L490,559.5 M478,559.5 L490,565.5"/><circle cx="472" cy="559.5" r="3.5" class="hollow"/><path d="M357,817.5 L357,829.5 M362,817.5 L362,829.5"/></g>
-<text class="elabel" x="404.0" y="691.5" transform="rotate(-90 404.0 691.5)" dy="-5" text-anchor="middle">na BU</text>
+<path class="wire" d="M490,578.5 L452.0,578.5 L452.0,823.5 L350,823.5"/>
+<g class="card"><path d="M478,578.5 L490,572.5 M478,578.5 L490,578.5 M478,578.5 L490,584.5"/><circle cx="472" cy="578.5" r="3.5" class="hollow"/><path d="M357,817.5 L357,829.5 M362,817.5 L362,829.5"/></g>
+<text class="elabel" x="452.0" y="701.0" transform="rotate(-90 452.0 701.0)" dy="-5" text-anchor="middle">na BU</text>
 </g>
 <g class="edge" data-rel="AIP_NIVEL_APROVACAO AIP_CICLO"><title>FK_AIP_NIVEL_APROVACAO_AIP_CICLO: AIP_NIVEL_APROVACAO.ID_CICLO → AIP_CICLO.ID_CICLO</title>
-<path class="wire" d="M490,690.5 L452.0,690.5 L452.0,69.5 L350,69.5"/>
-<g class="card"><path d="M478,690.5 L490,684.5 M478,690.5 L490,690.5 M478,690.5 L490,696.5"/><circle cx="472" cy="690.5" r="3.5" class="hollow"/><path d="M357,63.5 L357,75.5 M362,63.5 L362,75.5"/></g>
-<text class="elabel" x="452.0" y="380.0" transform="rotate(-90 452.0 380.0)" dy="-5" text-anchor="middle">nível do</text>
+<path class="wire" d="M490,709.5 L388.0,709.5 L388.0,69.5 L350,69.5"/>
+<g class="card"><path d="M478,709.5 L490,703.5 M478,709.5 L490,709.5 M478,709.5 L490,715.5"/><circle cx="472" cy="709.5" r="3.5" class="hollow"/><path d="M357,63.5 L357,75.5 M362,63.5 L362,75.5"/></g>
+<text class="elabel" x="388.0" y="389.5" transform="rotate(-90 388.0 389.5)" dy="-5" text-anchor="middle">nível do</text>
 </g>
 <g class="edge" data-rel="AIP_PAPEL AIP_CICLO"><title>FK_AIP_PAPEL_AIP_CICLO: AIP_PAPEL.ID_CICLO → AIP_CICLO.ID_CICLO</title>
 <path class="wire" d="M350,616.5 L380,616.5 L380,69.5 L350,69.5"/>
@@ -228,24 +243,9 @@ h2 { font-size: 1.1rem; margin: 6px 0 0; }
 <text class="elabel" x="356.0" y="748.5" transform="rotate(-90 356.0 748.5)" dy="-5" text-anchor="middle">atua na</text>
 </g>
 <g class="edge" data-rel="AIP_PAPEL AIP_NIVEL_APROVACAO"><title>FK_AIP_PAPEL_AIP_NIVEL_APROVACAO: AIP_PAPEL.ID_NIVEL_APROVACAO → AIP_NIVEL_APROVACAO.ID_NIVEL_APROVACAO</title>
-<path class="wire" d="M350,692.5 L388.0,692.5 L388.0,671.5 L490,671.5"/>
-<g class="card"><path d="M362,692.5 L350,686.5 M362,692.5 L350,692.5 M362,692.5 L350,698.5"/><circle cx="368" cy="692.5" r="3.5" class="hollow"/><path d="M483,665.5 L483,677.5"/><circle cx="475" cy="671.5" r="3.5" class="hollow"/></g>
-<text class="elabel" x="439.0" y="671.5" dy="-6" text-anchor="middle">aprova no nível</text>
-</g>
-<g class="edge" data-rel="AIP_GOAL_CARD AIP_META"><title>FK_AIP_GOAL_CARD_AIP_META: AIP_GOAL_CARD.ID_META → AIP_META.ID_META</title>
-<path class="wire" d="M960,107.5 L890.0,107.5 L890.0,276.5 L820,276.5"/>
-<g class="card"><path d="M948,107.5 L960,101.5 M948,107.5 L960,107.5 M948,107.5 L960,113.5"/><circle cx="942" cy="107.5" r="3.5" class="hollow"/><path d="M827,270.5 L827,282.5 M832,270.5 L832,282.5"/></g>
-<text class="elabel" x="890.0" y="192.0" transform="rotate(-90 890.0 192.0)" dy="-5" text-anchor="middle">card da</text>
-</g>
-<g class="edge" data-rel="AIP_GOAL_CARD UNIDADE_ORGANIZACIONAL"><title>FK_AIP_GOAL_CARD_UNIDADE: AIP_GOAL_CARD.ID_SITE → UNIDADE_ORGANIZACIONAL.ID_UNIDADE_ORGANIZACIONAL</title>
-<path class="wire" d="M960,126.5 L906.0,126.5 L906.0,1007 L468.0,1007 L468.0,823.5 L350,823.5"/>
-<g class="card"><path d="M948,126.5 L960,120.5 M948,126.5 L960,126.5 M948,126.5 L960,132.5"/><circle cx="942" cy="126.5" r="3.5" class="hollow"/><path d="M357,817.5 L357,829.5 M362,817.5 L362,829.5"/></g>
-<text class="elabel" x="906.0" y="566.75" transform="rotate(-90 906.0 566.75)" dy="-5" text-anchor="middle">da BU</text>
-</g>
-<g class="edge" data-rel="AIP_GOAL_CARD AIP_NIVEL_APROVACAO"><title>FK_AIP_GOAL_CARD_AIP_NIVEL_APROVACAO: AIP_GOAL_CARD.ID_NIVEL_APROVACAO → AIP_NIVEL_APROVACAO.ID_NIVEL_APROVACAO</title>
-<path class="wire" d="M960,183.5 L874.0,183.5 L874.0,671.5 L820,671.5"/>
-<g class="card"><path d="M948,183.5 L960,177.5 M948,183.5 L960,183.5 M948,183.5 L960,189.5"/><circle cx="942" cy="183.5" r="3.5" class="hollow"/><path d="M827,665.5 L827,677.5"/><circle cx="835" cy="671.5" r="3.5" class="hollow"/></g>
-<text class="elabel" x="874.0" y="427.5" transform="rotate(-90 874.0 427.5)" dy="-5" text-anchor="middle">aguarda o nível</text>
+<path class="wire" d="M350,692.5 L468.0,692.5 L468.0,690.5 L490,690.5"/>
+<g class="card"><path d="M362,692.5 L350,686.5 M362,692.5 L350,692.5 M362,692.5 L350,698.5"/><circle cx="368" cy="692.5" r="3.5" class="hollow"/><path d="M483,684.5 L483,696.5"/><circle cx="475" cy="690.5" r="3.5" class="hollow"/></g>
+<text class="elabel" x="409.0" y="692.5" dy="-6" text-anchor="middle">aprova no nível</text>
 </g>
 <g class="edge" data-rel="AIP_GOAL_CARD_VERSAO AIP_GOAL_CARD"><title>FK_AIP_GOAL_CARD_VERSAO_AIP_GOAL_CARD: AIP_GOAL_CARD_VERSAO.ID_GOAL_CARD → AIP_GOAL_CARD.ID_GOAL_CARD</title>
 <path class="wire" d="M1290,371.5 L1308,371.5 L1308,69.5 L1290,69.5"/>
@@ -258,9 +258,9 @@ h2 { font-size: 1.1rem; margin: 6px 0 0; }
 <text class="elabel" x="1320.0" y="503.5" transform="rotate(-90 1320.0 503.5)" dy="-5" text-anchor="middle">decide a versão</text>
 </g>
 <g class="edge" data-rel="AIP_DECISAO_NIVEL AIP_NIVEL_APROVACAO"><title>FK_AIP_DECISAO_NIVEL_AIP_NIVEL_APROVACAO: AIP_DECISAO_NIVEL.ID_NIVEL_APROVACAO → AIP_NIVEL_APROVACAO.ID_NIVEL_APROVACAO</title>
-<path class="wire" d="M960,673.5 L922.0,673.5 L922.0,671.5 L820,671.5"/>
-<g class="card"><path d="M948,673.5 L960,667.5 M948,673.5 L960,673.5 M948,673.5 L960,679.5"/><circle cx="942" cy="673.5" r="3.5" class="hollow"/><path d="M827,665.5 L827,677.5 M832,665.5 L832,677.5"/></g>
-<text class="elabel" x="871.0" y="671.5" dy="-6" text-anchor="middle">decidida pelo nível</text>
+<path class="wire" d="M960,673.5 L922.0,673.5 L922.0,690.5 L820,690.5"/>
+<g class="card"><path d="M948,673.5 L960,667.5 M948,673.5 L960,673.5 M948,673.5 L960,679.5"/><circle cx="942" cy="673.5" r="3.5" class="hollow"/><path d="M827,684.5 L827,696.5 M832,684.5 L832,696.5"/></g>
+<text class="elabel" x="871.0" y="690.5" dy="-6" text-anchor="middle">decidida pelo nível</text>
 </g>
 <g class="edge" data-rel="AIP_EVENTO_LOG AIP_CICLO"><title>FK_AIP_EVENTO_LOG_AIP_CICLO: AIP_EVENTO_LOG.ID_CICLO → AIP_CICLO.ID_CICLO</title>
 <path class="wire" d="M1430,88.5 L1360.0,88.5 L1360.0,1019 L372.0,1019 L372.0,69.5 L350,69.5"/>
@@ -404,7 +404,7 @@ h2 { font-size: 1.1rem; margin: 6px 0 0; }
 <text class="ctype" x="810" y="187.5" text-anchor="end">char(1)</text>
 </g>
 <g class="tbl g-des" data-t="AIP_META" tabindex="0" role="button" aria-label="Tabela AIP_META">
-<rect class="box" x="490" y="227" width="330" height="230" rx="6"/>
+<rect class="box" x="490" y="227" width="330" height="249" rx="6"/>
 <path class="head" d="M490,267 V233 Q490,227 496,227 H814 Q820,227 820,233 V267 Z"/>
 <text class="tname" x="502" y="252">AIP_META</text>
 <text class="tgroup" x="808" y="252" text-anchor="end">DESDOBRAMENTO</text>
@@ -420,50 +420,52 @@ h2 { font-size: 1.1rem; margin: 6px 0 0; }
 <rect class="zebra" x="491" y="324" width="328" height="19"/>
 <text class="cname" x="534" y="337.5">NO_META</text>
 <text class="ctype" x="810" y="337.5" text-anchor="end">smallint</text>
-<text class="cname" x="534" y="356.5">NM_TITULO</text>
-<text class="ctype" x="810" y="356.5" text-anchor="end">varchar(100)</text>
+<text class="cname opt" x="534" y="356.5">NO_ORDEM?</text>
+<text class="ctype" x="810" y="356.5" text-anchor="end">smallint</text>
 <rect class="zebra" x="491" y="362" width="328" height="19"/>
-<text class="cname" x="534" y="375.5">TP_META</text>
-<text class="ctype" x="810" y="375.5" text-anchor="end">varchar(20)</text>
-<text class="cname" x="534" y="394.5">TP_ORIENTACAO</text>
+<text class="cname" x="534" y="375.5">NM_TITULO</text>
+<text class="ctype" x="810" y="375.5" text-anchor="end">varchar(100)</text>
+<text class="cname" x="534" y="394.5">TP_META</text>
 <text class="ctype" x="810" y="394.5" text-anchor="end">varchar(20)</text>
 <rect class="zebra" x="491" y="400" width="328" height="19"/>
-<text class="key" x="500" y="413.5"><tspan class="kfk">FK</tspan></text>
-<text class="cname opt" x="534" y="413.5">ID_META_ORIGEM?</text>
-<text class="ctype" x="810" y="413.5" text-anchor="end">int</text>
-<text class="cname opt" x="534" y="432.5">VL_PESO?</text>
-<text class="ctype" x="810" y="432.5" text-anchor="end">decimal(6,2)</text>
+<text class="cname" x="534" y="413.5">TP_ORIENTACAO</text>
+<text class="ctype" x="810" y="413.5" text-anchor="end">varchar(20)</text>
+<text class="key" x="500" y="432.5"><tspan class="kfk">FK</tspan></text>
+<text class="cname opt" x="534" y="432.5">ID_META_ORIGEM?</text>
+<text class="ctype" x="810" y="432.5" text-anchor="end">int</text>
 <rect class="zebra" x="491" y="438" width="328" height="19"/>
-<text class="cname" x="534" y="451.5">SG_ATIVA</text>
-<text class="ctype" x="810" y="451.5" text-anchor="end">char(1)</text>
+<text class="cname opt" x="534" y="451.5">VL_PESO?</text>
+<text class="ctype" x="810" y="451.5" text-anchor="end">decimal(6,2)</text>
+<text class="cname" x="534" y="470.5">SG_ATIVA</text>
+<text class="ctype" x="810" y="470.5" text-anchor="end">char(1)</text>
 </g>
 <g class="tbl g-des" data-t="AIP_NIVEL_APROVACAO" tabindex="0" role="button" aria-label="Tabela AIP_NIVEL_APROVACAO">
-<rect class="box" x="490" y="622" width="330" height="192" rx="6"/>
-<path class="head" d="M490,662 V628 Q490,622 496,622 H814 Q820,622 820,628 V662 Z"/>
-<text class="tname" x="502" y="647">AIP_NIVEL_APROVACAO</text>
-<text class="tgroup" x="808" y="647" text-anchor="end">DESDOBRAMENTO</text>
-<text class="key" x="500" y="675.5"><tspan class="kpk">PK</tspan></text>
-<text class="cname" x="534" y="675.5">ID_NIVEL_APROVACAO</text>
-<text class="ctype" x="810" y="675.5" text-anchor="end">int · auto</text>
-<rect class="zebra" x="491" y="681" width="328" height="19"/>
-<text class="key" x="500" y="694.5"><tspan class="kfk">FK</tspan></text>
-<text class="cname" x="534" y="694.5">ID_CICLO</text>
-<text class="ctype" x="810" y="694.5" text-anchor="end">int</text>
-<text class="cname" x="534" y="713.5">NO_NIVEL</text>
-<text class="ctype" x="810" y="713.5" text-anchor="end">smallint</text>
-<rect class="zebra" x="491" y="719" width="328" height="19"/>
-<text class="cname" x="534" y="732.5">NM_AREA_APROVADORA</text>
-<text class="ctype" x="810" y="732.5" text-anchor="end">varchar(100)</text>
-<text class="cname opt" x="534" y="751.5">DS_NIVEIS_UNIDADE?</text>
-<text class="ctype" x="810" y="751.5" text-anchor="end">varchar(20)</text>
-<rect class="zebra" x="491" y="757" width="328" height="19"/>
-<text class="cname" x="534" y="770.5">SG_ATIVO</text>
-<text class="ctype" x="810" y="770.5" text-anchor="end">char(1)</text>
-<text class="cname" x="534" y="789.5">CD_MATRICULA</text>
-<text class="ctype" x="810" y="789.5" text-anchor="end">varchar(20)</text>
-<rect class="zebra" x="491" y="795" width="328" height="19"/>
-<text class="cname" x="534" y="808.5">DT_ATUALIZACAO</text>
-<text class="ctype" x="810" y="808.5" text-anchor="end">datetime2(0)</text>
+<rect class="box" x="490" y="641" width="330" height="192" rx="6"/>
+<path class="head" d="M490,681 V647 Q490,641 496,641 H814 Q820,641 820,647 V681 Z"/>
+<text class="tname" x="502" y="666">AIP_NIVEL_APROVACAO</text>
+<text class="tgroup" x="808" y="666" text-anchor="end">DESDOBRAMENTO</text>
+<text class="key" x="500" y="694.5"><tspan class="kpk">PK</tspan></text>
+<text class="cname" x="534" y="694.5">ID_NIVEL_APROVACAO</text>
+<text class="ctype" x="810" y="694.5" text-anchor="end">int · auto</text>
+<rect class="zebra" x="491" y="700" width="328" height="19"/>
+<text class="key" x="500" y="713.5"><tspan class="kfk">FK</tspan></text>
+<text class="cname" x="534" y="713.5">ID_CICLO</text>
+<text class="ctype" x="810" y="713.5" text-anchor="end">int</text>
+<text class="cname" x="534" y="732.5">NO_NIVEL</text>
+<text class="ctype" x="810" y="732.5" text-anchor="end">smallint</text>
+<rect class="zebra" x="491" y="738" width="328" height="19"/>
+<text class="cname" x="534" y="751.5">NM_AREA_APROVADORA</text>
+<text class="ctype" x="810" y="751.5" text-anchor="end">varchar(100)</text>
+<text class="cname opt" x="534" y="770.5">DS_NIVEIS_UNIDADE?</text>
+<text class="ctype" x="810" y="770.5" text-anchor="end">varchar(20)</text>
+<rect class="zebra" x="491" y="776" width="328" height="19"/>
+<text class="cname" x="534" y="789.5">SG_ATIVO</text>
+<text class="ctype" x="810" y="789.5" text-anchor="end">char(1)</text>
+<text class="cname" x="534" y="808.5">CD_MATRICULA</text>
+<text class="ctype" x="810" y="808.5" text-anchor="end">varchar(20)</text>
+<rect class="zebra" x="491" y="814" width="328" height="19"/>
+<text class="cname" x="534" y="827.5">DT_ATUALIZACAO</text>
+<text class="ctype" x="810" y="827.5" text-anchor="end">datetime2(0)</text>
 </g>
 <g class="tbl g-gc" data-t="AIP_GOAL_CARD" tabindex="0" role="button" aria-label="Tabela AIP_GOAL_CARD">
 <rect class="box" x="960" y="20" width="330" height="249" rx="6"/>
@@ -503,19 +505,19 @@ h2 { font-size: 1.1rem; margin: 6px 0 0; }
 <text class="ctype" x="1280" y="263.5" text-anchor="end">datetime2(0)</text>
 </g>
 <g class="tbl g-des" data-t="AIP_META_PESO" tabindex="0" role="button" aria-label="Tabela AIP_META_PESO">
-<rect class="box" x="490" y="491" width="330" height="97" rx="6"/>
-<path class="head" d="M490,531 V497 Q490,491 496,491 H814 Q820,491 820,497 V531 Z"/>
-<text class="tname" x="502" y="516">AIP_META_PESO</text>
-<text class="tgroup" x="808" y="516" text-anchor="end">DESDOBRAMENTO</text>
-<text class="key" x="500" y="544.5"><tspan class="kpk">PK</tspan> <tspan class="kfk">FK</tspan></text>
-<text class="cname" x="534" y="544.5">ID_META</text>
-<text class="ctype" x="810" y="544.5" text-anchor="end">int</text>
-<rect class="zebra" x="491" y="550" width="328" height="19"/>
+<rect class="box" x="490" y="510" width="330" height="97" rx="6"/>
+<path class="head" d="M490,550 V516 Q490,510 496,510 H814 Q820,510 820,516 V550 Z"/>
+<text class="tname" x="502" y="535">AIP_META_PESO</text>
+<text class="tgroup" x="808" y="535" text-anchor="end">DESDOBRAMENTO</text>
 <text class="key" x="500" y="563.5"><tspan class="kpk">PK</tspan> <tspan class="kfk">FK</tspan></text>
-<text class="cname" x="534" y="563.5">ID_SITE</text>
+<text class="cname" x="534" y="563.5">ID_META</text>
 <text class="ctype" x="810" y="563.5" text-anchor="end">int</text>
-<text class="cname" x="534" y="582.5">VL_PESO</text>
-<text class="ctype" x="810" y="582.5" text-anchor="end">decimal(6,2)</text>
+<rect class="zebra" x="491" y="569" width="328" height="19"/>
+<text class="key" x="500" y="582.5"><tspan class="kpk">PK</tspan> <tspan class="kfk">FK</tspan></text>
+<text class="cname" x="534" y="582.5">ID_SITE</text>
+<text class="ctype" x="810" y="582.5" text-anchor="end">int</text>
+<text class="cname" x="534" y="601.5">VL_PESO</text>
+<text class="ctype" x="810" y="601.5" text-anchor="end">decimal(6,2)</text>
 </g>
 <g class="tbl g-cic" data-t="AIP_PAPEL" tabindex="0" role="button" aria-label="Tabela AIP_PAPEL">
 <rect class="box" x="20" y="548" width="330" height="192" rx="6"/>
@@ -705,7 +707,7 @@ h2 { font-size: 1.1rem; margin: 6px 0 0; }
   <p class="purpose">Estrutura das unidades do desdobramento (D-40): Presidente › CEO › COO › BUs. A BU é a unidade de nível 4; ID_UNIDADE_ORGANIZACIONAL é o ID_SITE das tabelas do AIP. Substitui a IBP.SITES no AIP. Cadastro na Administração › Unidades organizacionais.</p>
   <div class="dgrid">
     <div class="tscroll"><table class="dtab"><thead><tr><th>Campo</th><th>Tipo</th><th>Obrigatório</th><th>Para que serve</th><th>Exemplo: 1 · Presidente</th><th>Exemplo: 2 · CEO VBM</th></tr></thead><tbody><tr><th scope="row"><span class="k kp">PK</span> ID_UNIDADE_ORGANIZACIONAL</th><td class="ty">int</td><td>auto</td><td class="ds">Identificador da unidade (é o ID_SITE nas tabelas do AIP).</td><td class="exv" data-l="1 · Presidente">1</td><td class="exv" data-l="2 · CEO VBM">2</td></tr><tr><th scope="row">NM_UNIDADE_ORGANIZACIONAL</th><td class="ty">varchar(100)</td><td>sim</td><td class="ds">Nome mostrado nas telas (ex.: Salobo, CEO VBM). Único.</td><td class="exv" data-l="1 · Presidente">Presidente</td><td class="exv" data-l="2 · CEO VBM">CEO VBM</td></tr><tr><th scope="row">NO_NIVEL_HIERARQUIA</th><td class="ty">smallint</td><td>sim</td><td class="ds">1 Presidente, 2 CEO, 3 COO, 4 BU (5 em diante livres).</td><td class="exv" data-l="1 · Presidente">1</td><td class="exv" data-l="2 · CEO VBM">2</td></tr><tr><th scope="row"><span class="k kf">FK</span> ID_UNIDADE_PAI</th><td class="ty">int</td><td>não</td><td class="ds">Unidade do nível acima. Vazio só no nível 1.</td><td class="exv" data-l="1 · Presidente"><span class="nul">vazio</span></td><td class="exv" data-l="2 · CEO VBM">1</td></tr><tr><th scope="row">NM_AREA</th><td class="ty">varchar(100)</td><td>não</td><td class="ds">Área padrão da unidade; o ciclo guarda a sua em AIP_CICLO_SITE.</td><td class="exv" data-l="1 · Presidente"><span class="nul">vazio</span></td><td class="exv" data-l="2 · CEO VBM"><span class="nul">vazio</span></td></tr><tr><th scope="row">NM_RESPONSAVEL_AREA</th><td class="ty">varchar(150)</td><td>não</td><td class="ds">Responsável padrão (texto, sem ligação com o MDM).</td><td class="exv" data-l="1 · Presidente"><span class="nul">vazio</span></td><td class="exv" data-l="2 · CEO VBM"><span class="nul">vazio</span></td></tr><tr><th scope="row">NM_ESCOPO_ATUACAO</th><td class="ty">varchar(50)</td><td>sim</td><td class="ds">Corporativo, Brasil, Canadá, Ásia, Reino Unido…: agrupa as BUs nas telas.</td><td class="exv" data-l="1 · Presidente">Corporativo</td><td class="exv" data-l="2 · CEO VBM">Corporativo</td></tr><tr><th scope="row">CD_MATRICULA</th><td class="ty">varchar(20)</td><td>sim</td><td class="ds">Quem fez a última alteração.</td><td class="exv" data-l="1 · Presidente">C410644</td><td class="exv" data-l="2 · CEO VBM">C410644</td></tr><tr><th scope="row">DT_ATUALIZACAO</th><td class="ty">datetime2(0)</td><td>sim</td><td class="ds">Quando foi a última alteração.</td><td class="exv" data-l="1 · Presidente">03/12/2026 12:40</td><td class="exv" data-l="2 · CEO VBM">03/12/2026 12:40</td></tr></tbody></table></div>
-    <aside><div><h4>Ligações</h4><ul><li><code>ID_UNIDADE_PAI</code> → UNIDADE_ORGANIZACIONAL <i>(abaixo de)</i>: cada UNIDADE_ORGANIZACIONAL aponta para no máximo 1 UNIDADE_ORGANIZACIONAL.</li><li>AIP_CICLO_SITE.<code>ID_SITE</code> <i>(é a BU)</i>: cada UNIDADE_ORGANIZACIONAL pode ter zero ou vários AIP_CICLO_SITE.</li><li>AIP_META_PESO.<code>ID_SITE</code> <i>(na BU)</i>: cada UNIDADE_ORGANIZACIONAL pode ter zero ou vários AIP_META_PESO.</li><li>AIP_PAPEL.<code>ID_SITE</code> <i>(atua na)</i>: cada UNIDADE_ORGANIZACIONAL pode ter zero ou vários AIP_PAPEL.</li><li>AIP_GOAL_CARD.<code>ID_SITE</code> <i>(da BU)</i>: cada UNIDADE_ORGANIZACIONAL pode ter zero ou vários AIP_GOAL_CARD.</li></ul></div><div><h4>Regras</h4><ul><li>Nome único.</li><li>Nível 1 a 9; um só nível 1.</li><li>Pai obrigatório a partir do nível 2, no nível de cima (validado na API).</li><li>Excluir só sem unidades abaixo e sem Goal Card submetido ou comentado.</li></ul></div></aside>
+    <aside><div><h4>Ligações</h4><ul><li><code>ID_UNIDADE_PAI</code> → UNIDADE_ORGANIZACIONAL <i>(abaixo de)</i>: cada UNIDADE_ORGANIZACIONAL aponta para no máximo 1 UNIDADE_ORGANIZACIONAL.</li><li>AIP_CICLO_SITE.<code>ID_SITE</code> <i>(é a BU)</i>: cada UNIDADE_ORGANIZACIONAL pode ter zero ou vários AIP_CICLO_SITE.</li><li>AIP_GOAL_CARD.<code>ID_SITE</code> <i>(da BU)</i>: cada UNIDADE_ORGANIZACIONAL pode ter zero ou vários AIP_GOAL_CARD.</li><li>AIP_META_PESO.<code>ID_SITE</code> <i>(na BU)</i>: cada UNIDADE_ORGANIZACIONAL pode ter zero ou vários AIP_META_PESO.</li><li>AIP_PAPEL.<code>ID_SITE</code> <i>(atua na)</i>: cada UNIDADE_ORGANIZACIONAL pode ter zero ou vários AIP_PAPEL.</li></ul></div><div><h4>Regras</h4><ul><li>Nome único.</li><li>Nível 1 a 9; um só nível 1.</li><li>Pai obrigatório a partir do nível 2, no nível de cima (validado na API).</li><li>Excluir só sem unidades abaixo e sem Goal Card submetido ou comentado.</li></ul></div></aside>
   </div>
 </div></template>
 <template id="d-AIP_CICLO_SITE"><div class="dt g-des">
@@ -717,11 +719,11 @@ h2 { font-size: 1.1rem; margin: 6px 0 0; }
   </div>
 </div></template>
 <template id="d-AIP_META"><div class="dt g-des">
-  <header><h3>AIP_META</h3><span class="chip">DESDOBRAMENTO</span><span class="dmeta">10 campos</span><button type="button" class="dclose" aria-label="Fechar detalhe">Fechar ✕</button></header>
+  <header><h3>AIP_META</h3><span class="chip">DESDOBRAMENTO</span><span class="dmeta">11 campos</span><button type="button" class="dclose" aria-label="Fechar detalhe">Fechar ✕</button></header>
   <p class="purpose">As metas de cada nível do desdobramento (número, título, tipo e direção). As metas da BU podem vir de uma meta do COO.</p>
   <div class="dgrid">
-    <div class="tscroll"><table class="dtab"><thead><tr><th>Campo</th><th>Tipo</th><th>Obrigatório</th><th>Para que serve</th><th>Exemplo: 1 · Meta 02 do COO</th><th>Exemplo: 2 · Meta 04 das BUs</th></tr></thead><tbody><tr><th scope="row"><span class="k kp">PK</span> ID_META</th><td class="ty">int</td><td>auto</td><td class="ds">Número interno da meta.</td><td class="exv" data-l="1 · Meta 02 do COO">1</td><td class="exv" data-l="2 · Meta 04 das BUs">2</td></tr><tr><th scope="row"><span class="k kf">FK</span> ID_CICLO</th><td class="ty">int</td><td>sim</td><td class="ds">Ciclo da meta.</td><td class="exv" data-l="1 · Meta 02 do COO">2</td><td class="exv" data-l="2 · Meta 04 das BUs">2</td></tr><tr><th scope="row">CD_NIVEL</th><td class="ty">varchar(20)</td><td>sim</td><td class="ds">Nível da meta: CEO, COO, BU ou N5 a N9 (níveis abaixo da BU, D-43).</td><td class="exv" data-l="1 · Meta 02 do COO">COO</td><td class="exv" data-l="2 · Meta 04 das BUs">BU</td></tr><tr><th scope="row">NO_META</th><td class="ty">smallint</td><td>sim</td><td class="ds">Número mostrado nas telas (ex.: 04); único no nível.</td><td class="exv" data-l="1 · Meta 02 do COO">2</td><td class="exv" data-l="2 · Meta 04 das BUs">4</td></tr><tr><th scope="row">NM_TITULO</th><td class="ty">varchar(100)</td><td>sim</td><td class="ds">Título da meta (Goal Title).</td><td class="exv long" data-l="1 · Meta 02 do COO">Strengthen a Culture of Chronic Unease</td><td class="exv long" data-l="2 · Meta 04 das BUs">BU Adherence to Production Budget</td></tr><tr><th scope="row">TP_META</th><td class="ty">varchar(20)</td><td>sim</td><td class="ds">FORMULA (Por fórmula) ou MARCOS (Por marcos).</td><td class="exv" data-l="1 · Meta 02 do COO">FORMULA</td><td class="exv" data-l="2 · Meta 04 das BUs">FORMULA</td></tr><tr><th scope="row">TP_ORIENTACAO</th><td class="ty">varchar(20)</td><td>sim</td><td class="ds">MAIOR (maior é melhor) ou MENOR (menor é melhor).</td><td class="exv" data-l="1 · Meta 02 do COO">MAIOR</td><td class="exv" data-l="2 · Meta 04 das BUs">MAIOR</td></tr><tr><th scope="row"><span class="k kf">FK</span> ID_META_ORIGEM</th><td class="ty">int</td><td>não</td><td class="ds">Meta do nível acima de onde esta foi desdobrada. Vazio = meta própria do nível.</td><td class="exv" data-l="1 · Meta 02 do COO"><span class="nul">vazio</span></td><td class="exv" data-l="2 · Meta 04 das BUs"><span class="nul">vazio</span></td></tr><tr><th scope="row">VL_PESO</th><td class="ty">decimal(6,2)</td><td>não</td><td class="ds">Peso das metas do CEO e do COO (um valor só, pois há um só COO e um só CEO). Vazio nas metas da BU, que têm um peso por site na AIP_META_PESO.</td><td class="exv" data-l="1 · Meta 02 do COO">5.0</td><td class="exv" data-l="2 · Meta 04 das BUs"><span class="nul">vazio</span></td></tr><tr><th scope="row">SG_ATIVA</th><td class="ty">char(1)</td><td>sim</td><td class="ds">N = fora do ciclo, sem apagar o histórico.</td><td class="exv" data-l="1 · Meta 02 do COO">S</td><td class="exv" data-l="2 · Meta 04 das BUs">S</td></tr></tbody></table></div>
-    <aside><div><h4>Ligações</h4><ul><li><code>ID_META_ORIGEM</code> → AIP_META <i>(desdobrada de)</i>: cada AIP_META aponta para no máximo 1 AIP_META.</li><li><code>ID_CICLO</code> → AIP_CICLO <i>(meta do)</i>: cada AIP_META aponta para exatamente 1 AIP_CICLO.</li><li>AIP_META_PESO.<code>ID_META</code> <i>(peso da)</i>: cada AIP_META pode ter zero ou vários AIP_META_PESO.</li><li>AIP_GOAL_CARD.<code>ID_META</code> <i>(card da)</i>: cada AIP_META pode ter zero ou vários AIP_GOAL_CARD.</li></ul></div><div><h4>Regras</h4><ul><li>Número único por ciclo e nível.</li><li>CD_NIVEL: CEO, COO, BU ou N5 a N9 (níveis abaixo da BU, D-43).</li><li>TP_META: FORMULA ou MARCOS; TP_ORIENTACAO: MAIOR ou MENOR.</li></ul></div></aside>
+    <div class="tscroll"><table class="dtab"><thead><tr><th>Campo</th><th>Tipo</th><th>Obrigatório</th><th>Para que serve</th><th>Exemplo: 1 · Meta 02 do COO</th><th>Exemplo: 2 · Meta 04 das BUs</th></tr></thead><tbody><tr><th scope="row"><span class="k kp">PK</span> ID_META</th><td class="ty">int</td><td>auto</td><td class="ds">Número interno da meta.</td><td class="exv" data-l="1 · Meta 02 do COO">1</td><td class="exv" data-l="2 · Meta 04 das BUs">2</td></tr><tr><th scope="row"><span class="k kf">FK</span> ID_CICLO</th><td class="ty">int</td><td>sim</td><td class="ds">Ciclo da meta.</td><td class="exv" data-l="1 · Meta 02 do COO">2</td><td class="exv" data-l="2 · Meta 04 das BUs">2</td></tr><tr><th scope="row">CD_NIVEL</th><td class="ty">varchar(20)</td><td>sim</td><td class="ds">Nível da meta: CEO, COO, BU ou N5 a N9 (níveis abaixo da BU, D-43).</td><td class="exv" data-l="1 · Meta 02 do COO">COO</td><td class="exv" data-l="2 · Meta 04 das BUs">BU</td></tr><tr><th scope="row">NO_META</th><td class="ty">smallint</td><td>sim</td><td class="ds">Número mostrado nas telas (ex.: 04); único no nível.</td><td class="exv" data-l="1 · Meta 02 do COO">2</td><td class="exv" data-l="2 · Meta 04 das BUs">4</td></tr><tr><th scope="row">NO_ORDEM</th><td class="ty">smallint</td><td>não</td><td class="ds">Posição da meta na lista do nível (D-79), gravada quando o administrador arrasta as metas na Goals Matrix ou no AIP Goals. Vazio = segue o NO_META; a meta 0 fica sempre no topo.</td><td class="exv" data-l="1 · Meta 02 do COO"><span class="nul">vazio</span></td><td class="exv" data-l="2 · Meta 04 das BUs"><span class="nul">vazio</span></td></tr><tr><th scope="row">NM_TITULO</th><td class="ty">varchar(100)</td><td>sim</td><td class="ds">Título da meta (Goal Title).</td><td class="exv long" data-l="1 · Meta 02 do COO">Strengthen a Culture of Chronic Unease</td><td class="exv long" data-l="2 · Meta 04 das BUs">BU Adherence to Production Budget</td></tr><tr><th scope="row">TP_META</th><td class="ty">varchar(20)</td><td>sim</td><td class="ds">FORMULA (Por fórmula) ou MARCOS (Por marcos).</td><td class="exv" data-l="1 · Meta 02 do COO">FORMULA</td><td class="exv" data-l="2 · Meta 04 das BUs">FORMULA</td></tr><tr><th scope="row">TP_ORIENTACAO</th><td class="ty">varchar(20)</td><td>sim</td><td class="ds">MAIOR (maior é melhor) ou MENOR (menor é melhor).</td><td class="exv" data-l="1 · Meta 02 do COO">MAIOR</td><td class="exv" data-l="2 · Meta 04 das BUs">MAIOR</td></tr><tr><th scope="row"><span class="k kf">FK</span> ID_META_ORIGEM</th><td class="ty">int</td><td>não</td><td class="ds">Meta do nível acima de onde esta foi desdobrada. Vazio = meta própria do nível.</td><td class="exv" data-l="1 · Meta 02 do COO"><span class="nul">vazio</span></td><td class="exv" data-l="2 · Meta 04 das BUs"><span class="nul">vazio</span></td></tr><tr><th scope="row">VL_PESO</th><td class="ty">decimal(6,2)</td><td>não</td><td class="ds">Peso das metas do CEO e do COO (um valor só, pois há um só COO e um só CEO). Vazio nas metas da BU, que têm um peso por site na AIP_META_PESO.</td><td class="exv" data-l="1 · Meta 02 do COO">5.0</td><td class="exv" data-l="2 · Meta 04 das BUs"><span class="nul">vazio</span></td></tr><tr><th scope="row">SG_ATIVA</th><td class="ty">char(1)</td><td>sim</td><td class="ds">N = fora do ciclo, sem apagar o histórico.</td><td class="exv" data-l="1 · Meta 02 do COO">S</td><td class="exv" data-l="2 · Meta 04 das BUs">S</td></tr></tbody></table></div>
+    <aside><div><h4>Ligações</h4><ul><li><code>ID_CICLO</code> → AIP_CICLO <i>(meta do)</i>: cada AIP_META aponta para exatamente 1 AIP_CICLO.</li><li><code>ID_META_ORIGEM</code> → AIP_META <i>(desdobrada de)</i>: cada AIP_META aponta para no máximo 1 AIP_META.</li><li>AIP_GOAL_CARD.<code>ID_META</code> <i>(card da)</i>: cada AIP_META pode ter zero ou vários AIP_GOAL_CARD.</li><li>AIP_META_PESO.<code>ID_META</code> <i>(peso da)</i>: cada AIP_META pode ter zero ou vários AIP_META_PESO.</li></ul></div><div><h4>Regras</h4><ul><li>Número único por ciclo e nível.</li><li>CD_NIVEL: CEO, COO, BU ou N5 a N9 (níveis abaixo da BU, D-43).</li><li>TP_META: FORMULA ou MARCOS; TP_ORIENTACAO: MAIOR ou MENOR.</li></ul></div></aside>
   </div>
 </div></template>
 <template id="d-AIP_META_PESO"><div class="dt g-des">
@@ -737,7 +739,7 @@ h2 { font-size: 1.1rem; margin: 6px 0 0; }
   <p class="purpose">Os níveis de aprovação do ciclo, na ordem do fluxo (ex.: 1 Área reguladora das metas, 2 Diretor das Business Units, 3 Diretor COO). O card submetido vai ao nível 1 e, a cada aprovação, segue ao próximo nível que vale para o tipo da sua unidade; só o último nível torna a versão oficial. Cadastrados pelo administrador antes de o ciclo começar; um novo ciclo copia os do anterior.</p>
   <div class="dgrid">
     <div class="tscroll"><table class="dtab"><thead><tr><th>Campo</th><th>Tipo</th><th>Obrigatório</th><th>Para que serve</th><th>Exemplo: 1 · Área reguladora das metas (todas as unidades)</th><th>Exemplo: 2 · Diretor das Business Units (só BUs)</th></tr></thead><tbody><tr><th scope="row"><span class="k kp">PK</span> ID_NIVEL_APROVACAO</th><td class="ty">int</td><td>auto</td><td class="ds">Número interno do nível.</td><td class="exv" data-l="1 · Área reguladora das metas (todas as unidades)">1</td><td class="exv" data-l="2 · Diretor das Business Units (só BUs)">2</td></tr><tr><th scope="row"><span class="k kf">FK</span> ID_CICLO</th><td class="ty">int</td><td>sim</td><td class="ds">Ciclo em que o nível vale.</td><td class="exv" data-l="1 · Área reguladora das metas (todas as unidades)">2</td><td class="exv" data-l="2 · Diretor das Business Units (só BUs)">2</td></tr><tr><th scope="row">NO_NIVEL</th><td class="ty">smallint</td><td>sim</td><td class="ds">Código do nível, que segue em todo o fluxo: 1, 2, 3… sem buracos e único no ciclo. Só o último nível pode ser retirado, e só se não tiver decisões nem cards esperando.</td><td class="exv" data-l="1 · Área reguladora das metas (todas as unidades)">1</td><td class="exv" data-l="2 · Diretor das Business Units (só BUs)">2</td></tr><tr><th scope="row">NM_AREA_APROVADORA</th><td class="ty">varchar(100)</td><td>sim</td><td class="ds">Nome da área responsável pela aprovação (ex.: Diretor COO). Mostrado na linha do tempo do card e nas Aprovações.</td><td class="exv" data-l="1 · Área reguladora das metas (todas as unidades)">Área reguladora das metas</td><td class="exv" data-l="2 · Diretor das Business Units (só BUs)">Diretor das Business Units</td></tr><tr><th scope="row">DS_NIVEIS_UNIDADE</th><td class="ty">varchar(20)</td><td>não</td><td class="ds">Tipos de unidade (nível da hierarquia) que passam por este nível, separados por vírgula: 4 = só BUs; 2,3 = CEO e COO. Vazio = todos.</td><td class="exv" data-l="1 · Área reguladora das metas (todas as unidades)"><span class="nul">vazio</span></td><td class="exv" data-l="2 · Diretor das Business Units (só BUs)">4</td></tr><tr><th scope="row">SG_ATIVO</th><td class="ty">char(1)</td><td>sim</td><td class="ds">N = o nível sai do fluxo sem apagar o histórico das decisões.</td><td class="exv" data-l="1 · Área reguladora das metas (todas as unidades)">S</td><td class="exv" data-l="2 · Diretor das Business Units (só BUs)">S</td></tr><tr><th scope="row">CD_MATRICULA</th><td class="ty">varchar(20)</td><td>sim</td><td class="ds">Matrícula de quem cadastrou ou alterou o nível.</td><td class="exv" data-l="1 · Área reguladora das metas (todas as unidades)">C410644</td><td class="exv" data-l="2 · Diretor das Business Units (só BUs)">C410644</td></tr><tr><th scope="row">DT_ATUALIZACAO</th><td class="ty">datetime2(0)</td><td>sim</td><td class="ds">Quando o nível foi alterado pela última vez.</td><td class="exv" data-l="1 · Área reguladora das metas (todas as unidades)">01/10/2026 09:00</td><td class="exv" data-l="2 · Diretor das Business Units (só BUs)">01/10/2026 09:05</td></tr></tbody></table></div>
-    <aside><div><h4>Ligações</h4><ul><li><code>ID_CICLO</code> → AIP_CICLO <i>(nível do)</i>: cada AIP_NIVEL_APROVACAO aponta para exatamente 1 AIP_CICLO.</li><li>AIP_PAPEL.<code>ID_NIVEL_APROVACAO</code> <i>(aprova no nível)</i>: cada AIP_NIVEL_APROVACAO pode ter zero ou vários AIP_PAPEL.</li><li>AIP_GOAL_CARD.<code>ID_NIVEL_APROVACAO</code> <i>(aguarda o nível)</i>: cada AIP_NIVEL_APROVACAO pode ter zero ou vários AIP_GOAL_CARD.</li><li>AIP_DECISAO_NIVEL.<code>ID_NIVEL_APROVACAO</code> <i>(decidida pelo nível)</i>: cada AIP_NIVEL_APROVACAO pode ter zero ou vários AIP_DECISAO_NIVEL.</li></ul></div><div><h4>Regras</h4><ul><li>Um código de nível por ciclo (UQ).</li><li>NO_NIVEL entre 1 e 20.</li><li>SG_ATIVO: S ou N.</li><li>Card já aprovado não refaz nível criado depois.</li></ul></div></aside>
+    <aside><div><h4>Ligações</h4><ul><li><code>ID_CICLO</code> → AIP_CICLO <i>(nível do)</i>: cada AIP_NIVEL_APROVACAO aponta para exatamente 1 AIP_CICLO.</li><li>AIP_GOAL_CARD.<code>ID_NIVEL_APROVACAO</code> <i>(aguarda o nível)</i>: cada AIP_NIVEL_APROVACAO pode ter zero ou vários AIP_GOAL_CARD.</li><li>AIP_PAPEL.<code>ID_NIVEL_APROVACAO</code> <i>(aprova no nível)</i>: cada AIP_NIVEL_APROVACAO pode ter zero ou vários AIP_PAPEL.</li><li>AIP_DECISAO_NIVEL.<code>ID_NIVEL_APROVACAO</code> <i>(decidida pelo nível)</i>: cada AIP_NIVEL_APROVACAO pode ter zero ou vários AIP_DECISAO_NIVEL.</li></ul></div><div><h4>Regras</h4><ul><li>Um código de nível por ciclo (UQ).</li><li>NO_NIVEL entre 1 e 20.</li><li>SG_ATIVO: S ou N.</li><li>Card já aprovado não refaz nível criado depois.</li></ul></div></aside>
   </div>
 </div></template>
 <template id="d-AIP_GOAL_CARD"><div class="dt g-gc">
@@ -817,7 +819,7 @@ h2 { font-size: 1.1rem; margin: 6px 0 0; }
 <article class="tcard g-des" id="t-AIP_META" data-t="AIP_META">
   <header><h3>AIP_META</h3><span class="chip">DESDOBRAMENTO</span></header>
   <p class="purpose">As metas de cada nível do desdobramento (número, título, tipo e direção). As metas da BU podem vir de uma meta do COO.</p>
-  <p class="meta">10 campos · ligada a AIP_CICLO, AIP_GOAL_CARD, AIP_META, AIP_META_PESO</p>
+  <p class="meta">11 campos · ligada a AIP_CICLO, AIP_GOAL_CARD, AIP_META, AIP_META_PESO</p>
   <ul><li>Número único por ciclo e nível.</li><li>CD_NIVEL: CEO, COO, BU ou N5 a N9 (níveis abaixo da BU, D-43).</li><li>TP_META: FORMULA ou MARCOS; TP_ORIENTACAO: MAIOR ou MENOR.</li></ul>
 </article>
 <article class="tcard g-des" id="t-AIP_META_PESO" data-t="AIP_META_PESO">
@@ -893,7 +895,7 @@ h2 { font-size: 1.1rem; margin: 6px 0 0; }
 </section>
 <section class="ex g-des" id="e-AIP_META" data-t="AIP_META">
   <header><h3>AIP_META</h3><span class="chip">DESDOBRAMENTO</span></header>
-  <div class="tscroll"><table><thead><tr><th scope="col">Campo</th><th scope="col">1 · Meta 02 do COO</th><th scope="col">2 · Meta 04 das BUs</th><th scope="col">3 · Meta 05 da BU, desdobrada da 02 do COO</th></tr></thead><tbody><tr><th scope="row">ID_META</th><td>1</td><td>2</td><td>3</td></tr><tr><th scope="row">ID_CICLO</th><td>2</td><td>2</td><td>2</td></tr><tr><th scope="row">CD_NIVEL</th><td>COO</td><td>BU</td><td>BU</td></tr><tr><th scope="row">NO_META</th><td>2</td><td>4</td><td>5</td></tr><tr><th scope="row">NM_TITULO</th><td class="long">Strengthen a Culture of Chronic Unease</td><td class="long">BU Adherence to Production Budget</td><td>BU Chronic Unease</td></tr><tr><th scope="row">TP_META</th><td>FORMULA</td><td>FORMULA</td><td>FORMULA</td></tr><tr><th scope="row">TP_ORIENTACAO</th><td>MAIOR</td><td>MAIOR</td><td>MAIOR</td></tr><tr><th scope="row">ID_META_ORIGEM</th><td><span class="nul">vazio</span></td><td><span class="nul">vazio</span></td><td>1</td></tr><tr><th scope="row">VL_PESO</th><td>5.0</td><td><span class="nul">vazio</span></td><td><span class="nul">vazio</span></td></tr><tr><th scope="row">SG_ATIVA</th><td>S</td><td>S</td><td>S</td></tr></tbody></table></div>
+  <div class="tscroll"><table><thead><tr><th scope="col">Campo</th><th scope="col">1 · Meta 02 do COO</th><th scope="col">2 · Meta 04 das BUs</th><th scope="col">3 · Meta 05 da BU, desdobrada da 02 do COO</th></tr></thead><tbody><tr><th scope="row">ID_META</th><td>1</td><td>2</td><td>3</td></tr><tr><th scope="row">ID_CICLO</th><td>2</td><td>2</td><td>2</td></tr><tr><th scope="row">CD_NIVEL</th><td>COO</td><td>BU</td><td>BU</td></tr><tr><th scope="row">NO_META</th><td>2</td><td>4</td><td>5</td></tr><tr><th scope="row">NO_ORDEM</th><td><span class="nul">vazio</span></td><td><span class="nul">vazio</span></td><td><span class="nul">vazio</span></td></tr><tr><th scope="row">NM_TITULO</th><td class="long">Strengthen a Culture of Chronic Unease</td><td class="long">BU Adherence to Production Budget</td><td>BU Chronic Unease</td></tr><tr><th scope="row">TP_META</th><td>FORMULA</td><td>FORMULA</td><td>FORMULA</td></tr><tr><th scope="row">TP_ORIENTACAO</th><td>MAIOR</td><td>MAIOR</td><td>MAIOR</td></tr><tr><th scope="row">ID_META_ORIGEM</th><td><span class="nul">vazio</span></td><td><span class="nul">vazio</span></td><td>1</td></tr><tr><th scope="row">VL_PESO</th><td>5.0</td><td><span class="nul">vazio</span></td><td><span class="nul">vazio</span></td></tr><tr><th scope="row">SG_ATIVA</th><td>S</td><td>S</td><td>S</td></tr></tbody></table></div>
 </section>
 <section class="ex g-des" id="e-AIP_META_PESO" data-t="AIP_META_PESO">
   <header><h3>AIP_META_PESO</h3><span class="chip">DESDOBRAMENTO</span></header>
