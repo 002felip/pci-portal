@@ -149,7 +149,9 @@ WHERE KPI_FINAL IN
     -- ONTARIO
     ,'8141', '9141', '10141', '11141', '12141', '31141', 
     '81151', '91151', '101151', '111151', '121151', 
-    '152171', '152441', '152161', '3261291', '107511',
+    -- Bessemer Matte: site 10, operação 6, KPI 129 (era '3261291', site 32, que não
+    -- existe no mapeamento do importador — python/data/mapeamento_bu_kpi.xlsx)
+    '152171', '152441', '152161', '1061291', '107511',
 
     -- VNL E IR
     '361151', '371151', '36141', '37141', 
