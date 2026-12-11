@@ -1,0 +1,4 @@
+P&CI Architecture (v68)
+1. Extraia o .zip em C:\  (fica C:\VBM - Arquitetura PCI\)
+2. Abra o Index.html no Edge/Chrome ou de dois cliques em Abrir-Arquitetura.bat
+Arquivo unico, funciona offline, sem instalacao.
