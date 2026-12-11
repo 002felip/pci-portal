@@ -69,6 +69,7 @@ pci-portal/
 ├── VBM-Performance-Hub/    ← Hub + VBM-Performance-Studio, COO, COO Historical, Health of the Business, Lean Six Sigma
 ├── VBM-Stable-and-Capable/ ← SPC: PDFs, importação do PCI Master e dashboard
 ├── VBM-Aip-Goals/          ← AIP Goals: Goal Cards, aprovação e registro (Início, Desdobramento, T02, T03, T04, T06, T07 e T11 publicados)
+├── VBM-Arquitetura-PCI/    ← Diagrama da linhagem dos dados (página única; sem API e sem banco)
 ├── VBM-Metas-Cronograma/   ← Mockup do cronograma de metas e entregas (React; sem API e sem banco)
 ├── VBM-Vdt/                ← Value Driver Tree (Python)
 ├── VBM-Cockpit/            ← Strategic Cockpit (Python + React)
@@ -92,6 +93,7 @@ a API de cada aplicação entra **antes** do `express.static` da pasta dela.
 | 5 | `/VBM-Stable-and-Capable/*` | `VBM-Stable-and-Capable/portal.js` + estáticos | **IBP.USERS** |
 | 5a | `/VBM-Aip-Goals/*` | `VBM-Aip-Goals/portal.js` + estáticos | Aberto a usuário autenticado (papéis no app) |
 | 5b | `/VBM-Metas-Cronograma/*` | `VBM-Metas-Cronograma/portal.js` + estáticos | Aberto a usuário autenticado (mockup, sem dados) |
+| 5c | `/VBM-Arquitetura-PCI/*` | `VBM-Arquitetura-PCI/portal.js` + estáticos | Aberto a usuário autenticado (página única, sem dados) |
 | 6 | `/VBM-Vdt/*` | proxy para `127.0.0.1:8101` | aberto |
 | 7 | `/VBM-Cockpit/*` | proxy para `127.0.0.1:8102` | aberto |
 | 8 | `/assets/*`, `/`, `/index.html` | página inicial | **IBP.USERS** (sem acesso, a página sai sem os cards) |
@@ -266,6 +268,15 @@ são fictícios e as alterações do usuário ficam no `localStorage` do navegad
 na página inicial** — o acesso é pelo endereço direto.
 
 - Mais: [`docs/projetos/metas-cronograma.md`](projetos/metas-cronograma.md).
+
+### 6.3c VBM-Arquitetura-PCI — `/VBM-Arquitetura-PCI/`
+
+Diagrama da linhagem dos dados de produção e performance, em **página única** (todo o CSS, JS e
+desenhos dentro do `index.html`). Sem API e sem banco; a única chamada de rede é `GET /api/me`, do
+próprio Portal. Antes circulava como `.zip` para abrir no `C:\` da máquina. **Não listada na página
+inicial** — o acesso é pelo endereço direto.
+
+- Mais: [`VBM-Arquitetura-PCI/README.md`](../VBM-Arquitetura-PCI/README.md).
 
 ### 6.4 VBM-Vdt — `/VBM-Vdt/`
 

@@ -18,6 +18,8 @@
  *                             das metas de AIP — fluxo de aprovação e registro)
  *   /VBM-Metas-Cronograma/    VBM-Metas-Cronograma/portal.js  (mockup do cronograma de
  *                             metas e entregas, React; sem API e sem banco)
+ *   /VBM-Arquitetura-PCI/     VBM-Arquitetura-PCI/portal.js   (diagrama da linhagem dos
+ *                             dados; página única, sem API e sem banco)
  *
  *   /VBM-Vdt/       VBM-Vdt/      (Python/FastAPI)  processos filhos em portas
  *   /VBM-Cockpit/   VBM-Cockpit/  (Python/FastAPI)  internas — ver apps-python.js
@@ -138,6 +140,18 @@ try {
 }
 portal.get("/VBM-Metas-Cronograma", exigirBarraFinal());
 portal.use("/VBM-Metas-Cronograma", express.static(path.join(__dirname, "VBM-Metas-Cronograma"), { index: "index.html", dotfiles: "ignore" }));
+
+// ── VBM-Arquitetura-PCI ──
+// Diagrama da linhagem dos dados de produção e performance: página única, sem
+// API e sem banco (antes circulava como .zip para abrir no C:\ da máquina).
+// NÃO está na lista da tela inicial: o acesso é pelo endereço direto.
+try {
+  require("./VBM-Arquitetura-PCI/portal")(portal);
+} catch (err) {
+  console.error("[portal] falha ao montar VBM-Arquitetura-PCI:", err.message);
+}
+portal.get("/VBM-Arquitetura-PCI", exigirBarraFinal());
+portal.use("/VBM-Arquitetura-PCI", express.static(path.join(__dirname, "VBM-Arquitetura-PCI"), { index: "index.html", dotfiles: "ignore" }));
 
 // ── Aplicações Python: VBM-Vdt e VBM-Cockpit ──
 // Cada uma roda como processo filho numa porta interna; o Portal encaminha
