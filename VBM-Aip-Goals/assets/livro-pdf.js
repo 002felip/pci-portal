@@ -164,9 +164,12 @@
     '.gc3{display:grid;grid-template-columns:repeat(3,1fr);gap:4mm}.gc3 span{font-size:.8em;color:var(--soft);display:block}.gc3 b{font-size:2.25em;font-weight:300;line-height:1}' +
     '.duo{display:grid;grid-template-columns:1fr 1fr;gap:4mm}';
 
-  // Ajuste de texto longo: reduz a fonte da ficha até caber na página (mín. 5,2 pt)
-  var AJUSTE = 'Array.prototype.forEach.call(document.querySelectorAll(".corpo"),function(c){var g=c.querySelector(".gc"),t=8;' +
-    'while(t>5.2&&g.scrollHeight>c.clientHeight+1){t-=.3;g.style.fontSize=t+"pt";}});';
+  // Padrão de fonte das fichas: todas usam o MESMO tamanho (o maior em que ~90% das fichas cabem, entre 6,4 e 8 pt).
+  // Ficha com texto acima disso reduz só o necessário (mín. 5,2 pt); as demais mantêm o padrão, com mais respiro.
+  var AJUSTE = 'var cs=Array.prototype.slice.call(document.querySelectorAll(".corpo")),fits=cs.map(function(c){var g=c.querySelector(".gc"),t=8;g.style.fontSize=t+"pt";' +
+    'while(t>5.2&&g.scrollHeight>c.clientHeight+1){t=Math.round((t-.1)*10)/10;g.style.fontSize=t+"pt";}return t;}),' +
+    'ord=fits.slice().sort(function(a,b){return b-a;}),pad=ord.length?ord[Math.min(ord.length-1,Math.floor(ord.length*.9))]:8;pad=Math.max(6.4,Math.min(8,pad));' +
+    'cs.forEach(function(c,i){c.querySelector(".gc").style.fontSize=Math.min(pad,fits[i])+"pt";});';
 
   function html(o) {
     NV = (o.niveis || []).slice().sort(function (a, b) { return a.no - b.no; }); CICLO = o.ciclo || null;
