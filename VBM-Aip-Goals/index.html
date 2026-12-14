@@ -292,6 +292,7 @@
       <!-- Ações no canto superior direito da tela -->
       <div class="topo-acoes">
         <button type="button" class="dash-acao" id="m3Atualizar" aria-label="Atualizar metas" title="Atualizar metas" data-i18n-aria="m3.atualizar" data-i18n-title="m3.atualizar"><svg class="ico" aria-hidden="true"><use href="#i-refresh"/></svg></button>
+        <button type="button" class="dash-acao" id="m3Pdf" aria-label="Exportar PDF" title="Exportar PDF" aria-haspopup="dialog" data-i18n-aria="lv.exportar" data-i18n-title="lv.exportar"><svg class="ico" aria-hidden="true"><use href="#i-download"/></svg></button>
         <button type="button" class="dash-acao" data-tela-cheia aria-label="Tela cheia" title="Tela cheia" data-i18n-aria="ui.telaCheia" data-i18n-title="ui.telaCheia"><svg class="ico" aria-hidden="true"><use href="#i-expand"/></svg></button>
       </div>
     </header>
@@ -367,6 +368,21 @@
     <div class="gc-dlg-cab"><h3 class="gc-dlg-tit" id="apDlgTit"></h3>
       <button type="button" class="dash-acao" id="apDlgFechar" aria-label="Fechar" title="Fechar" data-i18n-aria="gc.fechar" data-i18n-title="gc.fechar"><span aria-hidden="true">✕</span></button></div>
     <div id="apDlgCorpo"></div>
+  </dialog>
+  <!-- Export PDF (AIP Goals): escolhe a BU atual ou todas; o livro é montado com os dados já lidos pela API (só leitura) -->
+  <dialog class="gc-dlg lv-dlg" id="lvDlg" aria-labelledby="lvDlgTit">
+    <div class="gc-dlg-cab"><h3 class="gc-dlg-tit" id="lvDlgTit" data-i18n="lv.titulo">Exportar PDF</h3>
+      <button type="button" class="dash-acao" id="lvFechar" aria-label="Fechar" title="Fechar" data-i18n-aria="gc.fechar" data-i18n-title="gc.fechar"><span aria-hidden="true">✕</span></button></div>
+    <p class="lv-txt" data-i18n="lv.texto">Livro em 16:9 com a capa do ciclo, o resumo das metas e uma página por Goal Card.</p>
+    <fieldset class="lv-ops"><legend class="sr-only" data-i18n="lv.escopo">Escopo do PDF</legend>
+      <label class="lv-op"><input type="radio" name="lvEsc" value="atual" checked><span><b id="lvAtual"></b><small data-i18n="lv.atualTxt">Resumo e fichas da BU que está na tela</small></span></label>
+      <label class="lv-op"><input type="radio" name="lvEsc" value="todas"><span><b data-i18n="lv.todas">Todas as BUs</b><small id="lvTodasTxt"></small></span></label>
+    </fieldset>
+    <p class="lv-prog" id="lvProg" role="status" aria-live="polite" hidden></p>
+    <div class="cf-dlg-acoes">
+      <button type="button" class="btn btn-sec" id="lvCancelar" data-i18n="gc.cancelar">Cancelar</button>
+      <button type="button" class="btn" id="lvGerar" data-i18n="lv.gerar">Gerar PDF</button>
+    </div>
   </dialog>
   <dialog class="m3-dlg" id="m3Dlg" aria-labelledby="titGc">
     <button type="button" class="dash-acao m3-dlg-fechar" id="m3DlgFechar" aria-label="Fechar" title="Fechar" data-i18n-aria="gc.fechar" data-i18n-title="gc.fechar"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button>
@@ -885,6 +901,7 @@
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
 <script src="assets/setup.js?v=20261211-1"></script>
-<script src="assets/app.js?v=20261211-1"></script>
+<script src="assets/livro-pdf.js?v=20261214-1"></script>
+<script src="assets/app.js?v=20261214-1"></script>
 </body>
 </html>

@@ -50,6 +50,7 @@ aprovado, versionado e rastreável, no lugar do PPT e do e-mail. Especificação
 | `assets/app.css` | todo o estilo da aplicação (tokens e componentes `vbm-design`, barra `setup-dashboards`, as telas e a camada `[RESPONSIVO]`), na ordem em que estava no `<style>` | sim |
 | `assets/setup.js` | configuração que roda antes de tudo (`window.VBM_SETUP`, tema e idioma guardados), o que era o 1º `<script>` | sim |
 | `assets/app.js` | a aplicação: uma IIFE com todas as telas, na ordem Utilitários/T01 · T02 · T03 · T13 · T04 · T11 · T07 · T06 · T14 · T12 · menu | sim |
+| `assets/livro-pdf.js` | Export PDF (D-80): monta o livro 16:9 a partir dos dados lidos e abre a impressão; função `html()` pura, com teste |
 | `assets/css/poppins.css` | Poppins local (faces embutidas) | sim |
 | `assets/images/Fundo_VBM_2400x1145.webp` | fundo dos três minerais (Início, T02, T03 e T04 no tema escuro) | sim |
 | `assets/images/Fundo_VBM_claro_2400x1145.webp` | versão clara do mesmo fundo (Início e T02 no tema claro) | sim |
@@ -167,6 +168,9 @@ só as dos seus papéis. BU no endereço (`#metas?bu=`), com o Voltar do navegad
 - **Abrir:** mostra o Goal Card (a própria vista T04, movida para um `<dialog>`) num popup grande, editável para
   quem pode editar; as setas e a lista trocam de meta sem fechar; X, Esc ou clique fora fecham e a lista se
   atualiza. Ctrl+clique abre a tela inteira.
+
+### Export PDF (D-80)
+Botão `#m3Pdf` ao lado do Refresh do **AIP Goals** abre o pop-up `#lvDlg` (BU atual ou todas as BUs). O app lê `GET /metas?bu=` de cada BU e `GET /goal-card?card=` de cada ficha (4 por vez; repete em 429) e `AipLivro.html()` (`assets/livro-pdf.js`, função pura testada em `tests/livro-pdf.test.js`) monta o livro 16:9: capa, resumo por BU (até 9 metas por página; mais que isso divide em partes iguais) e uma página por Goal Card. `AipLivro.imprimir()` abre a impressão num iframe oculto ("Salvar como PDF"). Só leitura, sem rota nem tabela nova; textos escapados (`esc`). Versão A4 fica para depois.
 
 ### T04 Goal Card
 
