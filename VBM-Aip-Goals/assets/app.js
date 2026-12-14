@@ -43,7 +43,7 @@
       'p2.ph.paradas': '{n} paradas há mais de {l} dias úteis', 'p2.ph.parada1': '1 parada há mais de {l} dias úteis',
       'p2.ph.oficialRot': 'aprovados', 'p2.ph.oficialDet': '{a} de {t} Goal Cards aprovados<br>{g} negados · {c} a concluir',
       'ord.alca': 'Arrastar para reordenar a meta {n} (ou use as setas ↑ ↓)', 'ord.ok': 'Ordem das metas salva para todos', 'ord.erro': 'Não foi possível salvar a ordem das metas.',
-      'm3.titulo': "AIP Goals", 'm3.aneisAria': 'Jornada do ciclo · Goal Cards da BU por etapa', 'dl.pend': 'Em aprovação', 'lv.exportar': 'Exportar PDF', 'lv.titulo': 'Exportar PDF', 'lv.texto': 'Livro em 16:9 com a capa do ciclo, o resumo das metas e uma página por Goal Card. Só leitura: nada é alterado.', 'lv.escopo': 'Escopo do PDF', 'lv.atualBu': 'BU atual · {b}', 'lv.atualTxt': 'Resumo e fichas da BU que está na tela', 'lv.todas': 'Todas as BUs', 'lv.todasTxt': '{n} BUs · pode levar alguns instantes', 'lv.gerar': 'Gerar PDF', 'lv.lendo': 'Lendo os Goal Cards: {i} de {n}…', 'lv.montando': 'Montando o PDF…', 'lv.pronto': 'Impressão aberta: escolha “Salvar como PDF”.', 'lv.erro': 'Não foi possível gerar o PDF. Tente novamente.',
+      'm3.titulo': "AIP Goals", 'm3.aneisAria': 'Jornada do ciclo · Goal Cards da BU por etapa', 'dl.pend': 'Em aprovação', 'lv.exportar': 'Exportar PDF', 'lv.titulo': 'Exportar PDF', 'lv.texto': 'Livro em 16:9 com a capa do ciclo, o resumo das metas e uma página por Goal Card. Só leitura: nada é alterado.', 'lv.escopo': 'Escopo do PDF', 'lv.atualBu': 'BU atual · {b}', 'lv.atualTxt': 'Resumo e fichas da BU que está na tela', 'lv.todas': 'Todas as BUs', 'lv.todasTxt': '{n} BUs · pode levar alguns instantes', 'lv.gerar': 'Gerar PDF', 'lv.lendo': 'Lendo os Goal Cards: {i} de {n}…', 'lv.montando': 'Montando o PDF: página {i} de {n}…', 'lv.nome': 'Nome do arquivo', 'lv.pronto': 'PDF gerado: confira a pasta de downloads.', 'lv.erro': 'Não foi possível gerar o PDF. Tente novamente.',
       'm3.atualizar': 'Atualizar metas', 'm3.lista': 'Metas do desdobramento',
       'm3.caption': 'Metas da Business Unit com peso, status, ponto focal, versão e última atualização', 'm3.colPeso': 'Peso (pts)', 'm3.colStatus': 'Status', 'm3.colContrib': 'Ponto focal', 'm3.colAtualizacao': 'Última atualização', 'm3.colNivel': 'Nível', 'm3.colDesde': 'Na situação desde',
       'm3.erroTit': 'Não foi possível carregar as metas', 'm3.semAcessoTit': 'Sem Business Unit no seu recorte',
@@ -172,7 +172,7 @@
       'p2.ph.paradas': '{n} stalled for more than {l} business days', 'p2.ph.parada1': '1 stalled for more than {l} business days',
       'p2.ph.oficialRot': 'approved', 'p2.ph.oficialDet': '{a} of {t} Goal Cards approved<br>{g} denied · {c} to complete',
       'ord.alca': 'Drag to reorder goal {n} (or use the ↑ ↓ keys)', 'ord.ok': 'Goal order saved for everyone', 'ord.erro': 'Could not save the goal order.',
-      'm3.titulo': "AIP Goals", 'm3.aneisAria': 'Cycle journey · BU Goal Cards by stage', 'dl.pend': 'Pending', 'lv.exportar': 'Export PDF', 'lv.titulo': 'Export PDF', 'lv.texto': '16:9 book with the cycle cover, the goals summary and one page per Goal Card. Read only: nothing is changed.', 'lv.escopo': 'PDF scope', 'lv.atualBu': 'Current BU · {b}', 'lv.atualTxt': 'Summary and cards of the BU on screen', 'lv.todas': 'All BUs', 'lv.todasTxt': '{n} BUs · may take a few moments', 'lv.gerar': 'Generate PDF', 'lv.lendo': 'Reading Goal Cards: {i} of {n}…', 'lv.montando': 'Building the PDF…', 'lv.pronto': 'Print window opened: choose “Save as PDF”.', 'lv.erro': 'Could not generate the PDF. Please try again.',
+      'm3.titulo': "AIP Goals", 'm3.aneisAria': 'Cycle journey · BU Goal Cards by stage', 'dl.pend': 'Pending', 'lv.exportar': 'Export PDF', 'lv.titulo': 'Export PDF', 'lv.texto': '16:9 book with the cycle cover, the goals summary and one page per Goal Card. Read only: nothing is changed.', 'lv.escopo': 'PDF scope', 'lv.atualBu': 'Current BU · {b}', 'lv.atualTxt': 'Summary and cards of the BU on screen', 'lv.todas': 'All BUs', 'lv.todasTxt': '{n} BUs · may take a few moments', 'lv.gerar': 'Generate PDF', 'lv.lendo': 'Reading Goal Cards: {i} of {n}…', 'lv.montando': 'Building the PDF: page {i} of {n}…', 'lv.nome': 'File name', 'lv.pronto': 'PDF generated: check your downloads folder.', 'lv.erro': 'Could not generate the PDF. Please try again.',
       'm3.atualizar': 'Refresh goals', 'm3.lista': 'Cascaded goals',
       'm3.caption': 'Business Unit goals with weight, status, focal point, version and last update', 'm3.colPeso': 'Weight (pts)', 'm3.colStatus': 'Status', 'm3.colContrib': 'Focal Point', 'm3.colAtualizacao': 'Last update', 'm3.colNivel': 'Level', 'm3.colDesde': 'In status since',
       'm3.erroTit': 'Could not load the goals', 'm3.semAcessoTit': 'No Business Unit in your scope',
@@ -872,7 +872,19 @@
     $('lvTodasTxt').textContent = S.t('lv.todasTxt', { n: S.fmt(((m3.dados.bus || []).length), 0) });
     $('lvProg').hidden = true; $('lvGerar').disabled = false;
     $('lvDlg').querySelector('input[value="atual"]').checked = true;
+    lvSugerir();
     $('lvDlg').showModal();
+  }
+  // Nome sugerido: AIP-<ano>-<BU>-Goal-book (ou All-BUs); o usuário pode editar antes de gerar
+  function lvSlug(t) { return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, ''); }
+  function lvSugerir() {
+    var todas = $('lvDlg').querySelector('input[name="lvEsc"]:checked').value === 'todas';
+    var ano = (m3.dados && m3.dados.ciclo && m3.dados.ciclo.ano) || '';
+    $('lvNome').value = ['AIP', ano, todas ? 'All-BUs' : lvSlug(m3.bu), 'Goal-book'].filter(Boolean).join('-');
+  }
+  function lvNomeArquivo() {
+    var n = lvSlug($('lvNome').value.replace(/\.pdf$/i, '')) || 'AIP-Goal-book';
+    return n + '.pdf';
   }
   function lvLogo() {
     var s = document.querySelector('#topnav svg'); if (!s) return '';
@@ -902,9 +914,11 @@
         return Promise.all([trabalho(), trabalho(), trabalho(), trabalho()]).then(function () { blocos.push({ bu: m.bu, metas: m.metas || [], cards: cards }); });
       });
     }, Promise.resolve()).then(function () {
-      texto('lv.montando');
+      var nome = lvNomeArquivo();
+      texto('lv.montando', { i: 0, n: '…' });
       var doc = AipLivro.html({ ciclo: ciclo, bus: blocos, logo: lvLogo(), base: document.baseURI });
-      return AipLivro.imprimir(doc);
+      return AipLivro.gerarPdf(doc, nome.replace(/\.pdf$/, '').replace(/-/g, ' '), function (i, n) { texto('lv.montando', { i: S.fmt(i, 0), n: S.fmt(n, 0) }); })
+        .then(function (blob) { AipLivro.baixar(blob, nome); });
     }).then(function () {
       $('lvDlg').close(); toast(S.t('lv.pronto'));
     }, function (err) {
@@ -914,6 +928,7 @@
   }
   $('m3Pdf').addEventListener('click', lvAbrir);
   $('lvGerar').addEventListener('click', lvGerar);
+  $('lvDlg').querySelectorAll('input[name="lvEsc"]').forEach(function (r) { r.addEventListener('change', lvSugerir); });
   $('lvCancelar').addEventListener('click', function () { if (!lv.ocupado) $('lvDlg').close(); });
   $('lvFechar').addEventListener('click', function () { if (!lv.ocupado) $('lvDlg').close(); });
   $('lvDlg').addEventListener('cancel', function (e) { if (lv.ocupado) e.preventDefault(); });

@@ -1,7 +1,7 @@
 /* Livro em PDF (Export PDF do AIP Goals): monta, só com dados já lidos pela API, o documento 16:9 para impressão —
  * capa do ciclo, uma página-resumo por BU (metas, pesos e situação) e uma página por Goal Card.
  * Só leitura: não grava nada, não cria rota nova. A função html() é pura (dados → texto) e é testada em node;
- * imprimir() usa um iframe oculto para abrir a impressão do navegador ("Salvar como PDF"). */
+ * gerarPdf() desenha cada página (16:9) numa imagem e monta o PDF direto, sem a janela de impressão; baixar() salva o arquivo. */
 (function (raiz) {
   'use strict';
 
@@ -49,13 +49,14 @@
 
   /** Barra de pesos: uma parcela por meta, até a linha da vez, na cor da situação */
   function barra(metas, k) {
-    var tot = metas.reduce(function (s, x) { return s + (Number(x.meta.peso) || 0); }, 0) || 1, resto = 0;
-    var h = metas.map(function (x, n) {
-      var w = ((Number(x.meta.peso) || 0.5) / tot * 100).toFixed(2);
-      if (n > k) { resto += Number(w); return ''; }
+    // parcelas posicionadas em % (o html2canvas não desenha bem as parcelas em flex)
+    var tot = metas.reduce(function (s, x) { return s + (Number(x.meta.peso) || 0); }, 0) || 1, ac = 0, h = '';
+    metas.forEach(function (x, n) {
+      var w = (Number(x.meta.peso) || 0.5) / tot * 100, ini = ac; ac += w;
+      if (n > k) return;
       var cl = x.consolidado || x.meta.numero === 0 ? 'draft' : (CL[x.estado] || 'draft');
-      return '<i class="b-' + cl + '" style="width:calc(' + w + '% - .5mm)"></i>';
-    }).join('');
+      h += '<i class="b-' + cl + '" style="left:' + ini.toFixed(2) + '%;width:calc(' + w.toFixed(2) + '% - .5mm)"></i>';
+    });
     return '<span class="bar2">' + h + '</span>';
   }
 
@@ -126,7 +127,7 @@
     'td{padding:3.3mm 2mm;border-bottom:1px solid var(--line);vertical-align:middle;font-size:6.8pt}.denso1 td{padding:1.9mm 2mm}.denso2 td{padding:1mm 2mm}.c{text-align:center}' +
     'td strong{display:block;font-weight:600;font-size:7.6pt;white-space:nowrap}td small{font-size:5.8pt;color:var(--soft)}td.n{font-size:9pt;font-weight:300;color:var(--acc);width:12mm}' +
     'td.w{width:62mm;white-space:nowrap}td.w b{display:inline-block;width:6mm;font-size:7pt;font-weight:600}' +
-    '.bar2{display:inline-flex;gap:.5mm;width:44mm;height:1.5mm;background:#E3E7EC;border-radius:1mm;overflow:hidden;vertical-align:middle}.bar2 i{display:block;height:100%;border-radius:1mm}' +
+    '.bar2{position:relative;display:inline-block;width:44mm;height:1.5mm;background:#E3E7EC;border-radius:1mm;vertical-align:middle}.bar2 i{position:absolute;top:0;display:block;height:100%;border-radius:1mm}' +
     '.st{display:inline-block;font-size:6pt;font-weight:600;padding:.8mm 2.2mm;border-radius:5mm;white-space:nowrap}' +
     '.st-ok{background:var(--okbg);color:#0E6B32}.st-pend{background:var(--pendbg);color:#8A5300}.st-draft{background:var(--draftbg);color:#555}.st-rev{background:var(--revbg);color:#0B5C80}' +
     '.hd3{position:absolute;left:14mm;right:14mm;top:8mm;z-index:1}' +
@@ -180,6 +181,79 @@
     });
   }
 
-  var api = { html: html, imprimir: imprimir, _esc: esc };
+  /** Carrega o html2canvas (arquivo local, só na primeira exportação). */
+  function carregarLib() {
+    if (typeof window.html2canvas === 'function') return Promise.resolve();
+    return new Promise(function (ok, falha) {
+      var s = document.createElement('script'); s.src = 'assets/vendor/html2canvas.min.js?v=1.4.1';
+      s.onload = ok; s.onerror = function () { falha(new Error('html2canvas')); };
+      document.head.appendChild(s);
+    });
+  }
+  function bytes(txt) { var u = new Uint8Array(txt.length); for (var i = 0; i < txt.length; i++) u[i] = txt.charCodeAt(i) & 255; return u; }
+  function dePrefixo(url) { var b = atob(url.split(',')[1]), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+  /** PDF mínimo: uma imagem JPEG por página, página de 960×540 pt (16:9), sem margem. */
+  function montarPdf(imgs, titulo) {
+    var partes = [], pos = 0, offs = [];
+    var add = function (x) { var u = typeof x === 'string' ? bytes(x) : x; partes.push(u); pos += u.length; };
+    var obj = function (n, corpo) { offs[n] = pos; add(n + ' 0 obj\n'); corpo.forEach(add); add('\nendobj\n'); };
+    var n = imgs.length;
+    add('%PDF-1.4\n');
+    obj(1, ['<</Type/Catalog/Pages 2 0 R/PageLayout/SinglePage/ViewerPreferences<</FitWindow true/DisplayDocTitle true>>>>']);
+    var kids = []; for (var i = 0; i < n; i++) kids.push((7 + i * 3) + ' 0 R');
+    obj(2, ['<</Type/Pages/Count ' + n + '/Kids[' + kids.join(' ') + ']>>']);
+    obj(3, ['<</Title(' + String(titulo || 'AIP Goals').replace(/[^\x20-\x7e]/g, '').replace(/[()\\]/g, '') + ')/Producer(AIP Goals)>>']);
+    for (var k = 0; k < n; k++) {
+      var im = imgs[k], base = 5 + k * 3;
+      obj(base, ['<</Type/XObject/Subtype/Image/Width ' + im.w + '/Height ' + im.h + '/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ' + im.dados.length + '>>\nstream\n', im.dados, '\nendstream']);
+      var c = 'q 960 0 0 540 0 0 cm /I Do Q';
+      obj(base + 1, ['<</Length ' + c.length + '>>\nstream\n' + c + '\nendstream']);
+      obj(base + 2, ['<</Type/Page/Parent 2 0 R/MediaBox[0 0 960 540]/Resources<</XObject<</I ' + base + ' 0 R>>>>/Contents ' + (base + 1) + ' 0 R>>']);
+    }
+    var total = 5 + n * 3, xref = pos;
+    add('xref\n0 ' + total + '\n0000000000 65535 f \n');
+    for (var j = 1; j < total; j++) add(offs[j] != null ? String(offs[j]).padStart(10, '0') + ' 00000 n \n' : '0000000000 65535 f \n');
+    add('trailer\n<</Size ' + total + '/Root 1 0 R/Info 3 0 R>>\nstartxref\n' + xref + '\n%%EOF');
+    return new Blob(partes, { type: 'application/pdf' });
+  }
+  /** Gera o PDF direto (sem a janela de impressão): cada página .pg do documento vira uma imagem 16:9. */
+  function gerarPdf(doc, titulo, aoAvancar) {
+    return carregarLib().then(function () {
+      return new Promise(function (ok, falha) {
+        var f = document.createElement('iframe');
+        f.setAttribute('aria-hidden', 'true'); f.style.cssText = 'position:fixed;left:-20000px;top:0;width:1280px;height:720px;border:0';
+        var limpar = function () { if (f.parentNode) f.parentNode.removeChild(f); };
+        f.onload = function () {
+          var d = f.contentDocument;
+          var imgs = ['assets/images/Fundo_VBM_2400x1145.webp', 'assets/images/Fundo_VBM_claro_2400x1145.webp'].map(function (u) {
+            return new Promise(function (r) { var i = new Image(); i.onload = i.onerror = r; i.src = new URL(u, document.baseURI).href; });
+          });
+          Promise.all(imgs.concat(d.fonts && d.fonts.ready ? [d.fonts.ready] : [])).then(function () {
+            return new Promise(function (r) { setTimeout(r, 400); });
+          }).then(function () {
+            var pgs = [].slice.call(d.querySelectorAll('.pg')), out = [];
+            return pgs.reduce(function (c, el, i) {
+              return c.then(function () {
+                return window.html2canvas(el, { scale: 2, useCORS: true, backgroundColor: '#ffffff', width: 1280, height: 720, windowWidth: 1280, windowHeight: 720, logging: false });
+              }).then(function (cv) {
+                out.push({ w: cv.width, h: cv.height, dados: dePrefixo(cv.toDataURL('image/jpeg', 0.9)) });
+                if (aoAvancar) aoAvancar(i + 1, pgs.length);
+                return new Promise(function (r) { setTimeout(r, 0); });
+              });
+            }, Promise.resolve()).then(function () { return montarPdf(out, titulo); });
+          }).then(function (blob) { limpar(); ok(blob); }, function (e) { limpar(); falha(e); });
+        };
+        f.srcdoc = doc;
+        document.body.appendChild(f);
+      });
+    });
+  }
+  function baixar(blob, nome) {
+    var a = document.createElement('a'), u = URL.createObjectURL(blob);
+    a.href = u; a.download = nome; a.style.display = 'none'; document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(u); if (a.parentNode) a.parentNode.removeChild(a); }, 4000);
+  }
+
+  var api = { html: html, imprimir: imprimir, gerarPdf: gerarPdf, baixar: baixar, _montarPdf: montarPdf, _esc: esc };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else raiz.AipLivro = api;
 })(typeof window !== 'undefined' ? window : this);

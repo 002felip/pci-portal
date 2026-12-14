@@ -2014,3 +2014,5 @@ tr.is-arrastando > * { background: color-mix(in srgb, var(--accent-strong) 8%, t
 /* Jornada do AIP Goals: anel da 1ª aprovação (03) laranja e o da última aprovação (04) azul */
 .dl .m3-aneis .p2-et:nth-child(3) .v1 { stroke: var(--status-pending); }
 .dl .m3-aneis .p2-et:nth-child(4) .v1 { stroke: var(--status-review); }
+.lv-nome { display: grid; gap: 0.25rem; margin: 0 0 0.875rem; font-size: 0.75rem; color: var(--text-soft); }
+.lv-nome .cf-in { width: 100%; }
