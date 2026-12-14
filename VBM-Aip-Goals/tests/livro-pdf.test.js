@@ -34,3 +34,13 @@ test('várias BUs: uma capa só, resumo e fichas de cada BU', () => {
   const dois = html({ ciclo, bus: [{ bu: { sigla: 'A' }, metas: metas.slice(2), cards: { 'GC-COR-18': card(18, 'x') } }, { bu: { sigla: 'B' }, metas: metas.slice(2), cards: { 'GC-COR-18': card(18, 'y') } }] });
   assert.equal((dois.match(/class="pg capa"/g) || []).length, 1); assert.equal((dois.match(/<section class="pg/g) || []).length, 5);
 });
+
+test('legenda dinâmica: com 2+ níveis cada nível tem cor e nome; com 1 nível fica como antes', () => {
+  const b = [{ bu: { sigla: 'A' }, metas, cards: {} }];
+  const um = html({ ciclo, niveis: [{ no: 1, nome: 'X' }], bus: b });
+  assert.ok(um.includes('Pending approval') && !um.includes('st-n2"'));
+  const dois = html({ ciclo, niveis: [{ no: 1, nome: 'P&CI and COO' }, { no: 2, nome: 'HR and ExCo' }], bus: b });
+  assert.ok(dois.includes('Pending · P&amp;CI and COO') && dois.includes('Pending · HR and ExCo'));
+  assert.ok(dois.includes('class="st st-n2"')); // meta em aprovação no nível 2
+  assert.ok(!dois.includes('>Pending approval</span><span'));
+});
