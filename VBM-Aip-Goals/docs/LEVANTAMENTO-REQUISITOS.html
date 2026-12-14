@@ -652,6 +652,11 @@ td.dt{white-space:nowrap;color:var(--text-soft);font-variant-numeric:tabular-num
 <td><strong>Export PDF (AIP Goals, 14/12/2026):</strong> botão ao lado do Refresh abre um pop-up para escolher <strong>a BU atual</strong> ou <strong>todas as BUs</strong>. O livro sai em 16:9 (A4 depois): capa do ciclo (jornada vertical), uma página-resumo por BU (metas, peso em parcelas, situação, ponto focal, versão) e uma página por Goal Card (a meta 0 não tem ficha). Só leitura: usa <code>GET /metas</code> e <code>GET /goal-card</code>, que já respeitam o acesso de quem está logado; <strong>sem banco novo e sem rota nova</strong>. O documento é montado no navegador (<code>assets/livro-pdf.js</code>) e a impressão sai por "Salvar como PDF". Texto longo reduz a fonte da ficha até caber.</td>
 <td>Pedido do usuário, material para os executivos</td>
 </tr>
+<tr>
+<td class="cod"><span>D-81</span></td>
+<td><strong>Legenda dinâmica (14/12/2026):</strong> com 2 ou mais níveis de aprovação no ciclo, a legenda da Goals Matrix e do AIP Goals passa a ter um item por nível (<code>Pending · &lt;nome da etapa&gt;</code>), entre Draft e In Review. Cores: nível 1 laranja, nível 2 azul, nível 3+ roxo; In Review passa a vermelho; Approved verde. Vale para legenda, bolhas, barra de peso, pílula de situação e bordas/barra dos cards; com 0 ou 1 nível a legenda fica como antes. O Painel não muda. Só leitura: as APIs <code>/metas</code> e <code>/desdobramento</code> devolvem <code>niveis</code> e a célula da matriz devolve <code>nivel</code>; sem mudança de banco nem de regra.</td>
+<td>Implementado</td>
+</tr>
 </tbody>
 </table></div></div>
 </div></section><section class="sec" id="4-suposicoes-a-confirmar"><h2><span class="sec-n">4</span><span>Suposições a confirmar</span><a class="ancora" href="#4-suposicoes-a-confirmar" aria-label="Link para esta seção">#</a></h2><div class="sec-corpo">

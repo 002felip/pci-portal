@@ -412,6 +412,7 @@ body { margin: 0; background: var(--page); color: var(--text); font-family: var(
   --st-draft-ink: #4B5563;    --st-draft-bg: rgba(136,136,136,.14);
   --st-pending-ink: #8A5300;  --st-pending-bg: rgba(194,119,14,.12);
   --st-review-ink: #0B6E99;   --st-review-bg: rgba(60,181,229,.14);
+  --status-n3: #7C5CC4; --st-n3-ink: #5B3FA8; --st-n3-bg: rgba(124,92,196,.14);
   --st-approved-ink: #15803D; --st-approved-bg: rgba(22,163,74,.12);
   --st-rejected-ink: #B91C1C; --st-rejected-bg: rgba(220,38,38,.10);
   --card-bg: #FFFFFF;
@@ -429,6 +430,7 @@ body { margin: 0; background: var(--page); color: var(--text); font-family: var(
     --st-review-ink: #7DD3F0;   --st-review-bg: rgba(125,211,240,.14);
     --st-approved-ink: #4ADE80; --st-approved-bg: rgba(74,222,128,.13);
     --st-rejected-ink: #F87171; --st-rejected-bg: rgba(248,113,113,.14);
+    --status-n3: #A58BE0; --st-n3-ink: #C4B0F2; --st-n3-bg: rgba(165,139,224,.16);
     --card-bg: #0F2C44;
     --card-line: rgba(255,255,255,.08);
     --card-hover: #133552;
@@ -444,6 +446,7 @@ body { margin: 0; background: var(--page); color: var(--text); font-family: var(
   --st-review-ink: #7DD3F0;   --st-review-bg: rgba(125,211,240,.14);
   --st-approved-ink: #4ADE80; --st-approved-bg: rgba(74,222,128,.13);
   --st-rejected-ink: #F87171; --st-rejected-bg: rgba(248,113,113,.14);
+    --status-n3: #A58BE0; --st-n3-ink: #C4B0F2; --st-n3-bg: rgba(165,139,224,.16);
   --card-bg: #0F2C44;
   --card-line: rgba(255,255,255,.08);
   --card-hover: #133552;
@@ -1990,3 +1993,24 @@ tr.is-arrastando > * { background: color-mix(in srgb, var(--accent-strong) 8%, t
 .lv-op b { display: block; font-size: 0.875rem; font-weight: 600; }
 .lv-op small { display: block; font-size: 0.75rem; color: var(--text-soft); }
 .lv-prog { margin: 0 0 0.75rem; font-size: 0.8125rem; color: var(--text-soft); }
+
+/* ── Legenda dinâmica (D-81): só com 2+ níveis de aprovação; a classe .dl é posta na vista pelo JS ──
+   Em aprovação: nível 1 laranja (padrão), nível 2 azul, nível 3+ roxo; Em revisão passa a vermelho (o azul é do nível 2). */
+.dl .st-em_revisao, .dl .dd-st-em_revisao { background: var(--st-rejected-bg); color: var(--st-rejected-ink); }
+.dl .st-em_revisao::before { background: var(--status-rejected); }
+.dl .dd-st-em_revisao { border-color: var(--status-rejected); }
+.dl .p2-seg-em_revisao { background: var(--status-rejected); }
+.dl .dd-card.dd-card-st-em_revisao, .dl .dd-card.dd-card-st-em_revisao[aria-pressed="true"] { border-color: var(--status-rejected); box-shadow: inset 0 0 0 1px var(--status-rejected), var(--card-shadow); }
+.dl .nv2.st-em_aprovacao, .dl .nv2.dd-st-em_aprovacao { background: var(--st-review-bg); color: var(--st-review-ink); }
+.dl .nv2.st-em_aprovacao::before { background: var(--status-review); }
+.dl .nv2.dd-st-em_aprovacao { border-color: var(--status-review); }
+.dl .nv2.p2-seg-em_aprovacao { background: var(--status-review); }
+.dl .dd-card.nv2.dd-card-st-em_aprovacao, .dl .dd-card.nv2.dd-card-st-em_aprovacao[aria-pressed="true"] { border-color: var(--status-review); box-shadow: inset 0 0 0 1px var(--status-review), var(--card-shadow); }
+.dl .nv3.st-em_aprovacao, .dl .nv3.dd-st-em_aprovacao { background: var(--st-n3-bg); color: var(--st-n3-ink); }
+.dl .nv3.st-em_aprovacao::before { background: var(--status-n3); }
+.dl .nv3.dd-st-em_aprovacao { border-color: var(--status-n3); }
+.dl .nv3.p2-seg-em_aprovacao { background: var(--status-n3); }
+.dl .dd-card.nv3.dd-card-st-em_aprovacao, .dl .dd-card.nv3.dd-card-st-em_aprovacao[aria-pressed="true"] { border-color: var(--status-n3); box-shadow: inset 0 0 0 1px var(--status-n3), var(--card-shadow); }
+/* Jornada do AIP Goals: anel da 1ª aprovação (03) laranja e o da última aprovação (04) azul */
+.dl .m3-aneis .p2-et:nth-child(3) .v1 { stroke: var(--status-pending); }
+.dl .m3-aneis .p2-et:nth-child(4) .v1 { stroke: var(--status-review); }

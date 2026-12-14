@@ -116,6 +116,20 @@ test('GET /metas: soma dos pesos, peso por situação e alerta da RN-16', async 
   } finally { s.close(); }
 });
 
+test('GET /metas e /desdobramento: devolvem os níveis de aprovação (Legenda dinâmica, D-81)', async () => {
+  const s = await servidor(criarAipGoalsRouter({ agora: () => HOJE }));
+  try {
+    const h = { 'X-Forwarded-Email': 'pessoa@vale.com' };
+    for (const rota of ['/api/metas?bu=Salobo', '/api/desdobramento']) {
+      const r = await pedir(s, rota, h);
+      assert.strictEqual(r.status, 200);
+      assert.ok(Array.isArray(r.corpo.niveis));
+      assert.ok(r.corpo.niveis.every((n) => typeof n.no === 'number' && typeof n.nome === 'string'));
+      assert.deepStrictEqual(r.corpo.niveis.map((n) => n.no), r.corpo.niveis.map((n) => n.no).sort((x, y) => x - y));
+    }
+  } finally { s.close(); }
+});
+
 test('GET /metas: leitura aberta a todas as BUs; abre na BU do contribuidor; BU inexistente responde 404', async () => {
   const pontoFocal = () => [{ papel: 'ponto_focal', bu: 'Salobo' }];
   const s = await servidor(criarAipGoalsRouter({ agora: () => HOJE, papeisDe: pontoFocal }));
