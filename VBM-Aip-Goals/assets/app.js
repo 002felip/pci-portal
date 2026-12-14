@@ -43,7 +43,8 @@
       'p2.ph.paradas': '{n} paradas há mais de {l} dias úteis', 'p2.ph.parada1': '1 parada há mais de {l} dias úteis',
       'p2.ph.oficialRot': 'aprovados', 'p2.ph.oficialDet': '{a} de {t} Goal Cards aprovados<br>{g} negados · {c} a concluir',
       'ord.alca': 'Arrastar para reordenar a meta {n} (ou use as setas ↑ ↓)', 'ord.ok': 'Ordem das metas salva para todos', 'ord.erro': 'Não foi possível salvar a ordem das metas.',
-      'm3.titulo': "AIP Goals", 'm3.aneisAria': 'Jornada do ciclo · Goal Cards da BU por etapa', 'm3.atualizar': 'Atualizar metas', 'm3.lista': 'Metas do desdobramento',
+      'm3.titulo': "AIP Goals", 'm3.aneisAria': 'Jornada do ciclo · Goal Cards da BU por etapa', 'lv.exportar': 'Exportar PDF', 'lv.titulo': 'Exportar PDF', 'lv.texto': 'Livro em 16:9 com a capa do ciclo, o resumo das metas e uma página por Goal Card. Só leitura: nada é alterado.', 'lv.escopo': 'Escopo do PDF', 'lv.atualBu': 'BU atual · {b}', 'lv.atualTxt': 'Resumo e fichas da BU que está na tela', 'lv.todas': 'Todas as BUs', 'lv.todasTxt': '{n} BUs · pode levar alguns instantes', 'lv.gerar': 'Gerar PDF', 'lv.lendo': 'Lendo os Goal Cards: {i} de {n}…', 'lv.montando': 'Montando o PDF…', 'lv.pronto': 'Impressão aberta: escolha “Salvar como PDF”.', 'lv.erro': 'Não foi possível gerar o PDF. Tente novamente.',
+      'm3.atualizar': 'Atualizar metas', 'm3.lista': 'Metas do desdobramento',
       'm3.caption': 'Metas da Business Unit com peso, status, ponto focal, versão e última atualização', 'm3.colPeso': 'Peso (pts)', 'm3.colStatus': 'Status', 'm3.colContrib': 'Ponto focal', 'm3.colAtualizacao': 'Última atualização', 'm3.colNivel': 'Nível', 'm3.colDesde': 'Na situação desde',
       'm3.erroTit': 'Não foi possível carregar as metas', 'm3.semAcessoTit': 'Sem Business Unit no seu recorte',
       'm3.semAcessoTxt': 'Seu usuário não tem papel em nenhuma BU do ciclo ativo, ou a BU pedida não está no seu recorte.',
@@ -171,7 +172,8 @@
       'p2.ph.paradas': '{n} stalled for more than {l} business days', 'p2.ph.parada1': '1 stalled for more than {l} business days',
       'p2.ph.oficialRot': 'approved', 'p2.ph.oficialDet': '{a} of {t} Goal Cards approved<br>{g} denied · {c} to complete',
       'ord.alca': 'Drag to reorder goal {n} (or use the ↑ ↓ keys)', 'ord.ok': 'Goal order saved for everyone', 'ord.erro': 'Could not save the goal order.',
-      'm3.titulo': "AIP Goals", 'm3.aneisAria': 'Cycle journey · BU Goal Cards by stage', 'm3.atualizar': 'Refresh goals', 'm3.lista': 'Cascaded goals',
+      'm3.titulo': "AIP Goals", 'm3.aneisAria': 'Cycle journey · BU Goal Cards by stage', 'lv.exportar': 'Export PDF', 'lv.titulo': 'Export PDF', 'lv.texto': '16:9 book with the cycle cover, the goals summary and one page per Goal Card. Read only: nothing is changed.', 'lv.escopo': 'PDF scope', 'lv.atualBu': 'Current BU · {b}', 'lv.atualTxt': 'Summary and cards of the BU on screen', 'lv.todas': 'All BUs', 'lv.todasTxt': '{n} BUs · may take a few moments', 'lv.gerar': 'Generate PDF', 'lv.lendo': 'Reading Goal Cards: {i} of {n}…', 'lv.montando': 'Building the PDF…', 'lv.pronto': 'Print window opened: choose “Save as PDF”.', 'lv.erro': 'Could not generate the PDF. Please try again.',
+      'm3.atualizar': 'Refresh goals', 'm3.lista': 'Cascaded goals',
       'm3.caption': 'Business Unit goals with weight, status, focal point, version and last update', 'm3.colPeso': 'Weight (pts)', 'm3.colStatus': 'Status', 'm3.colContrib': 'Focal Point', 'm3.colAtualizacao': 'Last update', 'm3.colNivel': 'Level', 'm3.colDesde': 'In status since',
       'm3.erroTit': 'Could not load the goals', 'm3.semAcessoTit': 'No Business Unit in your scope',
       'm3.semAcessoTxt': 'Your user has no role in any BU of the active cycle, or the requested BU is outside your scope.',
@@ -831,6 +833,69 @@
   document.addEventListener('click', function (e) { if (e.target.isConnected && !$('m3UnitPop').hidden && !$('m3Unit').contains(e.target)) m3AbrirUnidade(false); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('m3UnitPop').hidden) { m3AbrirUnidade(false); $('m3UnitTrigger').focus(); } });
   $('m3Atualizar').addEventListener('click', function () { m3.cache = {}; m3Carregar(true); });
+
+  // ══ Export PDF (AIP Goals) ══
+  // Livro 16:9 (capa, resumo da BU, uma página por Goal Card). Só leitura: usa api/metas e api/goal-card, que já respeitam as
+  // permissões de quem está logado, e monta o documento no navegador (assets/livro-pdf.js); a impressão sai por "Salvar como PDF".
+  var lv = { ocupado: false };
+  function lvGet(url, tentativa) {
+    return fetch(url, { headers: { Accept: 'application/json' }, credentials: 'same-origin' }).then(function (r) {
+      if (r.status === 429 && (tentativa || 0) < 3) return new Promise(function (ok) { setTimeout(ok, 2500); }).then(function () { return lvGet(url, (tentativa || 0) + 1); });
+      if (!r.ok) throw new Error('http ' + r.status);
+      return r.json();
+    });
+  }
+  function lvAbrir() {
+    if (!m3.dados) return;
+    $('lvAtual').textContent = S.t('lv.atualBu', { b: m3.bu });
+    $('lvTodasTxt').textContent = S.t('lv.todasTxt', { n: S.fmt(((m3.dados.bus || []).length), 0) });
+    $('lvProg').hidden = true; $('lvGerar').disabled = false;
+    $('lvDlg').querySelector('input[value="atual"]').checked = true;
+    $('lvDlg').showModal();
+  }
+  function lvLogo() {
+    var s = document.querySelector('#topnav svg'); if (!s) return '';
+    return s.outerHTML.replace(/ width="71" height="28"/, ' class="logo"').replace(/fill="white"/g, 'fill="currentColor"');
+  }
+  function lvGerar() {
+    if (lv.ocupado) return;
+    var todas = $('lvDlg').querySelector('input[name="lvEsc"]:checked').value === 'todas';
+    var siglas = todas ? ((m3.dados && m3.dados.bus) || []).map(function (b) { return b.sigla; }) : [m3.bu];
+    if (!siglas.length) return;
+    lv.ocupado = true; $('lvGerar').disabled = true;
+    var prog = $('lvProg'), feitos = 0, total = 0;
+    var texto = function (k, p) { prog.hidden = false; prog.textContent = S.t(k, p); };
+    texto('lv.lendo', { i: 0, n: '…' });
+    var ciclo = null, blocos = [];
+    // BU a BU (na ordem do seletor); dentro de cada uma, 4 Goal Cards por vez
+    siglas.reduce(function (cadeia, sigla) {
+      return cadeia.then(function () { return lvGet('api/metas?bu=' + encodeURIComponent(sigla)); }).then(function (m) {
+        ciclo = ciclo || m.ciclo;
+        var lista = (m.metas || []).filter(function (x) { return !x.consolidado && x.meta.numero !== 0; }), cards = {}, prox = 0;
+        total += lista.length;
+        var trabalho = function () {
+          if (prox >= lista.length) return Promise.resolve();
+          var x = lista[prox++];
+          return lvGet('api/goal-card?card=' + encodeURIComponent(x.card)).then(function (d) { cards[x.card] = d; feitos++; texto('lv.lendo', { i: S.fmt(feitos, 0), n: S.fmt(total, 0) }); return trabalho(); });
+        };
+        return Promise.all([trabalho(), trabalho(), trabalho(), trabalho()]).then(function () { blocos.push({ bu: m.bu, metas: m.metas || [], cards: cards }); });
+      });
+    }, Promise.resolve()).then(function () {
+      texto('lv.montando');
+      var doc = AipLivro.html({ ciclo: ciclo, bus: blocos, logo: lvLogo(), base: document.baseURI });
+      return AipLivro.imprimir(doc);
+    }).then(function () {
+      $('lvDlg').close(); toast(S.t('lv.pronto'));
+    }, function (err) {
+      console.error('[aip-goals] export pdf:', err);
+      texto('lv.erro'); toast(S.t('lv.erro'), true);
+    }).then(function () { lv.ocupado = false; $('lvGerar').disabled = false; });
+  }
+  $('m3Pdf').addEventListener('click', lvAbrir);
+  $('lvGerar').addEventListener('click', lvGerar);
+  $('lvCancelar').addEventListener('click', function () { if (!lv.ocupado) $('lvDlg').close(); });
+  $('lvFechar').addEventListener('click', function () { if (!lv.ocupado) $('lvDlg').close(); });
+  $('lvDlg').addEventListener('cancel', function (e) { if (lv.ocupado) e.preventDefault(); });
   // Abrir: o Goal Card abre num popup grande, já pronto para editar (a vista T04 é movida para dentro dele)
   var m3Vaga = document.createComment('vista T04');
   // origem 'dd' (Desdobramento): o popup mostra só a meta clicada, sem trocar de meta; edição só para quem pode editar (servidor)

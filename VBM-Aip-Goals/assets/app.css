@@ -1978,3 +1978,15 @@ tr.is-arrastando > * { background: color-mix(in srgb, var(--accent-strong) 8%, t
 /* AIP Goals: a alça ocupa o vazio à esquerda do número (a coluna # é larga e o número fica à direita) */
 .m3-tabela td.num { position: relative; padding-left: 2rem; }
 .m3-tabela td.num .ord-alca { position: absolute; left: 0.5rem; top: 50%; margin: 0; transform: translateY(-50%); }
+
+/* Export PDF (AIP Goals): pop-up de escopo */
+.lv-dlg { width: min(30rem, calc(100vw - 2rem)); }
+.lv-txt { margin: 0 0 0.875rem; font-size: 0.8125rem; color: var(--text-soft); }
+.lv-ops { border: 0; margin: 0 0 0.875rem; padding: 0; display: grid; gap: 0.5rem; }
+.lv-op { display: flex; align-items: flex-start; gap: 0.625rem; padding: 0.625rem 0.75rem; border: 1px solid var(--card-line); border-radius: 0.75rem; cursor: pointer; }
+.lv-op:has(input:checked) { border-color: var(--accent-strong); background: color-mix(in srgb, var(--accent-strong) 7%, transparent); }
+.lv-op input { margin-top: 0.2rem; accent-color: var(--accent-strong); }
+.lv-op:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+.lv-op b { display: block; font-size: 0.875rem; font-weight: 600; }
+.lv-op small { display: block; font-size: 0.75rem; color: var(--text-soft); }
+.lv-prog { margin: 0 0 0.75rem; font-size: 0.8125rem; color: var(--text-soft); }
