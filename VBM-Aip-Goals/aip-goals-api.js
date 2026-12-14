@@ -163,6 +163,9 @@ function agregarMetas(cards, pesoEsperado, limite, hoje = new Date()) {
 
 // T13 — matriz do desdobramento: uma linha por meta (resultado do COO + específicas), uma coluna por BU do recorte.
 // Cada célula leva o peso desdobrado e a situação do Goal Card correspondente; totais por BU validam a RN-16.
+// Níveis de aprovação do ciclo, em ordem (Legenda dinâmica): só número e nome da área aprovadora
+const niveisDe = (base) => ((base && base.niveisAprov) || []).map((n) => ({ no: n.no, nome: n.nome })).sort((a, b) => a.no - b.no);
+
 function agregarDesdobramento(base, cards, bus) {
   const pesoTotal = Number(base.parametros.pesoTotal) || 100;
   const resultado = Number(base.parametros.pesoResultadoCoo) || 0;
@@ -173,7 +176,7 @@ function agregarDesdobramento(base, cards, bus) {
     // Resultado consolidado (meta 0): sem Goal Card, estado só quando aprovado (D-50)
     // Rascunho só vale com edição salva (D-52): card recém-criado, sem alteração, fica sem status (cinza vazio)
     const semStatus = !c || (c.consolidado && c.estado !== 'aprovado') || (c.estado === 'rascunho' && c.semAlteracao);
-    return { peso, estado: semStatus ? null : c.estado, card: c && !c.consolidado ? c.card : null };
+    return { peso, estado: semStatus ? null : c.estado, card: c && !c.consolidado ? c.card : null, nivel: !semStatus && c.estado === 'em_aprovacao' && c.nivelAprov ? c.nivelAprov.no : null };
   };
   const linhas = [{ numero: 0, titulo: "COO's Scorecard Result", tipo: 'formula', resultado: true, origem: null, nova: false,
     celulas: Object.fromEntries(bus.map((b) => [b.sigla, celula(b.sigla, 0, resultado)])) }]
@@ -696,7 +699,7 @@ function criarAipGoalsRouter({ dados, agora = () => new Date() } = {}) {
       const bu = bus.find((b) => b.sigla === sigla);
       if (!bu) return res.status(404).json({ error: 'Não encontrado.', codigo: 'NAO_ENCONTRADO' });
       const daBu = base.cards.filter((c) => c.bu.sigla === bu.sigla), ag = agregarMetas(daBu, pesoTotal, limite, ctx.hoje);
-      res.json({ ciclo: base.ciclo, bu, bus, parametros: { diasParado: limite, pesoTotal: ag.totais.pesoEsperado }, ...ag, progresso: progressoEtapas(daBu, base.ciclo.etapas, base.niveisAprov), atualizadoEm: ctx.hoje.toISOString(), ...marca() });
+      res.json({ ciclo: base.ciclo, bu, bus, niveis: niveisDe(base), parametros: { diasParado: limite, pesoTotal: ag.totais.pesoEsperado }, ...ag, progresso: progressoEtapas(daBu, base.ciclo.etapas, base.niveisAprov), atualizadoEm: ctx.hoje.toISOString(), ...marca() });
     } catch (err) { falha(res, '/metas', err, 'Não foi possível carregar as metas.'); }
   });
 
@@ -705,8 +708,8 @@ function criarAipGoalsRouter({ dados, agora = () => new Date() } = {}) {
       const ctx = await contexto(req, res); if (!ctx) return;
       const base = await dados.desdobramento(ctx.hoje); if (!base) return semCiclo(res);
       const bus = base.ciclo.bus.filter((b) => b.nivel == null || b.nivel === 4); // Goals Matrix: só as BUs (nível 4); leitura aberta (AC-05)
-      const cards = (await dados.painel(ctx.hoje)).cards.filter((c) => bus.some((b) => b.sigla === c.bu.sigla));
-      res.json({ ciclo: base.ciclo, parametros: base.parametros, scorecardCoo: base.scorecardCoo, bus, ...agregarDesdobramento(base, cards, bus), atualizadoEm: ctx.hoje.toISOString(), ...marca() });
+      const painel = await dados.painel(ctx.hoje), cards = painel.cards.filter((c) => bus.some((b) => b.sigla === c.bu.sigla));
+      res.json({ ciclo: base.ciclo, niveis: niveisDe(painel), parametros: base.parametros, scorecardCoo: base.scorecardCoo, bus, ...agregarDesdobramento(base, cards, bus), atualizadoEm: ctx.hoje.toISOString(), ...marca() });
     } catch (err) { falha(res, '/desdobramento', err, 'Não foi possível carregar o desdobramento.'); }
   });
 

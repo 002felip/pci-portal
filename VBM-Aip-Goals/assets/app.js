@@ -43,7 +43,7 @@
       'p2.ph.paradas': '{n} paradas há mais de {l} dias úteis', 'p2.ph.parada1': '1 parada há mais de {l} dias úteis',
       'p2.ph.oficialRot': 'aprovados', 'p2.ph.oficialDet': '{a} de {t} Goal Cards aprovados<br>{g} negados · {c} a concluir',
       'ord.alca': 'Arrastar para reordenar a meta {n} (ou use as setas ↑ ↓)', 'ord.ok': 'Ordem das metas salva para todos', 'ord.erro': 'Não foi possível salvar a ordem das metas.',
-      'm3.titulo': "AIP Goals", 'm3.aneisAria': 'Jornada do ciclo · Goal Cards da BU por etapa', 'lv.exportar': 'Exportar PDF', 'lv.titulo': 'Exportar PDF', 'lv.texto': 'Livro em 16:9 com a capa do ciclo, o resumo das metas e uma página por Goal Card. Só leitura: nada é alterado.', 'lv.escopo': 'Escopo do PDF', 'lv.atualBu': 'BU atual · {b}', 'lv.atualTxt': 'Resumo e fichas da BU que está na tela', 'lv.todas': 'Todas as BUs', 'lv.todasTxt': '{n} BUs · pode levar alguns instantes', 'lv.gerar': 'Gerar PDF', 'lv.lendo': 'Lendo os Goal Cards: {i} de {n}…', 'lv.montando': 'Montando o PDF…', 'lv.pronto': 'Impressão aberta: escolha “Salvar como PDF”.', 'lv.erro': 'Não foi possível gerar o PDF. Tente novamente.',
+      'm3.titulo': "AIP Goals", 'm3.aneisAria': 'Jornada do ciclo · Goal Cards da BU por etapa', 'dl.pend': 'Em aprovação', 'lv.exportar': 'Exportar PDF', 'lv.titulo': 'Exportar PDF', 'lv.texto': 'Livro em 16:9 com a capa do ciclo, o resumo das metas e uma página por Goal Card. Só leitura: nada é alterado.', 'lv.escopo': 'Escopo do PDF', 'lv.atualBu': 'BU atual · {b}', 'lv.atualTxt': 'Resumo e fichas da BU que está na tela', 'lv.todas': 'Todas as BUs', 'lv.todasTxt': '{n} BUs · pode levar alguns instantes', 'lv.gerar': 'Gerar PDF', 'lv.lendo': 'Lendo os Goal Cards: {i} de {n}…', 'lv.montando': 'Montando o PDF…', 'lv.pronto': 'Impressão aberta: escolha “Salvar como PDF”.', 'lv.erro': 'Não foi possível gerar o PDF. Tente novamente.',
       'm3.atualizar': 'Atualizar metas', 'm3.lista': 'Metas do desdobramento',
       'm3.caption': 'Metas da Business Unit com peso, status, ponto focal, versão e última atualização', 'm3.colPeso': 'Peso (pts)', 'm3.colStatus': 'Status', 'm3.colContrib': 'Ponto focal', 'm3.colAtualizacao': 'Última atualização', 'm3.colNivel': 'Nível', 'm3.colDesde': 'Na situação desde',
       'm3.erroTit': 'Não foi possível carregar as metas', 'm3.semAcessoTit': 'Sem Business Unit no seu recorte',
@@ -172,7 +172,7 @@
       'p2.ph.paradas': '{n} stalled for more than {l} business days', 'p2.ph.parada1': '1 stalled for more than {l} business days',
       'p2.ph.oficialRot': 'approved', 'p2.ph.oficialDet': '{a} of {t} Goal Cards approved<br>{g} denied · {c} to complete',
       'ord.alca': 'Drag to reorder goal {n} (or use the ↑ ↓ keys)', 'ord.ok': 'Goal order saved for everyone', 'ord.erro': 'Could not save the goal order.',
-      'm3.titulo': "AIP Goals", 'm3.aneisAria': 'Cycle journey · BU Goal Cards by stage', 'lv.exportar': 'Export PDF', 'lv.titulo': 'Export PDF', 'lv.texto': '16:9 book with the cycle cover, the goals summary and one page per Goal Card. Read only: nothing is changed.', 'lv.escopo': 'PDF scope', 'lv.atualBu': 'Current BU · {b}', 'lv.atualTxt': 'Summary and cards of the BU on screen', 'lv.todas': 'All BUs', 'lv.todasTxt': '{n} BUs · may take a few moments', 'lv.gerar': 'Generate PDF', 'lv.lendo': 'Reading Goal Cards: {i} of {n}…', 'lv.montando': 'Building the PDF…', 'lv.pronto': 'Print window opened: choose “Save as PDF”.', 'lv.erro': 'Could not generate the PDF. Please try again.',
+      'm3.titulo': "AIP Goals", 'm3.aneisAria': 'Cycle journey · BU Goal Cards by stage', 'dl.pend': 'Pending', 'lv.exportar': 'Export PDF', 'lv.titulo': 'Export PDF', 'lv.texto': '16:9 book with the cycle cover, the goals summary and one page per Goal Card. Read only: nothing is changed.', 'lv.escopo': 'PDF scope', 'lv.atualBu': 'Current BU · {b}', 'lv.atualTxt': 'Summary and cards of the BU on screen', 'lv.todas': 'All BUs', 'lv.todasTxt': '{n} BUs · may take a few moments', 'lv.gerar': 'Generate PDF', 'lv.lendo': 'Reading Goal Cards: {i} of {n}…', 'lv.montando': 'Building the PDF…', 'lv.pronto': 'Print window opened: choose “Save as PDF”.', 'lv.erro': 'Could not generate the PDF. Please try again.',
       'm3.atualizar': 'Refresh goals', 'm3.lista': 'Cascaded goals',
       'm3.caption': 'Business Unit goals with weight, status, focal point, version and last update', 'm3.colPeso': 'Weight (pts)', 'm3.colStatus': 'Status', 'm3.colContrib': 'Focal Point', 'm3.colAtualizacao': 'Last update', 'm3.colNivel': 'Level', 'm3.colDesde': 'In status since',
       'm3.erroTit': 'Could not load the goals', 'm3.semAcessoTit': 'No Business Unit in your scope',
@@ -399,6 +399,26 @@
   // Filtro País › BU no hash (#painel?pais=&bu=): o Voltar do navegador volta com o mesmo filtro.
   var p2 = { dados: null, cache: {}, filtro: { pais: '', bu: '' }, carregando: null };
   var EST_ORDEM = ['rascunho', 'em_aprovacao', 'em_revisao', 'aprovado'];
+  // ── Legenda dinâmica (D-81): com 2+ níveis de aprovação, "Em aprovação" ganha uma cor por nível (1 laranja, 2 azul, 3+ roxo)
+  // e "Em revisão" passa a vermelho. Com 0 ou 1 nível a legenda é a de sempre. Só AIP Goals e Goals Matrix (classe .dl na vista).
+  var dl = { niveis: [], ciclo: null };
+  function dlLer(d) { dl.niveis = (d && d.niveis) || []; dl.ciclo = (d && d.ciclo) || null; }
+  function dlAtiva() { return dl.niveis.length > 1; }
+  function dlPos(no) { for (var i = 0; i < dl.niveis.length; i++) if (dl.niveis[i].no === no) return i; return -1; }
+  function dlNv(no) { var i = dlPos(no); return dlAtiva() && i >= 0 ? ' nv' + Math.min(i + 1, 3) : ''; }
+  // Cor do cartão/ficha na etapa de aprovação em que está (vazio fora de "em aprovação" ou sem legenda dinâmica)
+  function dlNvDe(estado, nivelNo) { return estado === 'em_aprovacao' && nivelNo != null ? dlNv(nivelNo) : ''; }
+  function dlRotulo(n) {
+    var et = ((dl.ciclo || {}).etapas || []).filter(function (e) { return e.atividade === 'nivel' && Number(e.nivel) === n.no; })[0];
+    return S.t('dl.pend') + ' · ' + (et ? etNome(et) : n.nome);
+  }
+  function dlLegenda() {
+    var li = function (cls, txt) { return '<li><span class="swatch p2-seg-' + cls + '"></span>' + esc(txt) + '</li>'; };
+    if (!dlAtiva()) return EST_ORDEM.map(function (e) { return li(e, S.t('est.' + e)); }).join('');
+    return li('rascunho', S.t('est.rascunho')) +
+      dl.niveis.map(function (n, i) { return li('em_aprovacao nv' + Math.min(i + 1, 3), dlRotulo(n)); }).join('') +
+      li('em_revisao', S.t('est.em_revisao')) + li('aprovado', S.t('est.aprovado'));
+  }
   function pct(v) { return v == null ? '—' : S.fmt(v * 100, 0) + '%'; }
   function p2LerFiltro() {
     var q = new URLSearchParams((location.hash.split('?')[1]) || '');
@@ -747,6 +767,7 @@
   function m3Render() {
     var d = m3.dados; if (!d) return;
     m3Estado('ok');
+    dlLer(d); $('vistaMetas').classList.toggle('dl', dlAtiva());
     var c = d.ciclo || {}, t = d.totais || {}, esp = t.pesoEsperado || 100;
     m3.bu = d.bu.sigla; m3.pais = d.bu.pais; try { localStorage.setItem('aip-m3-bu', m3.bu); } catch (e) { /* só nesta sessão */ }
     $('m3Ciclo').textContent = c.nome ? S.t('nav.ciclo') + ' ' + c.nome : '';
@@ -772,13 +793,13 @@
     var metas = d.metas || [];
     $('m3Cont').textContent = S.fmt(metas.length, 0); $('m3Cont').hidden = !metas.length;
     // Mesma legenda da Goals Matrix (rascunho, em aprovação, em revisão, aprovado)
-    $('m3Legenda').innerHTML = EST_ORDEM.map(function (e) { return '<li><span class="swatch p2-seg-' + e + '"></span>' + esc(S.t('est.' + e)) + '</li>'; }).join('');
+    $('m3Legenda').innerHTML = dlLegenda();
     // Parcelas do peso (cada linha mostra as parcelas até ela, de cima para baixo): uma por meta, separadas, na cor do status; a da própria linha em destaque
     var parcelas = function (k) {
       var resto = 0;
       var h = metas.map(function (x, n) {
         if (n > k) { resto += x.meta.peso || 0.5; return ''; }
-        return '<span class="m3-parcela p2-seg-' + esc(x.estado) + '" style="flex-grow:' + (x.meta.peso || 0.5) + '"></span>';
+        return '<span class="m3-parcela p2-seg-' + esc(x.estado) + dlNvDe(x.estado, x.nivelAprov && x.nivelAprov.no) + '" style="flex-grow:' + (x.meta.peso || 0.5) + '"></span>';
       }).join('');
       return '<span class="m3-parcelas" aria-hidden="true">' + h + (resto ? '<span class="m3-parcela is-vazia" style="flex-grow:' + resto + '"></span>' : '') + '</span>';
     };
@@ -796,7 +817,7 @@
         '<td class="num">' + (ordM ? ordAlca(m.meta.numero) : '') + esc(m.meta.numero) + '</td>' +
         '<td><a class="m3-meta-link" data-card="' + esc(m.card) + '" href="' + esc(link) + '"><span class="m3-meta-tit">' + esc(m.meta.titulo) + '</span><span class="m3-meta-tipo">' + esc(S.t('m3.tipo.' + m.meta.tipo)) + ' · ' + esc(m.card) + '</span></a></td>' +
         '<td class="m3-centro"><span class="m3-peso"><b>' + esc(fpts(m.meta.peso)) + '</b>' + parcelas(k) + '</span></td>' +
-        '<td class="m3-centro">' + (m.semAlteracao ? '—' : '<span class="st st-' + esc(m.estado) + '"' + (m.nivelAprov ? ' title="' + esc(m.nivelAprov.nome) + '"' : '') + '>' + esc(S.t('est.' + m.estado) + (m.nivelAprov && m.estado === 'em_aprovacao' ? ' · ' + m.nivelAprov.nome : '')) + '</span>') + '</td>' +
+        '<td class="m3-centro">' + (m.semAlteracao ? '—' : '<span class="st st-' + esc(m.estado) + dlNvDe(m.estado, m.nivelAprov && m.nivelAprov.no) + '"' + (m.nivelAprov ? ' title="' + esc(m.nivelAprov.nome) + '"' : '') + '>' + esc(S.t('est.' + m.estado) + (m.nivelAprov && m.estado === 'em_aprovacao' ? ' · ' + m.nivelAprov.nome : '')) + '</span>') + '</td>' +
         '<td class="m3-centro">' + esc(m.contribuidor || '—') + '</td>' +
         '<td class="m3-centro">' + (m.versao ? esc(S.t('versao', { n: S.fmt(m.versao, 0) })) : '—') + '</td>' +
         '<td class="m3-centro">' + esc(dataCurta(m.desde)) + '</td>' +
@@ -1023,6 +1044,7 @@
     var d = dd.dados; if (!d) return;
     ddEstado('ok');
     var c = d.ciclo || {}, par = d.parametros || {}, sc = d.scorecardCoo || [], bus = d.bus || [], linhas = d.linhas || [], tot = d.totais || [];
+    dlLer(d); $('vistaDesdobramento').classList.toggle('dl', dlAtiva());
     $('ddCiclo').textContent = c.nome ? S.t('nav.ciclo') + ' ' + c.nome : '';
     $('ddAno').textContent = c.ano || '';
     $('ddAtualizado').textContent = d.atualizadoEm ? S.t('t01.atualizado', { d: S.dataHora(new Date(d.atualizadoEm)) }) : '';
@@ -1046,13 +1068,14 @@
       // Barra do card = situação dos Goal Cards que a meta gerou nas BUs: um trecho por card, na cor do status
       // (ordem: aprovado, em aprovação, em revisão, rascunho, sem card), no lugar das bolinhas
       var ORD = ['aprovado', 'em_aprovacao', 'em_revisao', 'rascunho', ''];
+      var GRUPOS = []; ORD.forEach(function (est) { if (est === 'em_aprovacao' && dlAtiva()) dl.niveis.forEach(function (n) { GRUPOS.push({ est: est, nivel: n.no }); }); else GRUPOS.push({ est: est }); });
       // Um trecho por situação, com a largura igual à parte dos 100% do peso da meta nas BUs (soma dos pts dos cards naquela situação ÷ soma total)
       var totPeso = cels.reduce(function (t, c) { return t + (Number(c.x.peso) || 0); }, 0);
-      var stSegs = ORD.map(function (est) {
-        var grupo = cels.filter(function (c) { return (c.x.estado || '') === est; }), pts = grupo.reduce(function (t, c) { return t + (Number(c.x.peso) || 0); }, 0);
+      var stSegs = GRUPOS.map(function (g) {
+        var est = g.est, grupo = cels.filter(function (c) { return (c.x.estado || '') === est && (g.nivel == null || c.x.nivel === g.nivel); }), pts = grupo.reduce(function (t, c) { return t + (Number(c.x.peso) || 0); }, 0);
         if (!grupo.length || !totPeso) return '';
         var nome = est ? S.t('est.' + est) : S.t(grupo[0].x.card ? 'dd.naoIniciado' : 'dd.semCard'), pc = Math.round(pts / totPeso * 1000) / 10;
-        return '<span class="dd-st' + (est ? ' p2-seg-' + est : '') + '" style="flex-grow:' + pts + '" title="' + esc(nome + ': ' + S.fmt(pc, 1) + '% · ' + S.t('p2.qt', { n: S.fmt(grupo.length, 0), t: S.fmt(cels.length, 0) })) + '"></span>';
+        return '<span class="dd-st' + (est ? ' p2-seg-' + est + dlNvDe(est, g.nivel) : '') + '" style="flex-grow:' + pts + '" title="' + esc(nome + ': ' + S.fmt(pc, 1) + '% · ' + S.t('p2.qt', { n: S.fmt(grupo.length, 0), t: S.fmt(cels.length, 0) })) + '"></span>';
       }).join('') || '<span class="dd-st"></span>';
       var rod = S.t('dd.aprovados', { a: S.fmt(aprov, 0), t: S.fmt(cels.length, 0) }), rod2 = emAprov ? S.t('dd.emAprov', { n: S.fmt(emAprov, 0) }) : '';
       // Borda do card = situação da meta na legenda de validações (mesmas cores das bolinhas da matriz): aprovado quando todos os cards aprovaram;
@@ -1060,7 +1083,8 @@
       var comEst = cels.filter(function (c) { return c.x.estado; }), agg = '';
       if (comEst.length) agg = comEst.length === cels.length && comEst.every(function (c) { return c.x.estado === 'aprovado'; }) ? 'aprovado'
         : comEst.some(function (c) { return c.x.estado === 'em_aprovacao'; }) ? 'em_aprovacao' : comEst.some(function (c) { return c.x.estado === 'em_revisao'; }) ? 'em_revisao' : 'rascunho';
-      return '<li class="dd-meta"><button type="button" class="dd-card' + (m.resultado ? ' is-resultado' : '') + (agg ? ' dd-card-st-' + agg : '') + '" data-id="' + esc(m.id) + '" aria-pressed="' + (dd.sel === m.id) + '"' +
+      var aggNv = agg === 'em_aprovacao' ? dlNvDe(agg, Math.max.apply(null, comEst.filter(function (c) { return c.x.estado === 'em_aprovacao' && c.x.nivel != null; }).map(function (c) { return c.x.nivel; }).concat([-1])) || null) : '';
+      return '<li class="dd-meta"><button type="button" class="dd-card' + (m.resultado ? ' is-resultado' : '') + (agg ? ' dd-card-st-' + agg + aggNv : '') + '" data-id="' + esc(m.id) + '" aria-pressed="' + (dd.sel === m.id) + '"' +
         ' aria-label="' + esc(m.id + ' ' + m.titulo + ', ' + ddPct(m.peso) + '. ' + rod + (rod2 ? ', ' + rod2 : '') + '. ' + S.t('dd.filtrar', { m: m.id })) + '">' +
         '<span class="dd-card-tit">' + esc(m.titulo) + '</span>' +
         '<span class="dd-card-num"><b>' + esc(ddPct(m.peso)) + '</b><span>' + esc(S.t(m.resultado ? 'dd.doScorecardCeo' : 'dd.doScorecard')) + '</span></span>' +
@@ -1091,7 +1115,7 @@
           var est = x.estado ? S.t('est.' + x.estado) : S.t(x.card ? 'dd.naoIniciado' : 'dd.semCard');
           var k = Math.max(0, Math.min(1, (x.peso - 5) / Math.max(1, maxPeso - 5)));
           var rot = S.t('dd.celula', { b: b.sigla, m: l.titulo, p: fpts(x.peso), e: est }) + (x.card ? ' · ' + x.card : '');
-          var conteudo = '<span class="dd-bolha' + (x.estado ? ' dd-st-' + esc(x.estado) : '') + '" style="--k:' + k.toFixed(3) + '">' + esc(fpts(x.peso)) + '</span>';
+          var conteudo = '<span class="dd-bolha' + (x.estado ? ' dd-st-' + esc(x.estado) + dlNvDe(x.estado, x.nivel) : '') + '" style="--k:' + k.toFixed(3) + '">' + esc(fpts(x.peso)) + '</span>';
           return '<td class="dd-cel">' + (x.card ? '<a href="#goal-card?card=' + encodeURIComponent(x.card) + '" data-card="' + esc(x.card) + '" title="' + esc(rot) + '" aria-label="' + esc(rot) + '">' + conteudo + '</a>' : '<span title="' + esc(rot) + '">' + conteudo + '</span>') + '</td>';
         }).join('') + '</tr>';
     };
@@ -1112,7 +1136,7 @@
       }).join('') + '</tr>';
     $('ddLinhas').parentNode.style.setProperty('--dd-cols', nCols);
 
-    $('ddLegenda').innerHTML = EST_ORDEM.map(function (e) { return '<li><span class="swatch p2-seg-' + e + '"></span>' + esc(S.t('est.' + e)) + '</li>'; }).join('');
+    $('ddLegenda').innerHTML = dlLegenda();
     var alertas = tot.filter(function (t) { return t.alerta; }).map(function (t) { return t.bu; });
     $('ddAlerta').hidden = !alertas.length;
     $('ddAlertaTxt').textContent = alertas.length ? S.t('dd.alerta', { t: S.fmt(pt, 0), l: alertas.join(', ') }) : '';
