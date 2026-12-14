@@ -173,7 +173,7 @@ só as dos seus papéis. BU no endereço (`#metas?bu=`), com o Voltar do navegad
 Botão `#m3Pdf` ao lado do Refresh do **AIP Goals** abre o pop-up `#lvDlg` (BU atual ou todas as BUs). O app lê `GET /metas?bu=` de cada BU e `GET /goal-card?card=` de cada ficha (4 por vez; repete em 429) e `AipLivro.html()` (`assets/livro-pdf.js`, função pura testada em `tests/livro-pdf.test.js`) monta o livro 16:9: capa, resumo por BU (até 9 metas por página; mais que isso divide em partes iguais) e uma página por Goal Card. `AipLivro.imprimir()` abre a impressão num iframe oculto ("Salvar como PDF"). Só leitura, sem rota nem tabela nova; textos escapados (`esc`). Versão A4 fica para depois.
 
 ### Legenda dinâmica (D-81)
-Com 2+ níveis de aprovação (`niveis` em `/metas` e `/desdobramento`), a legenda da Goals Matrix e do AIP Goals ganha um item `Pending · <etapa>` por nível; helpers `dl*` em `assets/app.js`, regras `.dl` e tokens `--status-n3*` em `assets/app.css`. Níveis 1/2/3+ = laranja/azul/roxo; In Review = vermelho. Com 0 ou 1 nível, tudo como antes. Painel não muda. Sem mudança de banco.
+Com 2+ níveis de aprovação (`niveis` em `/metas` e `/desdobramento`), a legenda da Goals Matrix e do AIP Goals ganha um item `Pending · <etapa>` por nível; helpers `dl*` em `assets/app.js`, regras `.dl` e tokens `--status-n3*` em `assets/app.css`. Níveis 1/2/3+ = laranja/azul/azul-escuro (#2626D1); In Review = vermelho. Com 0 ou 1 nível, tudo como antes. Painel não muda. Sem mudança de banco.
 
 ### T04 Goal Card
 
