@@ -412,7 +412,7 @@ body { margin: 0; background: var(--page); color: var(--text); font-family: var(
   --st-draft-ink: #4B5563;    --st-draft-bg: rgba(136,136,136,.14);
   --st-pending-ink: #8A5300;  --st-pending-bg: rgba(194,119,14,.12);
   --st-review-ink: #0B6E99;   --st-review-bg: rgba(60,181,229,.14);
-  --status-n3: #7C5CC4; --st-n3-ink: #5B3FA8; --st-n3-bg: rgba(124,92,196,.14);
+  --status-n3: #2626D1; --st-n3-ink: #2626D1; --st-n3-bg: rgba(38,38,209,.12);
   --st-approved-ink: #15803D; --st-approved-bg: rgba(22,163,74,.12);
   --st-rejected-ink: #B91C1C; --st-rejected-bg: rgba(220,38,38,.10);
   --card-bg: #FFFFFF;
@@ -430,7 +430,7 @@ body { margin: 0; background: var(--page); color: var(--text); font-family: var(
     --st-review-ink: #7DD3F0;   --st-review-bg: rgba(125,211,240,.14);
     --st-approved-ink: #4ADE80; --st-approved-bg: rgba(74,222,128,.13);
     --st-rejected-ink: #F87171; --st-rejected-bg: rgba(248,113,113,.14);
-    --status-n3: #A58BE0; --st-n3-ink: #C4B0F2; --st-n3-bg: rgba(165,139,224,.16);
+    --status-n3: #2626D1; --st-n3-ink: #A8A8F5; --st-n3-bg: rgba(38,38,209,.28);
     --card-bg: #0F2C44;
     --card-line: rgba(255,255,255,.08);
     --card-hover: #133552;
@@ -446,7 +446,7 @@ body { margin: 0; background: var(--page); color: var(--text); font-family: var(
   --st-review-ink: #7DD3F0;   --st-review-bg: rgba(125,211,240,.14);
   --st-approved-ink: #4ADE80; --st-approved-bg: rgba(74,222,128,.13);
   --st-rejected-ink: #F87171; --st-rejected-bg: rgba(248,113,113,.14);
-    --status-n3: #A58BE0; --st-n3-ink: #C4B0F2; --st-n3-bg: rgba(165,139,224,.16);
+    --status-n3: #2626D1; --st-n3-ink: #A8A8F5; --st-n3-bg: rgba(38,38,209,.28);
   --card-bg: #0F2C44;
   --card-line: rgba(255,255,255,.08);
   --card-hover: #133552;
