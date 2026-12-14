@@ -174,6 +174,8 @@ Botão `#m3Pdf` ao lado do Refresh do **AIP Goals** abre o pop-up `#lvDlg` (BU a
 
 **Atualização (14/12/2026):** o PDF agora é gerado direto no navegador e baixado sem a janela de impressão. Cada página 16:9 (1280×720) é desenhada por `html2canvas` (`assets/vendor/html2canvas.min.js`, v1.4.1, carregado só na 1ª exportação) e `AipLivro.gerarPdf()` monta o PDF (páginas 960×540 pt, sem margem, cabeçalho ou rodapé). O pop-up traz o nome do arquivo sugerido (`AIP-<ano>-<BU>-Goal-book` ou `AIP-<ano>-All-BUs-Goal-book`), editável. Texto vira imagem (não selecionável). 10 páginas ≈ 3 s; 66 páginas (todas as BUs) ≈ 27 s e ≈ 18 MB.
 
+**Legenda dinâmica no PDF (14/12/2026):** o livro usa as mesmas cores e a mesma legenda da tela (D-81): `/metas` devolve `niveis` e a etapa de cada nível dá o nome (`Pending · <etapa em inglês>`); com 0/1 nível, legenda de 4 itens como antes.
+
 ### Legenda dinâmica (D-81)
 Com 2+ níveis de aprovação (`niveis` em `/metas` e `/desdobramento`), a legenda da Goals Matrix e do AIP Goals ganha um item `Pending · <etapa>` por nível; helpers `dl*` em `assets/app.js`, regras `.dl` e tokens `--status-n3*` em `assets/app.css`. Níveis 1/2/3+ = laranja/azul/azul-escuro (#2626D1); In Review = vermelho. Com 0 ou 1 nível, tudo como antes. Painel não muda. Sem mudança de banco.
 

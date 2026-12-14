@@ -26,11 +26,31 @@
     var t = String(v == null ? '' : v).trim();
     return t ? '<p class="tx">' + esc(t) + '</p>' : '<p class="vz">Not filled in</p>';
   }
+  // Legenda dinâmica (D-81): com 2+ níveis de aprovação, cada nível tem cor própria (1 laranja, 2 azul, 3+ azul-escuro) e In Review fica vermelho
+  var NV = [];
+  function dinamica() { return NV.length > 1; }
+  function cls(estado, nivelAprov) {
+    if (!dinamica()) return CL[estado] || 'draft';
+    if (estado === 'em_revisao') return 'revd';
+    if (estado === 'em_aprovacao' && nivelAprov) {
+      for (var i = 0; i < NV.length; i++) if (NV[i].no === nivelAprov.no) return i === 0 ? 'pend' : i === 1 ? 'n2' : 'n3';
+    }
+    return CL[estado] || 'draft';
+  }
+  function nomeEtapa(n, ciclo) {
+    var et = ((ciclo || {}).etapas || []).filter(function (e) { return e.atividade === 'nivel' && Number(e.nivel) === n.no; })[0];
+    return (et && (et.nomeEn || et.nome)) || n.nome;
+  }
+  function legenda(ciclo) {
+    var it = function (c, t) { return '<span><i class="b-' + c + '"></i>' + esc(t) + '</span>'; };
+    if (!dinamica()) return ['rascunho', 'em_aprovacao', 'em_revisao', 'aprovado'].map(function (e) { return it(CL[e], ST[e]); }).join('');
+    return it('draft', ST.rascunho) + NV.map(function (n, i) { return it(i === 0 ? 'pend' : i === 1 ? 'n2' : 'n3', 'Pending · ' + nomeEtapa(n, ciclo)); }).join('') + it('revd', ST.em_revisao) + it('ok', ST.aprovado);
+  }
   function situacao(m) {
     if (m.consolidado || (m.meta && m.meta.numero === 0)) return m.estado === 'aprovado' ? { c: 'ok', t: ST.aprovado } : null;
     if (m.semAlteracao) return { c: 'draft', t: ST.rascunho };
     var t = ST[m.estado] || ''; if (m.estado === 'em_aprovacao' && m.nivelAprov && m.nivelAprov.nome) t += ' · ' + m.nivelAprov.nome;
-    return { c: CL[m.estado] || 'draft', t: t };
+    return { c: cls(m.estado, m.nivelAprov), t: t };
   }
   function tamanhoTitulo(nome) { var n = String(nome).length; return n > 34 ? 36 : n > 24 ? 46 : 60; }
 
@@ -54,15 +74,16 @@
     metas.forEach(function (x, n) {
       var w = (Number(x.meta.peso) || 0.5) / tot * 100, ini = ac; ac += w;
       if (n > k) return;
-      var cl = x.consolidado || x.meta.numero === 0 ? 'draft' : (CL[x.estado] || 'draft');
+      var cl = x.consolidado || x.meta.numero === 0 ? 'draft' : cls(x.estado, x.nivelAprov);
       h += '<i class="b-' + cl + '" style="left:' + ini.toFixed(2) + '%;width:calc(' + w.toFixed(2) + '% - .5mm)"></i>';
     });
     return '<span class="bar2">' + h + '</span>';
   }
 
+  var CICLO = null;
   function resumo(b, pag, npag, linhas, todas) {
     var denso = linhas.length > 8 ? 2 : linhas.length > 6 ? 1 : 0; // menos linhas = mais respiro
-    var leg = ['rascunho', 'em_aprovacao', 'em_revisao', 'aprovado'].map(function (e) { return '<span><i class="b-' + CL[e] + '"></i>' + ST[e] + '</span>'; }).join('');
+    var leg = legenda(CICLO);
     var tr = linhas.map(function (m) {
       var k = todas.indexOf(m), s = situacao(m), cons = m.consolidado || m.meta.numero === 0;
       return '<tr><td class="n">' + esc(m.meta.numero) + '</td><td><strong>' + esc(m.meta.titulo) + '</strong><small>' +
@@ -122,14 +143,14 @@
     '.sec-t{font-size:12pt;font-weight:300;font-style:italic;display:flex;align-items:center;gap:3mm}' +
     '.sec-t>span{font-style:normal;font-size:6.5pt;font-weight:600;color:#fff;background:var(--acc);border-radius:5mm;padding:.5mm 2.5mm}.pg-n{font-size:7pt;color:var(--soft)}' +
     '.leg2{display:flex;gap:5mm;font-size:6.2pt;color:var(--soft);margin-left:auto;font-style:normal}.leg2 i{display:inline-block;width:4mm;height:2.2mm;border-radius:.6mm;margin-right:1.5mm;vertical-align:middle}' +
-    '.b-draft{background:var(--draft)}.b-pend{background:var(--pend)}.b-rev{background:var(--rev)}.b-ok{background:var(--ok)}' +
+    '.b-draft{background:var(--draft)}.b-pend{background:var(--pend)}.b-rev{background:var(--rev)}.b-ok{background:var(--ok)}.b-n2{background:#3CB5E5}.b-n3{background:#2626D1}.b-revd{background:#DC2626}' +
     'table{width:100%;border-collapse:collapse;margin-top:2mm}th{text-align:left;font-size:7pt;font-weight:500;color:var(--soft);padding:0 2mm 1.5mm;white-space:nowrap;border-bottom:1.2px solid var(--deep)}' +
     'td{padding:3.3mm 2mm;border-bottom:1px solid var(--line);vertical-align:middle;font-size:6.8pt}.denso1 td{padding:1.9mm 2mm}.denso2 td{padding:1mm 2mm}.c{text-align:center}' +
     'td strong{display:block;font-weight:600;font-size:7.6pt;white-space:nowrap}td small{font-size:5.8pt;color:var(--soft)}td.n{font-size:9pt;font-weight:300;color:var(--acc);width:12mm}' +
     'td.w{width:62mm;white-space:nowrap}td.w b{display:inline-block;width:6mm;font-size:7pt;font-weight:600}' +
     '.bar2{position:relative;display:inline-block;width:44mm;height:1.5mm;background:#E3E7EC;border-radius:1mm;vertical-align:middle}.bar2 i{position:absolute;top:0;display:block;height:100%;border-radius:1mm}' +
     '.st{display:inline-block;font-size:6pt;font-weight:600;padding:.8mm 2.2mm;border-radius:5mm;white-space:nowrap}' +
-    '.st-ok{background:var(--okbg);color:#0E6B32}.st-pend{background:var(--pendbg);color:#8A5300}.st-draft{background:var(--draftbg);color:#555}.st-rev{background:var(--revbg);color:#0B5C80}' +
+    '.st-ok{background:var(--okbg);color:#0E6B32}.st-pend{background:var(--pendbg);color:#8A5300}.st-draft{background:var(--draftbg);color:#555}.st-rev{background:var(--revbg);color:#0B5C80}.st-n2{background:rgba(60,181,229,.16);color:#0B5C80}.st-n3{background:rgba(38,38,209,.12);color:#2626D1}.st-revd{background:#FDE8E8;color:#B91C1C}' +
     '.hd3{position:absolute;left:14mm;right:14mm;top:8mm;z-index:1}' +
     '.gt{font-size:34pt;font-weight:600;line-height:1;color:var(--deep);margin-top:3mm;letter-spacing:-.01em}' +
     '.gt span{font-size:24pt;font-weight:500;color:rgba(255,255,255,.6);-webkit-text-stroke:1px rgba(120,130,140,.75);margin-left:2mm}' +
@@ -148,6 +169,7 @@
     'while(t>5.2&&g.scrollHeight>c.clientHeight+1){t-=.3;g.style.fontSize=t+"pt";}});';
 
   function html(o) {
+    NV = (o.niveis || []).slice().sort(function (a, b) { return a.no - b.no; }); CICLO = o.ciclo || null;
     var logo = o.logo || '', ano = (o.ciclo || {}).ano, paginas = [capa(o, logo)];
     o.bus.forEach(function (b) {
       var todas = b.metas || [], npag = Math.max(1, Math.ceil(todas.length / POR_PAGINA)), bb = { bu: b.bu, ano: ano }, por = Math.ceil(todas.length / npag) || 1;

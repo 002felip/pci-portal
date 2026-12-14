@@ -899,11 +899,11 @@
     var prog = $('lvProg'), feitos = 0, total = 0;
     var texto = function (k, p) { prog.hidden = false; prog.textContent = S.t(k, p); };
     texto('lv.lendo', { i: 0, n: '…' });
-    var ciclo = null, blocos = [];
+    var ciclo = null, niveis = null, blocos = [];
     // BU a BU (na ordem do seletor); dentro de cada uma, 4 Goal Cards por vez
     siglas.reduce(function (cadeia, sigla) {
       return cadeia.then(function () { return lvGet('api/metas?bu=' + encodeURIComponent(sigla)); }).then(function (m) {
-        ciclo = ciclo || m.ciclo;
+        ciclo = ciclo || m.ciclo; niveis = niveis || m.niveis;
         var lista = (m.metas || []).filter(function (x) { return !x.consolidado && x.meta.numero !== 0; }), cards = {}, prox = 0;
         total += lista.length;
         var trabalho = function () {
@@ -916,7 +916,7 @@
     }, Promise.resolve()).then(function () {
       var nome = lvNomeArquivo();
       texto('lv.montando', { i: 0, n: '…' });
-      var doc = AipLivro.html({ ciclo: ciclo, bus: blocos, logo: lvLogo(), base: document.baseURI });
+      var doc = AipLivro.html({ ciclo: ciclo, niveis: niveis || [], bus: blocos, logo: lvLogo(), base: document.baseURI });
       return AipLivro.gerarPdf(doc, nome.replace(/\.pdf$/, '').replace(/-/g, ' '), function (i, n) { texto('lv.montando', { i: S.fmt(i, 0), n: S.fmt(n, 0) }); })
         .then(function (blob) { AipLivro.baixar(blob, nome); });
     }).then(function () {
