@@ -66,16 +66,16 @@
       var k = todas.indexOf(m), s = situacao(m), cons = m.consolidado || m.meta.numero === 0;
       return '<tr><td class="n">' + esc(m.meta.numero) + '</td><td><strong>' + esc(m.meta.titulo) + '</strong><small>' +
         (cons ? 'Result of the level above' : esc((TIPO[m.meta.tipo] || '') + ' · ' + m.card)) + '</small></td>' +
-        '<td class="w"><b>' + esc(pts(m.meta.peso)) + '</b>' + barra(todas, k) + '</td>' +
+        '<td class="w c"><b>' + esc(pts(m.meta.peso)) + '</b>' + barra(todas, k) + '</td>' +
         '<td class="c">' + (s ? '<span class="st st-' + s.c + '">' + esc(s.t) + '</span>' : '—') + '</td>' +
-        '<td>' + esc(!cons && m.contribuidor ? m.contribuidor : '—') + '</td>' +
+        '<td class="c">' + esc(!cons && m.contribuidor ? m.contribuidor : '—') + '</td>' +
         '<td class="c">' + (!cons && m.versao ? 'v' + esc(m.versao) : '—') + '</td>' +
         '<td class="c">' + (!cons && !m.semAlteracao && m.desde ? esc(data(m.desde)) : cons ? '—' : esc(m.desde ? data(m.desde) : '—')) + '</td></tr>';
     }).join('');
     return '<section class="pg"><div class="hero"></div><div class="s2"><div class="eb">VALE BASE METALS &nbsp;&bull;&nbsp; CYCLE AIP ' + esc(b.ano || '') + '</div>' +
       '<div class="t1">AIP Goals</div><div class="t2" style="font-size:' + tamanhoTitulo(b.bu.sigla) + 'pt">' + esc(b.bu.sigla) + '</div>' +
       '<div class="tab' + (denso ? ' denso' + denso : '') + '"><div class="sec-t">Cascaded goals <span>' + todas.length + '</span>' + (npag > 1 ? '<em class="pg-n">' + pag + ' / ' + npag + '</em>' : '') +
-      '<div class="leg2">' + leg + '</div></div><table><thead><tr><th>#</th><th>Goal</th><th>Weight (pts)</th><th class="c">Status</th><th>Focal point</th><th class="c">Version</th><th class="c">Last update</th></tr></thead><tbody>' + tr + '</tbody></table></div></div></section>';
+      '<div class="leg2">' + leg + '</div></div><table><thead><tr><th>#</th><th>Goal</th><th class="c">Weight (pts)</th><th class="c">Status</th><th class="c">Focal point</th><th class="c">Version</th><th class="c">Last update</th></tr></thead><tbody>' + tr + '</tbody></table></div></div></section>';
   }
 
   function ficha(d, ano) {
@@ -100,7 +100,7 @@
     '*{box-sizing:border-box;margin:0;padding:0}body{font-family:Poppins,sans-serif;color:var(--ink);-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
     '.pg{width:338.67mm;height:190.5mm;position:relative;overflow:hidden;page-break-after:always;break-after:page;background:#fff}.pg:last-child{page-break-after:auto;break-after:auto}' +
     '.logo{width:30mm;height:auto;color:#fff}' +
-    '.capa{background:var(--navy);color:#fff}.capa .foto{position:absolute;inset:0;background:url(assets/images/Fundo_VBM_2400x1145.webp) 70% center/cover;filter:saturate(.85)}' +
+    '.capa{background:var(--navy);color:#fff;box-shadow:0 0 0 4mm var(--navy)}.capa .foto{position:absolute;inset:0;background:url(assets/images/Fundo_VBM_2400x1145.webp) 70% center/cover;filter:saturate(.85)}' +
     '.capa .foto::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(4,21,35,.96) 0%,rgba(4,21,35,.9) 30%,rgba(4,21,35,.45) 52%,rgba(4,21,35,.05) 78%)}' +
     '.capa .in{position:absolute;inset:16mm 18mm 14mm 18mm;display:flex;flex-direction:column}' +
     '.capa .k{margin-top:auto;font-size:10pt;color:var(--blue);font-weight:500}.capa h1{font-size:44pt;font-weight:600;line-height:1;margin-top:3mm}' +
@@ -125,8 +125,8 @@
     'table{width:100%;border-collapse:collapse;margin-top:2mm}th{text-align:left;font-size:5.8pt;font-weight:500;color:var(--soft);padding:0 2mm 1.5mm;white-space:nowrap;border-bottom:1.2px solid var(--deep)}' +
     'td{padding:3.3mm 2mm;border-bottom:1px solid var(--line);vertical-align:middle;font-size:6.8pt}.denso1 td{padding:1.9mm 2mm}.denso2 td{padding:1mm 2mm}.c{text-align:center}' +
     'td strong{display:block;font-weight:600;font-size:7.6pt;white-space:nowrap}td small{font-size:5.8pt;color:var(--soft)}td.n{font-size:9pt;font-weight:300;color:var(--acc);width:12mm}' +
-    'td.w{width:62mm;white-space:nowrap}td.w b{display:inline-block;width:7mm;font-size:8.4pt}' +
-    '.bar2{display:inline-flex;gap:.5mm;width:48mm;height:2mm;background:#E3E7EC;border-radius:1mm;overflow:hidden;vertical-align:middle}.bar2 i{display:block;height:100%}' +
+    'td.w{width:62mm;white-space:nowrap}td.w b{display:inline-block;width:6mm;font-size:7pt;font-weight:600}' +
+    '.bar2{display:inline-flex;gap:.5mm;width:44mm;height:1.5mm;background:#E3E7EC;border-radius:1mm;overflow:hidden;vertical-align:middle}.bar2 i{display:block;height:100%;border-radius:1mm}' +
     '.st{display:inline-block;font-size:6pt;font-weight:600;padding:.8mm 2.2mm;border-radius:5mm;white-space:nowrap}' +
     '.st-ok{background:var(--okbg);color:#0E6B32}.st-pend{background:var(--pendbg);color:#8A5300}.st-draft{background:var(--draftbg);color:#555}.st-rev{background:var(--revbg);color:#0B5C80}' +
     '.hd3{position:absolute;left:14mm;right:14mm;top:8mm;z-index:1}' +
