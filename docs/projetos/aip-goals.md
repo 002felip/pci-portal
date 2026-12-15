@@ -178,6 +178,8 @@ Botão `#m3Pdf` ao lado do Refresh do **AIP Goals** abre o pop-up `#lvDlg` (BU a
 
 **Fonte padronizada nas fichas (14/12/2026):** todas as fichas do livro usam o mesmo tamanho de texto, o maior em que ~90% delas cabem (entre 6,4 e 8 pt). Só a ficha com texto acima disso reduz o necessário (mín. 5,2 pt); as demais mantêm o padrão, com mais espaço em branco.
 
+**Tamanho do arquivo (15/12/2026):** as páginas são desenhadas a 1,5× (1920×1080, Full HD) com JPEG a 70% (`AipLivro.opcoes`), em vez de 2× e 90%. Com os dados de exemplo, o livro de 66 páginas caiu de 17,9 MB para 7,0 MB (-61%), sem perda visível de nitidez do texto.
+
 ### Legenda dinâmica (D-81)
 Com 2+ níveis de aprovação (`niveis` em `/metas` e `/desdobramento`), a legenda da Goals Matrix e do AIP Goals ganha um item `Pending · <etapa>` por nível; helpers `dl*` em `assets/app.js`, regras `.dl` e tokens `--status-n3*` em `assets/app.css`. Níveis 1/2/3+ = laranja/azul/azul-escuro (#2626D1); In Review = vermelho. Com 0 ou 1 nível, tudo como antes. Painel não muda. Sem mudança de banco.
 
