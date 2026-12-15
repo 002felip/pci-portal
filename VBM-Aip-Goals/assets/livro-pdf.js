@@ -259,9 +259,9 @@
             var pgs = [].slice.call(d.querySelectorAll('.pg')), out = [];
             return pgs.reduce(function (c, el, i) {
               return c.then(function () {
-                return window.html2canvas(el, { scale: 2, useCORS: true, backgroundColor: '#ffffff', width: 1280, height: 720, windowWidth: 1280, windowHeight: 720, logging: false });
+                return window.html2canvas(el, { scale: api.opcoes.escala, useCORS: true, backgroundColor: '#ffffff', width: 1280, height: 720, windowWidth: 1280, windowHeight: 720, logging: false });
               }).then(function (cv) {
-                out.push({ w: cv.width, h: cv.height, dados: dePrefixo(cv.toDataURL('image/jpeg', 0.9)) });
+                out.push({ w: cv.width, h: cv.height, dados: dePrefixo(cv.toDataURL('image/jpeg', api.opcoes.qualidade)) });
                 if (aoAvancar) aoAvancar(i + 1, pgs.length);
                 return new Promise(function (r) { setTimeout(r, 0); });
               });
@@ -279,6 +279,6 @@
     setTimeout(function () { URL.revokeObjectURL(u); if (a.parentNode) a.parentNode.removeChild(a); }, 4000);
   }
 
-  var api = { html: html, imprimir: imprimir, gerarPdf: gerarPdf, baixar: baixar, _montarPdf: montarPdf, _esc: esc };
+  var api = { opcoes: { escala: 1.5, qualidade: 0.7 }, html: html, imprimir: imprimir, gerarPdf: gerarPdf, baixar: baixar, _montarPdf: montarPdf, _esc: esc };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else raiz.AipLivro = api;
 })(typeof window !== 'undefined' ? window : this);
