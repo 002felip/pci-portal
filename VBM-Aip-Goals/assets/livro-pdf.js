@@ -279,6 +279,6 @@
     setTimeout(function () { URL.revokeObjectURL(u); if (a.parentNode) a.parentNode.removeChild(a); }, 4000);
   }
 
-  var api = { opcoes: { escala: 1.5, qualidade: 0.7 }, html: html, imprimir: imprimir, gerarPdf: gerarPdf, baixar: baixar, _montarPdf: montarPdf, _esc: esc };
+  var api = { opcoes: { escala: 2, qualidade: 0.76 }, html: html, imprimir: imprimir, gerarPdf: gerarPdf, baixar: baixar, _montarPdf: montarPdf, _esc: esc };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else raiz.AipLivro = api;
 })(typeof window !== 'undefined' ? window : this);
