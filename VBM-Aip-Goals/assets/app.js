@@ -1171,7 +1171,7 @@
   // Títulos dos campos do Goal Card, no idioma da tela (D-51)
   var GC_NOMES = {};
   ['objective', 'formula', 'unit', 'ruler', 'area', 'evidence', 'exceptions'].forEach(function (k) { Object.defineProperty(GC_NOMES, k, { enumerable: true, get: function () { return S.t('gc.nome.' + k); } }); });
-  var GC_UNIDADES = ['US$', 'US$ M', 'US$ B', '%', 'Milestones', 'Meses', 'Data', 't', 'Kt', 'Mt', 'Mtpa'];
+  var GC_UNIDADES = ['US$', 'US$ M', 'US$ B', '%', 'Milestones', 'Points', 'Meses', 'Data', 't', 'Kt', 'Mt', 'Mtpa'];
   // Valores antigos gravados nos cards passam para a unidade equivalente da lista (dias saiu da lista)
   function gcUnidNorm(e) { if (e && e.unit === 'nº de marcos') e.unit = 'Milestones'; return e; }
   var gc = { dados: null, card: '', secao: '', edit: null, revisao: {}, abertos: {}, confirma: '', erros: [], salvo: null, timer: null, enviando: false };
