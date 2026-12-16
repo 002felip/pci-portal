@@ -1700,7 +1700,7 @@ body[data-bg="dark"] .qe-select option { background: #0d2640; color: #fff; }
         <label class="qe-label" for="qeDashCompEmail" data-i18n="ui.dash_editores">Editores deste dashboard</label>
         <span class="qe-hint" id="qeDashCompHint" data-i18n="ui.dash_editores_hint">Editores alteram e reutilizam; os demais usuários só visualizam.</span>
         <div class="qe-dash-acoes">
-          <input class="qe-input" id="qeDashCompEmail" type="email" list="qeDashUsuarios" autocomplete="off" maxlength="200" placeholder="nome@vale.com" aria-describedby="qeDashCompHint">
+          <input class="qe-input" id="qeDashCompEmail" type="text" list="qeDashUsuarios" autocomplete="off" maxlength="300" placeholder="Nome ou e-mail" data-i18n-ph="ui.dash_editor_ph" aria-describedby="qeDashCompHint">
           <button type="button" class="qe-btn" id="qeDashCompAdd" data-i18n="ui.adicionar">Adicionar</button>
         </div>
         <datalist id="qeDashUsuarios"></datalist>
@@ -2464,6 +2464,7 @@ const I18N_UI = {
   'ui.dash_ativado': ['Dashboard “{nome}” ativado.', 'Dashboard “{nome}” activated.'],
   'ui.dash_desativado': ['Dashboard “{nome}” desativado: só você o vê na lista.', 'Dashboard “{nome}” deactivated: only you see it in the list.'],
   'ui.dash_editores': ['Editores deste dashboard', 'Editors of this dashboard'],
+  'ui.dash_editor_ph': ['Nome ou e-mail', 'Name or e-mail'],
   'ui.dash_editores_hint': ['Editores alteram e reutilizam; os demais usuários só visualizam.', 'Editors can change and reuse it; other users can only view it.'],
   'ui.dash_editores_salvar': ['Salvar editores', 'Save editors'],
   'ui.dash_editores_salvos': ['Editores de “{nome}” salvos.', 'Editors of “{nome}” saved.'],
@@ -7572,19 +7573,29 @@ async function carregarEditoresDash() {
   if (!dash.usuariosCarregados) {
     const u = await editorApi('usuarios');
     if (u.ok && Array.isArray(u.corpo.itens)) {
-      $qe('qeDashUsuarios').innerHTML = u.corpo.itens.map(e => `<option value="${escapeHtml(e)}"></option>`).join('');
+      // MDM: { nome, email } (busca pelo nome); versão antiga da API: só o e-mail
+      const itens = u.corpo.itens.map(i => (typeof i === 'string' ? { nome: '', email: i } : i)).filter(i => i && i.email);
+      dash.pessoas = new Map(itens.map(i => [i.email, i.nome]));
+      $qe('qeDashUsuarios').innerHTML = itens.map(i => `<option value="${escapeHtml(i.nome ? `${i.nome} <${i.email}>` : i.email)}"></option>`).join('');
       dash.usuariosCarregados = true;
+      renderEditoresDash();
     }
   }
 }
 function renderEditoresDash() {
   $qe('qeDashComp').hidden = !ehDono(dash.atual);
   $qe('qeDashEditores').innerHTML = dash.editores.length
-    ? dash.editores.map(e => `<li><span>${escapeHtml(e)}</span><button type="button" class="qe-btn" data-remover-editor="${escapeHtml(e)}" aria-label="${escapeHtml(tx('ui.dash_editor_remover', { email: e }))}">×</button></li>`).join('')
+    ? dash.editores.map(e => `<li><span title="${escapeHtml(e)}">${escapeHtml((dash.pessoas && dash.pessoas.get(e)) ? `${dash.pessoas.get(e)} (${e})` : e)}</span><button type="button" class="qe-btn" data-remover-editor="${escapeHtml(e)}" aria-label="${escapeHtml(tx('ui.dash_editor_remover', { email: e }))}">×</button></li>`).join('')
     : `<li class="qe-hint">${escapeHtml(tx('ui.dash_editores_vazio'))}</li>`;
 }
 function adicionarEditorDash() {
-  const campo = $qe('qeDashCompEmail'), email = campo.value.trim().toLowerCase();
+  const campo = $qe('qeDashCompEmail'), texto = campo.value.trim();
+  // "Nome <email>" (escolhido na lista), o e-mail digitado ou um nome que só uma pessoa tem
+  let email = ((/<([^<>]+)>\s*$/.exec(texto) || [])[1] || texto).trim().toLowerCase();
+  if (!email.includes('@') && dash.pessoas) {
+    const achados = [...dash.pessoas].filter(([, nome]) => nome && nome.toLowerCase() === texto.toLowerCase());
+    if (achados.length === 1) email = achados[0][0];
+  }
   if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(email)) { msgEm('qeDashMsg', tx('ui.dash_editor_invalido'), 'err'); campo.focus(); return; }
   if (!dash.editores.includes(email) && email !== (dash.atual && dash.atual.dono)) dash.editores = [...dash.editores, email].sort();
   campo.value = '';

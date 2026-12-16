@@ -351,6 +351,17 @@ WHERE R.DT_REF = @DT_CARGA
   AND R.SG_STATUS IS NOT NULL
 GROUP BY R.ID_SISTEMA, R.ID_SITE, R.ID_OPERACAO, R.ID_KPI`;
 
+// Pessoas do MDM (mesma tabela do Kaizen) para a escolha de editores: nome + e-mail, uma linha por e-mail
+const MDM_USUARIOS_SQL = `
+SELECT NM_USUARIO, EMAIL FROM (
+  SELECT LTRIM(RTRIM(NM_USUARIO)) AS NM_USUARIO, LOWER(LTRIM(RTRIM(CD_EMAIL))) AS EMAIL,
+    ROW_NUMBER() OVER (PARTITION BY LOWER(LTRIM(RTRIM(CD_EMAIL))) ORDER BY ID_TIPO_USUARIO) AS N
+  FROM CI.KZN_MDM_HIERARQUIA
+  WHERE CD_EMAIL IS NOT NULL AND LTRIM(RTRIM(CD_EMAIL)) <> '' AND ISNULL(SG_ATIVO, 'S') = 'S'
+) X
+WHERE N = 1
+ORDER BY NM_USUARIO`;
+
 // Referências (meses de YTD) com carga gravada, da mais recente para a mais antiga.
 // NM_YTD é o rótulo para a escolha na tela (ex.: "YTD Jun 26").
 const REFERENCIAS_SQL = `
@@ -1107,13 +1118,10 @@ function criarPerformanceHubRouter({ runQuery, tabelaConfiguracao, armazenamento
     const editores = [...new Set(lista.map(lerEmail))].filter(e => e !== d.dono);
     const paramsEmails = Object.fromEntries(editores.map((e, i) => [`e${i}`, [sql.NVarChar(EMAIL_MAX), e]]));
     if (editores.length) {
-      const { coluna, tabela } = await colunaEmailUsuarios();
-      const r = await runQuery(
-        `SELECT DISTINCT LOWER(LTRIM(RTRIM([${coluna}]))) AS EMAIL FROM ${tabela}
-         WHERE LOWER(LTRIM(RTRIM([${coluna}]))) IN (${editores.map((_, i) => `@e${i}`).join(', ')}) AND ${filtroMatricula}`, paramsEmails);
-      const cadastrados = new Set(r.recordset.map(l => l.EMAIL));
+      // Só quem está na lista de escolha (MDM; sem ele, IBP.USERS com matrícula)
+      const cadastrados = new Set((await listarUsuarios()).map(u => u.email));
       const fora = editores.filter(e => !cadastrados.has(e));
-      if (fora.length) return res.status(400).json({ error: 'Só é possível compartilhar com usuários cadastrados no Portal.', campo: 'editores', invalidos: fora });
+      if (fora.length) return res.status(400).json({ error: 'Só é possível compartilhar com usuários cadastrados no MDM.', campo: 'editores', invalidos: fora });
     }
     await runQuery(
       `SET XACT_ABORT ON;
@@ -1125,17 +1133,30 @@ function criarPerformanceHubRouter({ runQuery, tabelaConfiguracao, armazenamento
     res.json({ editores });
   }));
 
-  // E-mails que podem ser editores (sugestões na tela); 10 min em cache
+  // Pessoas que podem ser editores: CI.KZN_MDM_HIERARQUIA (o MDM do Kaizen), busca por NM_USUARIO e
+  // gravação pelo e-mail (CD_EMAIL). Sem a tabela nesta base: e-mails da IBP.USERS. 10 min em cache.
   let usuariosCache = null;
-  router.get('/usuarios', comUsuario('listar os usuários para o', async (req, res) => {
-    if (!usuariosCache || usuariosCache.expiraEm < Date.now()) {
+  async function listarUsuarios() {
+    if (usuariosCache && usuariosCache.expiraEm > Date.now()) return usuariosCache.itens;
+    let itens;
+    try {
+      const r = await runQuery(MDM_USUARIOS_SQL);
+      itens = r.recordset.map(l => ({ nome: String(l.NM_USUARIO || '').trim(), email: lerEmail(l.EMAIL) })).filter(u => u.email);
+    } catch (err) {
+      const n = err.number ?? err.originalError?.info?.number;
+      if (!tabelaInexistente(err) && n !== 207) throw err; // 207 = coluna inexistente
+      console.warn('[performance-hub] CI.KZN_MDM_HIERARQUIA indisponível: editores pela IBP.USERS');
       const { coluna, tabela } = await colunaEmailUsuarios();
       const r = await runQuery(
         `SELECT DISTINCT TOP (5000) LOWER(LTRIM(RTRIM([${coluna}]))) AS EMAIL FROM ${tabela}
          WHERE [${coluna}] IS NOT NULL AND ${filtroMatricula} ORDER BY EMAIL`);
-      usuariosCache = { itens: r.recordset.map(l => l.EMAIL).filter(e => lerEmail(e)), expiraEm: Date.now() + 10 * 60 * 1000 };
+      itens = r.recordset.map(l => lerEmail(l.EMAIL)).filter(Boolean).map(email => ({ nome: '', email }));
     }
-    res.json({ itens: usuariosCache.itens });
+    usuariosCache = { itens, expiraEm: Date.now() + 10 * 60 * 1000 };
+    return itens;
+  }
+  router.get('/usuarios', comUsuario('listar os usuários para o', async (req, res) => {
+    res.json({ itens: await listarUsuarios() });
   }));
 
   return router;
