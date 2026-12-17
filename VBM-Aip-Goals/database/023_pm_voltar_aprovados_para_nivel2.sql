@@ -22,7 +22,6 @@
    Quais cards entram (todos os filtros valem juntos)
      - Goal Card APROVADO do ciclo escolhido, cuja versão oficial tem decisão final APROVADO;
      - com decisão APROVADO registrada no nível 2 dessa versão (cards que não passam pelo nível 2 ficam de fora);
-     - da unidade @UNIDADE (padrão: Corp. Affairs Brazil; NULL = todas);
      - se @MATRICULA_APROVADOR / @DE / @ATE forem informados, só quem aprovou o nível 2 por essa matrícula e nessa janela.
    ===================================================================================================================== */
 SET NOCOUNT ON;
@@ -31,7 +30,6 @@ SET XACT_ABORT ON;
 /* ───── PARÂMETROS ───── */
 DECLARE @APLICAR              BIT          = 0;       -- 0 = só mostra a prévia (nada é gravado) · 1 = aplica a correção
 DECLARE @ID_CICLO             INT          = NULL;    -- NULL = o ciclo aberto
-DECLARE @UNIDADE              NVARCHAR(100) = N'Corp. Affairs Brazil';  -- só os cards desta unidade (nome como na Administração) · NULL = todas
 DECLARE @MATRICULA_APROVADOR  VARCHAR(20)  = NULL;    -- ex.: matrícula da administradora que aprovou por engano · NULL = qualquer um
 DECLARE @DE                   DATETIME2(0) = NULL;    -- aprovações do nível 2 a partir de (ex.: '2026-12-15 00:00') · NULL = sem limite
 DECLARE @ATE                  DATETIME2(0) = NULL;    -- ... até (ex.: '2026-12-17 23:59') · NULL = sem limite
@@ -50,11 +48,9 @@ SELECT gc.ID_GOAL_CARD, gc.CD_GOAL_CARD, gc.NO_VERSAO_OFICIAL,
   FROM PM.AIP_GOAL_CARD gc
   JOIN PM.AIP_META m ON m.ID_META = gc.ID_META AND m.ID_CICLO = @ID_CICLO
   JOIN PM.AIP_GOAL_CARD_VERSAO v ON v.ID_GOAL_CARD = gc.ID_GOAL_CARD AND v.NO_VERSAO = gc.NO_VERSAO_OFICIAL AND v.TP_DECISAO = 'APROVADO'
-  JOIN PM.UNIDADE_ORGANIZACIONAL un ON un.ID_UNIDADE_ORGANIZACIONAL = gc.ID_SITE
   JOIN PM.AIP_NIVEL_APROVACAO nl ON nl.ID_CICLO = @ID_CICLO AND nl.NO_NIVEL = 2
   JOIN PM.AIP_DECISAO_NIVEL d ON d.ID_VERSAO = v.ID_VERSAO AND d.ID_NIVEL_APROVACAO = nl.ID_NIVEL_APROVACAO AND d.TP_DECISAO = 'APROVADO'
  WHERE gc.TP_ESTADO = 'APROVADO'
-   AND (@UNIDADE IS NULL OR LTRIM(RTRIM(un.NM_UNIDADE_ORGANIZACIONAL)) = @UNIDADE)
    AND (@MATRICULA_APROVADOR IS NULL OR d.CD_MATRICULA_DECISAO = @MATRICULA_APROVADOR)
    AND (@DE  IS NULL OR d.DT_DECISAO >= @DE)
    AND (@ATE IS NULL OR d.DT_DECISAO <= @ATE);
