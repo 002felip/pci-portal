@@ -6,7 +6,7 @@
 <title>AIP Goals · Minhas pendências</title>
 <!-- Poppins local (faces embutidas): sem Google Fonts nem CDN — rede corporativa fechada -->
 <link rel="stylesheet" href="assets/css/poppins.css"/>
-<link rel="stylesheet" href="assets/app.css?v=20261214-4">
+<link rel="stylesheet" href="assets/app.css?v=20261217-1">
 </head>
 <body>
 <!-- ═══ Setup Dashboards: barra superior + painel de Configurações (padrão VBM Performance Studio / Kaizen) ═══
@@ -370,6 +370,16 @@
     <div id="apDlgCorpo"></div>
   </dialog>
   <!-- Export PDF (AIP Goals): escolhe a BU atual ou todas; o livro é montado com os dados já lidos pela API (só leitura) -->
+  <dialog class="gc-dlg pd-dlg" id="pdDlg" aria-labelledby="pdTit">
+    <div class="gc-dlg-cab"><h3 class="gc-dlg-tit" id="pdTit"></h3>
+      <button type="button" class="dash-acao" id="pdX" aria-label="Fechar" title="Fechar" data-i18n-aria="gc.fechar" data-i18n-title="gc.fechar"><span aria-hidden="true">✕</span></button></div>
+    <p class="lv-txt" data-i18n="pd.txt">Preencha os campos abaixo e submeta de novo. O rascunho fica como está.</p>
+    <ul class="pd-lista" id="pdLista"></ul>
+    <div class="cf-dlg-acoes">
+      <button type="button" class="btn btn-sec" id="pdFechar" data-i18n="pd.fechar">Fechar</button>
+      <button type="button" class="btn" id="pdAgora" data-i18n="pd.agora">Preencher agora</button>
+    </div>
+  </dialog>
   <dialog class="gc-dlg lv-dlg" id="lvDlg" aria-labelledby="lvDlgTit">
     <div class="gc-dlg-cab"><h3 class="gc-dlg-tit" id="lvDlgTit" data-i18n="lv.titulo">Exportar PDF</h3>
       <button type="button" class="dash-acao" id="lvFechar" aria-label="Fechar" title="Fechar" data-i18n-aria="gc.fechar" data-i18n-title="gc.fechar"><span aria-hidden="true">✕</span></button></div>
@@ -903,6 +913,6 @@
 
 <script src="assets/setup.js?v=20261211-1"></script>
 <script src="assets/livro-pdf.js?v=20261215-2"></script>
-<script src="assets/app.js?v=20261215-1"></script>
+<script src="assets/app.js?v=20261217-1"></script>
 </body>
 </html>
