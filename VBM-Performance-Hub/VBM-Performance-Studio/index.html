@@ -6314,6 +6314,20 @@ async function salvarEditor() {
       renderDbStatus();
       editorMsg(falhas ? `Configuração “${c.cfg.nome}” salva no banco; ${falhas} gráfico(s) do grupo não foram gravados: tente de novo.`
         : `Configuração “${c.cfg.nome}” salva no banco${grupo.length ? ` (e mais ${grupo.length} do grupo)` : ''}.`, falhas ? 'err' : 'ok');
+    } else if (r.corpo && r.corpo.codigo === 'SEM_TABELA') {
+      // Sem a tabela de configurações nesta base: a configuração vai com o dashboard (IBP.PHUB_PS_SETUP.DS_LAYOUT)
+      saveCharts();
+      labelCharts();
+      if (editor.chart === c) guardarBaseEditor();
+      renderEditorTarget();
+      if (dash.atual && podeAlterar(dash.atual)) {
+        await salvarDashboardNoBanco();
+        editorMsg(dashPendente(dash.atual)
+          ? ptEn('Configuração aplicada ao gráfico, mas o dashboard não foi gravado: use o disquete para tentar de novo.', 'Settings applied to the chart, but the dashboard was not saved: use the disk icon to try again.')
+          : ptEn('Configuração salva no dashboard.', 'Settings saved in the dashboard.'), dashPendente(dash.atual) ? 'err' : 'ok');
+      } else {
+        editorMsg(ptEn('Configuração aplicada ao gráfico. Abra ou crie um dashboard para gravá-la no banco.', 'Settings applied to the chart. Open or create a dashboard to save them in the database.'), 'info');
+      }
     } else if (r.status === 409 || r.corpo.campo === 'nome') {
       if (editor.chart === c) { showFieldError('qeNome', 'qeNomeErr', r.corpo.error, 'ident'); irParaSecao('ident'); $qe('qeNome').focus(); }
       editorMsg(r.corpo.error || 'Nome inválido.', 'err');
