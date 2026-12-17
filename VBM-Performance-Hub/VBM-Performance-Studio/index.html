@@ -6444,6 +6444,16 @@ function abrirVisao(view, btn, sec) {
   // Dashboard só para leitura: só Dashboards e Filtros
   if (document.body.classList.contains('is-somente-leitura') && !['dash', 'filtros'].includes(view)) { mostrarAviso(tx('ui.dash_somente_leitura')); return; }
   if (view === 'add') { criarGraficoVazio(); return; } // sem formulário: o gráfico vazio abre em Filtros
+  // Lixeira com gráfico(s) selecionado(s): exclui direto, sem marcar na lista (o disquete/desfazer seguem valendo)
+  if (view === 'excluir') {
+    const sel = multiSel.size > 1 ? [...multiSel] : activeChart ? [activeChart] : [];
+    if (sel.length) {
+      if (editor.open) setEditorOpen(false);
+      deleteCharts(sel);
+      mostrarAviso(sel.length === 1 ? tx('ui.msg_1_excluido') : tx('ui.msg_n_excluidos', { n: sel.length }));
+      return;
+    }
+  }
   // Clicar de novo na opção ativa recolhe o painel
   if (editor.open && editor.tool === btn) { setEditorOpen(false); btn.focus(); return; }
   if (editor.view !== view) sairDaVisao(editor.view);
