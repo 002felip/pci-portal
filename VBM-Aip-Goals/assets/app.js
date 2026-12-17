@@ -3140,7 +3140,7 @@
     var f = ap.filtro, q = new URLSearchParams();
     if (f.pais) q.set('pais', f.pais); if (f.bu) q.set('bu', f.bu); if (f.idade !== 'todas') q.set('idade', f.idade);
     return apBuscar('api/aprovacoes' + (q.toString() ? '?' + q.toString() : ''))
-      .then(function (j) { ap.dados = j; if (fresco === true) { ap.decididos = {}; toast(S.t('t01.atualizada')); } apRender(); })
+      .then(function (j) { ap.dados = j; dlLer(j); if (fresco === true) { ap.decididos = {}; toast(S.t('t01.atualizada')); } apRender(); })
       .catch(function (err) {
         if (fresco === 'sil' && ap.dados) return;
         if (!err.tipo && err.name !== 'AbortError' && !(err instanceof TypeError && /fetch/i.test(err.message))) console.error('[aip-goals] aprovacoes:', err);
@@ -3185,7 +3185,7 @@
         '<span class="ap-idade' + (parado ? ' is-parado' : '') + '" title="' + esc(S.t('ap.diasFull', { n: S.fmt(it.idade, 0) })) + '">' + ico('i-clock') + '<span aria-hidden="true">' + esc(it.idade ? S.t('ap.dias', { n: S.fmt(it.idade, 0) }) : S.t('ap.hoje')) + '</span><span class="sr-only">' + esc(S.t('ap.diasFull', { n: S.fmt(it.idade, 0) })) + '</span></span>' +
         '<p class="ap-item-tit">' + esc((m.numero ? String(m.numero).padStart(2, '0') : 'COO') + ' · ' + m.titulo) + '</p>' +
         '<span class="ap-item-info">' + info +
-          (it.nivelAprov ? '<span class="ap-tag is-nivel" title="' + esc(apJanelaDica(it.nivelAprov)) + '">' + esc(apJanelaNome(it.nivelAprov)) + '</span>' : '') +
+          (it.nivelAprov ? '<span class="ap-tag is-nivel' + dlNv(it.nivelAprov.no) + '" title="' + esc(apJanelaDica(it.nivelAprov)) + '">' + esc(apJanelaNome(it.nivelAprov)) + '</span>' : '') +
           (it.resubmissao ? '<span class="ap-tag is-resub">' + esc(S.t('ap.resub')) + '</span>' : '') +
           (!it.podeDecidir ? '<span class="ap-tag is-rn12" title="' + esc(S.t('ap.rn12Curto')) + '">' + ico('i-lock') + esc(S.t('ap.voceEditou')) + '</span>' : '') +
         '</span></button></li>';

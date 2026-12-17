@@ -1884,6 +1884,9 @@ body.is-largo .page:has(#vistaAprov:not([hidden])) { padding-inline: clamp(0.75r
 .ap-idade.is-parado { background: var(--wait-bg); color: var(--wait); }
 .ap-tag { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0 0.45rem; border-radius: 999px; border: 1px solid var(--card-line); font: 600 0.66rem var(--font-ui); color: var(--text-soft); }
 .ap-tag.is-resub { border-color: color-mix(in srgb, var(--accent-strong) 40%, transparent); color: var(--accent-strong); }
+.ap-tag.is-nivel.nv1 { background: var(--st-pending-bg); border-color: var(--status-pending); color: var(--st-pending-ink); }
+.ap-tag.is-nivel.nv2 { background: var(--st-review-bg); border-color: var(--status-review); color: var(--st-review-ink); }
+.ap-tag.is-nivel.nv3 { background: var(--st-n3-bg); border-color: var(--status-n3); color: var(--st-n3-ink); }
 .ap-tag.is-rn12 { border-color: var(--wait-line); color: var(--wait); }
 .ap-vazio .ico { font-size: 1.75rem; color: var(--good, var(--accent-strong)); }
 .ap-analise { min-width: 0; outline: none; }
