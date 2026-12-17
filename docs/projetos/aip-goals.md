@@ -186,9 +186,6 @@ Com 2+ níveis de aprovação (`niveis` em `/metas` e `/desdobramento`), a legen
 ### Submit com pop-up de pendências (D-82)
 O Submit/Resubmit do Goal Card fica sempre habilitado. `gcCliqueAcoes` consulta `gcPendencias()` (mesma regra de `gcObrigatorios`); se houver, abre `#pdDlg` com os nomes dos campos pendentes e o link "Ir ao campo" (`gcIrAoCampo`), em vez de abrir a confirmação. O aviso de rodapé "Submeter fica ativo..." foi removido. O servidor continua validando os obrigatórios.
 
-### Reabertura volta ao último nível (D-83)
-Em `submeter` (`aip-goals-banco.js`), quando o motivo é REABERTURA (card aprovado reaberto pela administração), o nível de entrada é o de maior `NO_NIVEL` com decisão em `AIP_DECISAO_NIVEL` na versão anterior; sem decisão, vale o 1º nível. Os demais fluxos não mudam.
-
 ### T04 Goal Card
 
 `#goal-card?card=GC-ONP-05&secao=ruler` (ou o popup da T03). Ficha de cadastro da meta pelos **pontos focais** (D-13)

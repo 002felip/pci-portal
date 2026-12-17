@@ -688,15 +688,7 @@ function criarFonteBanco({ runQuery, transacao, env = process.env } = {}) {
       const motivo = card.estado === 'em_revisao' || corr ? 'RESUBMISSAO' : n > 1 ? 'REABERTURA' : 'SUBMISSAO';
       // Nível em que o card entra (D-53): o primeiro nível ativo que vale para a unidade; devolvido, volta ao nível que pediu a correção
       // (ou ao primeiro nível seguinte, se aquele saiu do fluxo)
-      let minNo = card.estado === 'em_revisao' && card.nivelAprov ? card.nivelAprov.no : 0;
-      // Card aprovado e reaberto pela administração (D-83): ao reenviar, volta ao último nível que decidiu a versão anterior
-      // (o que deu a aprovação final), sem refazer os níveis anteriores. Sem decisão registrada, entra pelo 1º nível como antes.
-      if (motivo === 'REABERTURA') {
-        const ult = await q(`SELECT TOP (1) na.NO_NIVEL FROM PM.AIP_DECISAO_NIVEL d
-          JOIN PM.AIP_GOAL_CARD_VERSAO vv ON vv.ID_VERSAO = d.ID_VERSAO AND vv.ID_GOAL_CARD = @id AND vv.NO_VERSAO = @ant
-          JOIN PM.AIP_NIVEL_APROVACAO na ON na.ID_NIVEL_APROVACAO = d.ID_NIVEL_APROVACAO ORDER BY na.NO_NIVEL DESC`, { id: P.int(card.id), ant: P.sm(n - 1) });
-        if (ult.recordset[0]) minNo = Number(ult.recordset[0].NO_NIVEL) || 0;
-      }
+      const minNo = card.estado === 'em_revisao' && card.nivelAprov ? card.nivelAprov.no : 0;
       const alvo = await q(`SELECT TOP (1) na.ID_NIVEL_APROVACAO FROM PM.AIP_NIVEL_APROVACAO na ${JUNTA_JANELA('na')}
         WHERE na.ID_CICLO = @ciclo AND na.SG_ATIVO = 'S' AND ${NIVEL_APLICA('na', '@un')}
           AND (@no = 0 OR et.NO_ORDEM >= ${ORDEM_DA_JANELA}) ORDER BY et.NO_ORDEM`,
