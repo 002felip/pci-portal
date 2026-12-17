@@ -7663,8 +7663,21 @@ async function excluirDashboard() {
   if (!r.ok) { msgEm('qeDashMsg', tx('ui.dash_falha', { erro: r.corpo.error || `HTTP ${r.status}` }), 'err'); return; }
   dash.itens = dash.itens.filter(x => x.id !== d.id);
   fecharExclusaoDash();
-  // Era o aberto: o quadro fica como está, sem dashboard, com a carga mais recente
-  if (dash.atual && dash.atual.id === d.id) { definirDashAtual(null); recarregarDadosDoDashboard(null); }
+  // Era o aberto: some da tela na hora (quadro vazio, sem dashboard), sem precisar de refresh
+  if (dash.atual && dash.atual.id === d.id) {
+    definirDashAtual(null);
+    limparMultiSel();
+    closeChartPalette();
+    if (activeChart) deselectChart();
+    charts.forEach(c => c.el.remove());
+    charts = [];
+    activeChart = null;
+    layoutQuadro();
+    updateChartActionButtons();
+    updateBoardHeight();
+    saveCharts();
+    recarregarDadosDoDashboard(null);
+  }
   if (dash.formAberto) { prepararFormDash('novo'); mostrarFormDash(false); }
   renderDash();
   msgEm('qeDashMsg', tx('ui.dash_excluido', { nome: d.nome }), 'ok');
