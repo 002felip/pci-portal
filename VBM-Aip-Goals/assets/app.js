@@ -1232,7 +1232,7 @@
     var ids = gcPendencias(); if (!ids.length) return;
     $('pdTit').textContent = ids.length === 1 ? S.t('pd.tit1') : S.t('pd.tit', { n: S.fmt(ids.length, 0) });
     $('pdLista').innerHTML = ids.map(function (id) {
-      return '<li><button type="button" class="pd-item" data-pd="' + esc(id) + '"><b>' + esc(GC_NOMES[id] || id) + '</b><span class="pd-ir">' + esc(S.t('pd.ir')) + ' →</span></button></li>';
+      return '<li><button type="button" class="pd-item" data-pd="' + esc(id) + '"><b>' + esc(GC_NOMES[id] || id) + '</b></button></li>';
     }).join('');
     $('pdDlg').setAttribute('data-primeiro', ids[0]);
     $('pdDlg').showModal();
