@@ -864,7 +864,7 @@ function criarAipGoalsRouter({ dados, agora = () => new Date() } = {}) {
       // decisor: quem decide de verdade (o administrador acompanha, mas não
       // aprova). A tela usa isso para mostrar o botão de aprovar em massa
       // mesmo com a fila vazia — desligado, mas visível.
-      res.json({ ciclo: base.ciclo, decisor: ehDecisor(ctx.papeis), parametros: { diasParado: base.parametros.diasParado, minComentario: LIMITE_COMENTARIO, maxComentario: MAX_COMENTARIO },
+      res.json({ ciclo: base.ciclo, niveis: niveisDe(base), decisor: ehDecisor(ctx.papeis), parametros: { diasParado: base.parametros.diasParado, minComentario: LIMITE_COMENTARIO, maxComentario: MAX_COMENTARIO },
         filtro, ...filaAprovacao(base.cards, filtro, ctx.hoje, decide, (c) => direcionadoA(c, ctx.papeis)), atualizadoEm: ctx.hoje.toISOString(), ...marca() });
     } catch (err) { falha(res, '/aprovacoes', err, 'Não foi possível carregar a fila de aprovação.'); }
   });

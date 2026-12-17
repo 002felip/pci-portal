@@ -183,6 +183,9 @@ Botão `#m3Pdf` ao lado do Refresh do **AIP Goals** abre o pop-up `#lvDlg` (BU a
 ### Legenda dinâmica (D-81)
 Com 2+ níveis de aprovação (`niveis` em `/metas` e `/desdobramento`), a legenda da Goals Matrix e do AIP Goals ganha um item `Pending · <etapa>` por nível; helpers `dl*` em `assets/app.js`, regras `.dl` e tokens `--status-n3*` em `assets/app.css`. Níveis 1/2/3+ = laranja/azul/azul-escuro (#2626D1); In Review = vermelho. Com 0 ou 1 nível, tudo como antes. Painel não muda. Sem mudança de banco.
 
+### Submit com pop-up de pendências (D-82)
+O Submit/Resubmit do Goal Card fica sempre habilitado. `gcCliqueAcoes` consulta `gcPendencias()` (mesma regra de `gcObrigatorios`); se houver, abre `#pdDlg` com os nomes dos campos pendentes e o link "Ir ao campo" (`gcIrAoCampo`), em vez de abrir a confirmação. O aviso de rodapé "Submeter fica ativo..." foi removido. O servidor continua validando os obrigatórios.
+
 ### T04 Goal Card
 
 `#goal-card?card=GC-ONP-05&secao=ruler` (ou o popup da T03). Ficha de cadastro da meta pelos **pontos focais** (D-13)

@@ -1884,6 +1884,9 @@ body.is-largo .page:has(#vistaAprov:not([hidden])) { padding-inline: clamp(0.75r
 .ap-idade.is-parado { background: var(--wait-bg); color: var(--wait); }
 .ap-tag { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0 0.45rem; border-radius: 999px; border: 1px solid var(--card-line); font: 600 0.66rem var(--font-ui); color: var(--text-soft); }
 .ap-tag.is-resub { border-color: color-mix(in srgb, var(--accent-strong) 40%, transparent); color: var(--accent-strong); }
+.ap-tag.is-nivel.nv1 { background: var(--st-pending-bg); border-color: var(--status-pending); color: var(--st-pending-ink); }
+.ap-tag.is-nivel.nv2 { background: var(--st-review-bg); border-color: var(--status-review); color: var(--st-review-ink); }
+.ap-tag.is-nivel.nv3 { background: var(--st-n3-bg); border-color: var(--status-n3); color: var(--st-n3-ink); }
 .ap-tag.is-rn12 { border-color: var(--wait-line); color: var(--wait); }
 .ap-vazio .ico { font-size: 1.75rem; color: var(--good, var(--accent-strong)); }
 .ap-analise { min-width: 0; outline: none; }
@@ -2016,3 +2019,11 @@ tr.is-arrastando > * { background: color-mix(in srgb, var(--accent-strong) 8%, t
 .dl .m3-aneis .p2-et:nth-child(4) .v1 { stroke: var(--status-review); }
 .lv-nome { display: grid; gap: 0.25rem; margin: 0 0 0.875rem; font-size: 0.75rem; color: var(--text-soft); }
 .lv-nome .cf-in { width: 100%; }
+/* Pop-up de pendências do Submit */
+.pd-dlg { width: min(32rem, calc(100vw - 2rem)); }
+.pd-lista { list-style: none; margin: 0 0 0.25rem; padding: 0; display: grid; gap: 0.5rem; }
+.pd-item { display: flex; align-items: center; gap: 0.75rem; width: 100%; text-align: left; font: inherit; cursor: pointer; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 0.6rem; padding: 0.7rem 0.85rem; }
+.pd-item b { font-size: 0.875rem; font-weight: 600; }
+.pd-item:hover { border-color: var(--accent-strong); }
+.pd-item:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.pd-dlg .cf-dlg-acoes { margin-top: 1rem; padding-top: 0.9rem; border-top: 1px solid var(--line); }
