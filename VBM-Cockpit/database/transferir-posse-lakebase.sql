@@ -174,6 +174,28 @@ ORDER BY 2;
 
      databricks postgres list-roles projects/masterplancockpit/branches/production
 
+   Ou, de dentro de um notebook, sem depender do nome do subcomando — a chamada
+   crua usa o mesmo caminho REST do PATCH, então não há o que adivinhar:
+
+     from databricks.sdk import WorkspaceClient
+
+     w = WorkspaceClient()
+     BRANCH = "projects/masterplancockpit/branches/production"
+     EMAIL  = "cristian.alves@vale.com"
+
+     def lista(caminho):
+         r = w.api_client.do("GET", f"/api/2.0/postgres/{caminho}")
+         # a chave da coleção muda entre versões da API: pega a primeira lista
+         return next((v for v in r.values() if isinstance(v, list)), []) or print(r) or []
+
+     for papel in lista(f"{BRANCH}/roles"):
+         marca = "   <= este" if EMAIL.lower() in str(papel).lower() else ""
+         print(papel.get("name"), marca)
+
+     # de quebra, quem é o dono de cada banco hoje
+     for banco in lista(f"{BRANCH}/databases"):
+         print(banco.get("name"), "->", (banco.get("status") or {}).get("role"))
+
    CLI (confira o nome exato do subcomando com `databricks postgres --help`;
    o padrão é <nome do recurso> <update_mask> --json):
 
