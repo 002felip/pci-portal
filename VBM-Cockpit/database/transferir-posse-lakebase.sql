@@ -21,13 +21,15 @@
    papel que é dono de um banco. Daí a necessidade desta transferência.
 
    O QUE SE VIU NA PRÁTICA (dez/2026, banco databricks_postgres)
-   O inventário do passo 1 não encontrou NENHUM objeto do dono atual dentro do
-   banco: tabelas, esquemas, rotinas e tipos são todos dos service principals.
-   Ou seja, para este banco os passos 4 e 5 não têm o que mover — o que precisa
-   mudar é só a posse do BANCO (passo 3), que é o que trava a exclusão da conta.
-   Rode o passo 1 assim mesmo: ele é a prova, e em outro banco pode dar outro
-   resultado. Se 1.2 a 1.5 voltarem vazios, pule direto para o passo 3 e depois
-   para o 6.
+   As TABELAS são todas dos service principals — tanto as de `cockpit` quanto as
+   antigas de `public` —, mas o ESQUEMA `cockpit` pertencia ao dono atual. Ou
+   seja: o passo 4 encontra pouca coisa, e mesmo assim encontra. Não confie em
+   olhar só pg_class; rode 1.2 a 1.5 inteiras, porque é 1.3 (esquemas) que
+   acusa esse caso.
+   O esquema ser de outro dono não derruba a aplicação: o service principal do
+   Portal cria e altera tabelas por GRANT explícito de USAGE e CREATE, e as
+   tabelas são dele. Mas não deixe o esquema parado no papel intermediário —
+   termine o passo 5.
 
    A APLICAÇÃO NÃO DEVE SENTIR
    O Cockpit conecta como o SERVICE PRINCIPAL dele (app_entry.py define PGUSER
@@ -208,9 +210,10 @@ WHERE datname = current_database();
    NOLOGIN compartilhado pelos dois lados.
    ============================================================================= */
 
--- ATENÇÃO: se as consultas 1.2 a 1.5 voltaram vazias, NÃO rode o passo 4 —
---     não há objeto para mover, e você só criaria um papel à toa. Vá ao
---     passo 3 (se ainda não fez) e depois ao 6.
+-- ATENÇÃO: se as consultas 1.2 a 1.5 voltaram TODAS vazias, não rode o passo 4
+--     — não há o que mover, e você só criaria um papel à toa. Vá ao passo 3
+--     (se ainda não fez) e depois ao 6. Confira as quatro: no Cockpit as
+--     tabelas são dos service principals, mas o ESQUEMA era do dono atual.
 
 -- 4.0 Trava: este passo roda como o DONO ATUAL. Se você estiver conectado com
 --     outro papel, a execução para aqui, antes de alterar qualquer coisa.
