@@ -182,6 +182,27 @@ ORDER BY 2;
        spec.role \
        --json '{"spec": {"role": "projects/masterplancockpit/branches/production/roles/cristian.alves@vale.com"}}'
 
+   Python SDK (caminho oficial; num notebook do Databricks o WorkspaceClient
+   já se autentica sozinho):
+
+     from databricks.sdk import WorkspaceClient
+     from databricks.sdk.service.postgres import Database, DatabaseDatabaseSpec, FieldMask
+
+     w = WorkspaceClient()
+     BANCO = "projects/masterplancockpit/branches/production/databases/databricks-postgres"
+
+     result = w.postgres.update_database(
+         name=BANCO,
+         database=Database(
+             name=BANCO,
+             spec=DatabaseDatabaseSpec(
+                 role="projects/masterplancockpit/branches/production/roles/<id-do-papel-do-cristian>",
+             ),
+         ),
+         update_mask=FieldMask(field_mask=["spec.role"]),
+     ).wait()
+     print("Novo dono:", result.status.role)
+
    REST:
 
      curl -X PATCH \
