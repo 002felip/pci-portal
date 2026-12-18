@@ -29,6 +29,12 @@
    quebraria seria RENOMEAR o banco.
 
    COMO USAR
+   NÃO rode o arquivo inteiro de uma vez. Os passos 4 e 5 usam CONEXÕES
+   DIFERENTES, e rodar tudo junto para no meio do caminho (o passo 5 falha com
+   "must be able to SET ROLE", porque quem está conectado é o dono antigo).
+   Para evitar isso, cada um desses passos começa com uma trava que confere o
+   papel conectado e explica o que fazer antes de qualquer alteração.
+
    Rode PASSO A PASSO, na ordem, conferindo o resultado de cada um. Os passos 1
    a 3 não alteram nada (só leem). A partir do passo 4 há alteração.
    Onde rodar: SQL Editor do Lakebase, ou psql. Os passos 4 e 5 usam CONEXÕES
@@ -193,6 +199,17 @@ WHERE datname = current_database();
    NOLOGIN compartilhado pelos dois lados.
    ============================================================================= */
 
+-- 4.0 Trava: este passo roda como o DONO ATUAL. Se você estiver conectado com
+--     outro papel, a execução para aqui, antes de alterar qualquer coisa.
+DO $$
+BEGIN
+  IF current_user <> 'felipe.santos.souza@vale.com' THEN
+    RAISE EXCEPTION
+      'PARE: o passo 4 roda conectado como felipe.santos.souza@vale.com. Você está como %.',
+      current_user;
+  END IF;
+END $$;
+
 -- 4.1 Papel intermediário, sem login.
 CREATE ROLE temp_table_owners NOLOGIN;
 
@@ -224,12 +241,46 @@ REASSIGN OWNED BY "felipe.santos.souza@vale.com" TO temp_table_owners;
      psql -h <host_lakebase> -p 5432 -d databricks_postgres -U "cristian.alves@vale.com" --set=sslmode=require
    ============================================================================= */
 
+-- 5.0 Trava: daqui para baixo é o NOVO DONO quem roda. Conectado como outro
+--     papel, o REASSIGN falharia com "must be able to SET ROLE" — o Postgres
+--     exige que você seja membro do papel de destino. A trava para antes.
+DO $$
+BEGIN
+  IF current_user <> 'cristian.alves@vale.com' THEN
+    RAISE EXCEPTION
+      'PARE: o passo 5 roda conectado como cristian.alves@vale.com. Você está como %. Reconecte com o token OAuth dele (projeto > Connect > Roles > Copy OAuth Token).',
+      current_user;
+  END IF;
+END $$;
+
 -- 5.1 Tudo o que está no intermediário passa para o novo dono.
 REASSIGN OWNED BY temp_table_owners TO "cristian.alves@vale.com";
 
 -- 5.2 O intermediário não serve para mais nada neste banco.
 --     Só rode depois de 5.1; se der erro de dependência, pare e investigue.
 DROP ROLE temp_table_owners;
+
+
+/* -----------------------------------------------------------------------------
+   SE O NOVO DONO NÃO CONSEGUIR CONECTAR
+   O passo 5 existe porque o Postgres exige ser membro do papel de destino para
+   reatribuir. Há duas saídas, as duas rodando como o dono atual:
+
+   a) virar membro do papel do Cristian por um instante, fazer a entrega e sair:
+
+        GRANT "cristian.alves@vale.com" TO "felipe.santos.souza@vale.com";
+        REASSIGN OWNED BY temp_table_owners TO "cristian.alves@vale.com";
+        DROP ROLE temp_table_owners;
+        REVOKE "cristian.alves@vale.com" FROM "felipe.santos.souza@vale.com";
+
+      O GRANT só funciona se você tiver ADMIN sobre o papel dele; se der erro de
+      permissão, peça a um administrador do workspace.
+
+   b) desfazer e tentar outro dia — nada se perde, os objetos voltam para você:
+
+        REASSIGN OWNED BY temp_table_owners TO "felipe.santos.souza@vale.com";
+        DROP ROLE temp_table_owners;
+   ----------------------------------------------------------------------------- */
 
 
 /* =============================================================================
