@@ -34,14 +34,24 @@
    Onde rodar: SQL Editor do Lakebase, ou psql. Os passos 4 e 5 usam CONEXÕES
    DIFERENTES — cada bloco diz com qual papel conectar.
 
-   SUBSTITUA ANTES DE RODAR
-     <usuario_atual>   identidade que será apagada, como aparece no Postgres
-                       (ex.: felipe.souza@vale.com)
-     <novo_dono>       papel de destino — de preferência o papel de um GRUPO do
-                       Databricks, não de uma pessoa
-     <projeto>         projeto Lakebase   (no bundle: masterplancockpit)
-     <branch>          branch             (no bundle: production)
-     <database_id>     id do banco        (no bundle: databricks-postgres)
+   JÁ PREENCHIDO PARA ESTE CASO
+     dono atual    felipe.santos.souza@vale.com   (identidade a ser apagada)
+     novo dono     cristian.alves@vale.com
+     projeto       masterplancockpit
+     branch        production
+     banco         databricks-postgres  (nome Postgres: databricks_postgres)
+
+   Projeto, branch e banco vieram do databricks.yml do Cockpit — confirme no
+   painel antes do passo 3, porque o databricks.md avisa que o
+   LAKEBASE_INSTANCE_NAME está fixo no app.yaml e pode divergir em outro
+   workspace. O único placeholder que sobra é <sp_cockpit>, no passo 7: é o
+   DATABRICKS_CLIENT_ID do app, na aba Environment.
+
+   SOBRE PASSAR PARA UMA PESSOA
+   O roteiro funciona igual, mas a situação se repete quando o Cristian sair.
+   Passando para um GRUPO do Databricks, a troca seguinte seria só mexer em
+   quem está no grupo. Para mudar de ideia, troque cristian.alves@vale.com pelo
+   nome do papel do grupo — o resto do roteiro não muda.
 
    Referências: Databricks — "Transfer Postgres object ownership", "Manage
    databases", "Manage roles", "Update a Database" (API).
@@ -50,7 +60,7 @@
 
 /* =============================================================================
    PASSO 1 — INVENTÁRIO (não altera nada)
-   Conecte como <usuario_atual>. Guarde a saída: é com ela que você confere, no
+   Conecte como felipe.santos.souza@vale.com. Guarde a saída: é com ela que você confere, no
    passo 6, que não sobrou nada no seu nome.
    ============================================================================= */
 
@@ -74,7 +84,7 @@ SELECT n.nspname AS esquema,
                       ELSE c.relkind::text END AS tipo
 FROM pg_class c
   JOIN pg_namespace n ON n.oid = c.relnamespace
-WHERE pg_get_userbyid(c.relowner) = '<usuario_atual>'
+WHERE pg_get_userbyid(c.relowner) = 'felipe.santos.souza@vale.com'
   AND c.relkind IN ('r','p','v','m','S','f')
   AND n.nspname NOT IN ('pg_catalog', 'information_schema')
 ORDER BY 1, 2;
@@ -82,7 +92,7 @@ ORDER BY 1, 2;
 -- 1.3 Esquemas que o papel possui.
 SELECT nspname AS esquema
 FROM pg_namespace
-WHERE pg_get_userbyid(nspowner) = '<usuario_atual>'
+WHERE pg_get_userbyid(nspowner) = 'felipe.santos.souza@vale.com'
   AND nspname NOT IN ('pg_catalog', 'information_schema')
 ORDER BY 1;
 
@@ -90,7 +100,7 @@ ORDER BY 1;
 SELECT n.nspname AS esquema, p.proname AS rotina
 FROM pg_proc p
   JOIN pg_namespace n ON n.oid = p.pronamespace
-WHERE pg_get_userbyid(p.proowner) = '<usuario_atual>'
+WHERE pg_get_userbyid(p.proowner) = 'felipe.santos.souza@vale.com'
   AND n.nspname NOT IN ('pg_catalog', 'information_schema')
 ORDER BY 1, 2;
 
@@ -98,7 +108,7 @@ ORDER BY 1, 2;
 SELECT n.nspname AS esquema, t.typname AS tipo
 FROM pg_type t
   JOIN pg_namespace n ON n.oid = t.typnamespace
-WHERE pg_get_userbyid(t.typowner) = '<usuario_atual>'
+WHERE pg_get_userbyid(t.typowner) = 'felipe.santos.souza@vale.com'
   AND n.nspname NOT IN ('pg_catalog', 'information_schema')
   AND t.typtype <> 'b'
 ORDER BY 1, 2;
@@ -108,19 +118,21 @@ ORDER BY 1, 2;
 SELECT n.nspname AS esquema, d.defaclobjtype AS tipo_objeto, d.defaclacl AS privilegios
 FROM pg_default_acl d
   LEFT JOIN pg_namespace n ON n.oid = d.defaclnamespace
-WHERE pg_get_userbyid(d.defaclrole) = '<usuario_atual>';
+WHERE pg_get_userbyid(d.defaclrole) = 'felipe.santos.souza@vale.com';
 
 
 /* =============================================================================
    PASSO 2 — PRÉ-REQUISITOS (não altera nada)
    ============================================================================= */
 
--- 2.1 O papel de destino existe neste branch? Tem que devolver uma linha.
---     Se não existir: crie em Roles & Databases > Add role > OAuth, escolhendo
---     o grupo do Databricks (só o papel do dono do projeto nasce automático).
+-- 2.1 Os dois papéis existem neste branch? Tem que devolver DUAS linhas.
+--     O cristian.alves@vale.com precisa de papel Postgres ANTES de tudo: sem
+--     ele não dá para fazer o passo 5, que roda conectado como ele. Se faltar,
+--     crie em Roles & Databases > Add role > OAuth e selecione o usuário
+--     (só o papel do dono do projeto nasce automático).
 SELECT rolname, rolcanlogin, rolcreatedb, rolcreaterole
 FROM pg_roles
-WHERE rolname IN ('<usuario_atual>', '<novo_dono>');
+WHERE rolname IN ('felipe.santos.souza@vale.com', 'cristian.alves@vale.com');
 
 -- 2.2 Você precisa ser MEMBRO do papel de destino para poder reatribuir.
 --     Se o destino for um grupo do Databricks, entre no grupo em
@@ -129,7 +141,7 @@ SELECT r.rolname AS papel, m.rolname AS membro
 FROM pg_auth_members am
   JOIN pg_roles r ON r.oid = am.roleid
   JOIN pg_roles m ON m.oid = am.member
-WHERE r.rolname = '<novo_dono>'
+WHERE r.rolname = 'cristian.alves@vale.com'
 ORDER BY 2;
 
 
@@ -140,21 +152,26 @@ ORDER BY 2;
 
    Painel:  branch > aba "Roles & Databases" > menu do banco > trocar o dono.
 
+   Antes da API, pegue o nome do recurso do papel do Cristian (o id do papel
+   pode não ser o e-mail):
+
+     databricks postgres list-roles projects/masterplancockpit/branches/production
+
    CLI (confira o nome exato do subcomando com `databricks postgres --help`;
    o padrão é <nome do recurso> <update_mask> --json):
 
      databricks postgres update-database \
-       projects/<projeto>/branches/<branch>/databases/<database_id> \
+       projects/masterplancockpit/branches/production/databases/databricks-postgres \
        spec.role \
-       --json '{"spec": {"role": "projects/<projeto>/branches/<branch>/roles/<novo_dono>"}}'
+       --json '{"spec": {"role": "projects/masterplancockpit/branches/production/roles/cristian.alves@vale.com"}}'
 
    REST:
 
      curl -X PATCH \
-       "https://$DATABRICKS_HOST/api/2.0/postgres/projects/<projeto>/branches/<branch>/databases/<database_id>?update_mask=spec.role" \
+       "https://$DATABRICKS_HOST/api/2.0/postgres/projects/masterplancockpit/branches/production/databases/databricks-postgres?update_mask=spec.role" \
        -H "Authorization: Bearer $DATABRICKS_TOKEN" \
        -H "Content-Type: application/json" \
-       -d '{"spec":{"role":"projects/<projeto>/branches/<branch>/roles/<novo_dono>"}}'
+       -d '{"spec":{"role":"projects/masterplancockpit/branches/production/roles/cristian.alves@vale.com"}}'
 
    NÃO mexa em spec.postgres_database: renomear derruba as conexões ativas.
    ============================================================================= */
@@ -167,7 +184,7 @@ WHERE datname = current_database();
 
 /* =============================================================================
    PASSO 4 — MOVER OS OBJETOS PARA UM PAPEL INTERMEDIÁRIO
-   Conecte como <usuario_atual>, no banco a tratar.
+   Conecte como felipe.santos.souza@vale.com, no banco a tratar.
    A partir daqui há alteração. O desfazer é o próprio REASSIGN no sentido
    contrário, enquanto os dois papéis existirem.
 
@@ -187,28 +204,28 @@ GRANT USAGE, CREATE ON SCHEMA public TO temp_table_owners;
 -- GRANT USAGE, CREATE ON SCHEMA cockpit TO temp_table_owners;
 
 -- 4.3 Os dois lados entram no papel intermediário.
-GRANT temp_table_owners TO "<usuario_atual>";
-GRANT temp_table_owners TO "<novo_dono>";
+GRANT temp_table_owners TO "felipe.santos.souza@vale.com";
+GRANT temp_table_owners TO "cristian.alves@vale.com";
 
 -- 4.4 Move TUDO o que é seu neste banco: tabelas, views, views materializadas,
 --     sequences, funções, esquemas e tipos.
-REASSIGN OWNED BY "<usuario_atual>" TO temp_table_owners;
+REASSIGN OWNED BY "felipe.santos.souza@vale.com" TO temp_table_owners;
 
 -- 4.5 Conferência: as consultas 1.2 a 1.5 devem voltar vazias agora.
 
 
 /* =============================================================================
    PASSO 5 — ENTREGAR AO NOVO DONO
-   RECONECTE como <novo_dono>, no MESMO banco.
+   RECONECTE como cristian.alves@vale.com, no MESMO banco.
    No projeto Lakebase: botão "Connect" > escolher o papel na lista "Roles" >
    "Copy OAuth Token". Depois:
 
      export PGPASSWORD='<token_oauth>'
-     psql -h <host_lakebase> -p 5432 -d <banco> -U "<novo_dono>" --set=sslmode=require
+     psql -h <host_lakebase> -p 5432 -d databricks_postgres -U "cristian.alves@vale.com" --set=sslmode=require
    ============================================================================= */
 
 -- 5.1 Tudo o que está no intermediário passa para o novo dono.
-REASSIGN OWNED BY temp_table_owners TO "<novo_dono>";
+REASSIGN OWNED BY temp_table_owners TO "cristian.alves@vale.com";
 
 -- 5.2 O intermediário não serve para mais nada neste banco.
 --     Só rode depois de 5.1; se der erro de dependência, pare e investigue.
@@ -225,23 +242,23 @@ DROP ROLE temp_table_owners;
 --     para o objeto que sobrou.
 SELECT 'tabela/view/sequence' AS tipo, n.nspname AS esquema, c.relname AS nome
 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
-WHERE pg_get_userbyid(c.relowner) = '<usuario_atual>'
+WHERE pg_get_userbyid(c.relowner) = 'felipe.santos.souza@vale.com'
   AND c.relkind IN ('r','p','v','m','S','f')
   AND n.nspname NOT IN ('pg_catalog','information_schema')
 UNION ALL
 SELECT 'esquema', nspname, NULL
 FROM pg_namespace
-WHERE pg_get_userbyid(nspowner) = '<usuario_atual>'
+WHERE pg_get_userbyid(nspowner) = 'felipe.santos.souza@vale.com'
   AND nspname NOT IN ('pg_catalog','information_schema')
 UNION ALL
 SELECT 'rotina', n.nspname, p.proname
 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
-WHERE pg_get_userbyid(p.proowner) = '<usuario_atual>'
+WHERE pg_get_userbyid(p.proowner) = 'felipe.santos.souza@vale.com'
   AND n.nspname NOT IN ('pg_catalog','information_schema')
 UNION ALL
 SELECT 'banco', datname, NULL
 FROM pg_database
-WHERE pg_get_userbyid(datdba) = '<usuario_atual>';
+WHERE pg_get_userbyid(datdba) = 'felipe.santos.souza@vale.com';
 
 -- 6.2 E o novo dono tem de aparecer no lugar.
 SELECT n.nspname AS esquema, c.relname AS objeto, pg_get_userbyid(c.relowner) AS dono
@@ -275,9 +292,9 @@ ORDER BY 1, 2, 3;
 
 -- 7.3 Privilégios padrão para o que for criado daqui em diante, no nome do
 --     NOVO dono (os antigos somem junto com o usuário).
--- ALTER DEFAULT PRIVILEGES FOR ROLE "<novo_dono>" IN SCHEMA cockpit
+-- ALTER DEFAULT PRIVILEGES FOR ROLE "cristian.alves@vale.com" IN SCHEMA cockpit
 --   GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO "<sp_cockpit>";
--- ALTER DEFAULT PRIVILEGES FOR ROLE "<novo_dono>" IN SCHEMA cockpit
+-- ALTER DEFAULT PRIVILEGES FOR ROLE "cristian.alves@vale.com" IN SCHEMA cockpit
 --   GRANT USAGE, SELECT ON SEQUENCES TO "<sp_cockpit>";
 
 
