@@ -20,6 +20,15 @@
    O que realmente trava a exclusão da conta é outra coisa: não se apaga um
    papel que é dono de um banco. Daí a necessidade desta transferência.
 
+   O QUE SE VIU NA PRÁTICA (dez/2026, banco databricks_postgres)
+   O inventário do passo 1 não encontrou NENHUM objeto do dono atual dentro do
+   banco: tabelas, esquemas, rotinas e tipos são todos dos service principals.
+   Ou seja, para este banco os passos 4 e 5 não têm o que mover — o que precisa
+   mudar é só a posse do BANCO (passo 3), que é o que trava a exclusão da conta.
+   Rode o passo 1 assim mesmo: ele é a prova, e em outro banco pode dar outro
+   resultado. Se 1.2 a 1.5 voltarem vazios, pule direto para o passo 3 e depois
+   para o 6.
+
    A APLICAÇÃO NÃO DEVE SENTIR
    O Cockpit conecta como o SERVICE PRINCIPAL dele (app_entry.py define PGUSER
    com o DATABRICKS_CLIENT_ID) e recebe PGHOST/PGDATABASE/PGUSER do recurso
@@ -198,6 +207,10 @@ WHERE datname = current_database();
    papel de grupo com ALTER TABLE ... OWNER TO. O caminho documentado é um papel
    NOLOGIN compartilhado pelos dois lados.
    ============================================================================= */
+
+-- ATENÇÃO: se as consultas 1.2 a 1.5 voltaram vazias, NÃO rode o passo 4 —
+--     não há objeto para mover, e você só criaria um papel à toa. Vá ao
+--     passo 3 (se ainda não fez) e depois ao 6.
 
 -- 4.0 Trava: este passo roda como o DONO ATUAL. Se você estiver conectado com
 --     outro papel, a execução para aqui, antes de alterar qualquer coisa.
