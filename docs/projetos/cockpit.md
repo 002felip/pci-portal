@@ -108,6 +108,22 @@ Fora de `/api`, qualquer caminho devolve a SPA (`GET /{full_path:path}`).
   backup. Preparação única: `CREATE SCHEMA cockpit` e `GRANT USAGE, CREATE` ao service principal do
   Portal (ver `VBM-Cockpit/PORTAL.md`).
 
+### Trocar o dono do banco (saída de pessoa)
+
+O banco do projeto (`databricks_postgres`) pertence ao papel Postgres de quem criou o projeto
+Lakebase. Quando essa pessoa sai, a conta **não pode ser apagada enquanto o papel for dono de um
+banco** — e copiar o banco para renomear não resolve, porque `databricks_postgres` é nome reservado
+e renomear derruba as conexões ativas.
+
+O roteiro está em [`VBM-Cockpit/database/transferir-posse-lakebase.sql`](../../VBM-Cockpit/database/transferir-posse-lakebase.sql),
+passo a passo e na ordem de execução: inventário do que o papel possui, troca do dono do banco pelo
+painel ou pela API (`spec.role`), transferência dos objetos com papel intermediário e
+`REASSIGN OWNED`, conferência, e os `GRANT` que o `REASSIGN` não move.
+
+A aplicação não sente: o Cockpit conecta como o **service principal** dele (`PGUSER` =
+`DATABRICKS_CLIENT_ID`), e o esquema `cockpit` pertence ao service principal do Portal — nada disso
+é do papel da pessoa.
+
 ## Configuração no Portal (`app.yaml` da raiz)
 
 | Item | Valor |
